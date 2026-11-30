@@ -79,6 +79,7 @@ model ChatRoom {
   name      String? // só grupos
   isGroup   Boolean  @default(false)
   dmKey     String?  @unique // conversas a dois: ids ordenados "a:b"
+  createdById String? // quem criou o grupo (pode apagá-lo); null = grupos antigos
   createdAt DateTime @default(now())
   lastAt    DateTime @default(now()) // última mensagem (para ordenar)
   members   ChatMember[]

@@ -932,7 +932,7 @@ function RoomView({
 }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
-  const [room, setRoom] = useState<{ isGroup: boolean; name: string | null } | null>(null);
+  const [room, setRoom] = useState<{ isGroup: boolean; name: string | null; canDelete?: boolean } | null>(null);
   const [typing, setTyping] = useState<string[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -960,7 +960,7 @@ function RoomView({
     try {
       // 10 s para trás: apanha mensagens gravadas mesmo antes do último pedido.
       const qs = since.current ? `?since=${encodeURIComponent(new Date(new Date(since.current).getTime() - 10_000).toISOString())}` : "";
-      const r = await api<{ serverTime: string; hasMore: boolean; room: { isGroup: boolean; name: string | null }; members: Member[]; typing: string[]; messages: Msg[] }>(
+      const r = await api<{ serverTime: string; hasMore: boolean; room: { isGroup: boolean; name: string | null; canDelete: boolean }; members: Member[]; typing: string[]; messages: Msg[] }>(
         `/api/chat/rooms/${encodeURIComponent(roomId)}/messages${qs}`,
         token,
       );
@@ -1073,6 +1073,18 @@ function RoomView({
       onChanged();
       go("");
     } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function deleteGroup() {
+    if (!confirm(`Apagar o grupo "${shownRoom?.name}"? As mensagens desaparecem para todos e não dá para desfazer.`)) return;
+    try {
+      await api(`/api/chat/rooms/${encodeURIComponent(roomId)}`, token, { method: "DELETE" });
+      onChanged();
+      go("");
+    } catch (e) {
+      setInfo(false);
       setError((e as Error).message);
     }
   }
@@ -1342,6 +1354,11 @@ function RoomView({
           {shownRoom.isGroup && roomId !== "geral" && (
             <button onClick={leave} className="mt-2 flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#e03131] active:bg-[#fff0f0]">
               <Icon d={I.back} /> Sair do grupo
+            </button>
+          )}
+          {room?.canDelete && (
+            <button onClick={deleteGroup} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#e03131] active:bg-[#fff0f0]">
+              <Icon d={I.trash} /> Apagar grupo
             </button>
           )}
         </Sheet>
