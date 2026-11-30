@@ -52,8 +52,33 @@ export async function deleteSession(token: string) {
   await prisma.chatSession.deleteMany({ where: { tokenHash: sha256(token) } });
 }
 
+// A sessão também fica num cookie (~1 ano), para não se perder se o telemóvel
+// limpar os dados guardados pela página.
+export const CHAT_COOKIE = "tagarela_session";
+const COOKIE_MAX_AGE = 400 * 24 * 3600; // máximo aceite pelo Chrome
+
+export function cookieToken(req: Request) {
+  const raw = req.headers.get("cookie") || "";
+  for (const part of raw.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === CHAT_COOKIE) return decodeURIComponent(v.join("="));
+  }
+  return "";
+}
+
 export function tokenOf(req: Request) {
-  return req.headers.get(CHAT_TOKEN_HEADER) || new URL(req.url).searchParams.get("t") || "";
+  return req.headers.get(CHAT_TOKEN_HEADER) || new URL(req.url).searchParams.get("t") || cookieToken(req);
+}
+
+export function withSessionCookie(res: NextResponse, token: string | null) {
+  res.cookies.set(CHAT_COOKIE, token ?? "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: token ? COOKIE_MAX_AGE : 0,
+  });
+  return res;
 }
 
 // Utilizador da sessão, ou resposta 401/503 pronta a devolver.

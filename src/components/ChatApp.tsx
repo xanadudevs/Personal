@@ -49,6 +49,7 @@ interface Msg {
 const KEY_TOKEN = "chat:token";
 const KEY_CODE = "chat:code";
 const KEY_ME = "chat:me";
+const KEY_LAST_NAME = "chat:lastName"; // para voltar a entrar só com o PIN
 const ONLINE_MS = 60_000;
 const VIOLET = "#5b4bdb";
 
@@ -287,6 +288,168 @@ function beep() {
   } catch {}
 }
 
+
+// ---------- notificações push ----------
+type PushState = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
+const KEY_PUSH_DISMISSED = "chat:pushDismissed";
+
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+function b64ToBytes(b64: string) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) => {
+  if (!a) return false;
+  const x = new Uint8Array(a);
+  return x.length === b.length && x.every((v, i) => v === b[i]);
+};
+
+async function pushRegistration() {
+  const reg = await navigator.serviceWorker.register("/chat-sw.js", { scope: "/chat" });
+  await navigator.serviceWorker.ready;
+  return reg;
+}
+
+// Inscreve este telemóvel (ou confirma a inscrição) e envia-a ao servidor.
+async function subscribePush(token: string) {
+  const reg = await pushRegistration();
+  const { publicKey } = await api<{ publicKey: string }>("/api/chat/push", token);
+  const key = b64ToBytes(publicKey);
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub.options.applicationServerKey, key)) {
+    await sub.unsubscribe();
+    sub = null;
+  }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  await api("/api/chat/push", token, { method: "POST", body: sub.toJSON() });
+}
+
+async function unsubscribePush(token: string) {
+  try {
+    if (!("serviceWorker" in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration("/chat");
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return;
+    await api("/api/chat/push", token, { method: "DELETE", body: { endpoint: sub.endpoint } }).catch(() => {});
+    await sub.unsubscribe();
+  } catch {}
+}
+
+function usePush(token: string) {
+  const [state, setState] = useState<PushState>("loading");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+      if (!supported) return setState(isIos() && !isStandalone() ? "ios-install" : "unsupported");
+      if (Notification.permission === "denied") return setState("denied");
+      const reg = await navigator.serviceWorker.getRegistration("/chat");
+      const sub = await reg?.pushManager.getSubscription();
+      if (Notification.permission === "granted" && sub) {
+        if (alive) setState("on");
+        // Volta a ligar a inscrição a esta conta (ex: outra pessoa entrou neste telemóvel).
+        subscribePush(token).catch(() => {});
+      } else if (alive) setState("off");
+    })().catch(() => alive && setState("unsupported"));
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  const enable = useCallback(async () => {
+    setError("");
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return setState(perm === "denied" ? "denied" : "off");
+      await subscribePush(token);
+      setState("on");
+    } catch (e) {
+      setError((e as Error).message || "Não foi possível ativar as notificações");
+    }
+  }, [token]);
+
+  const disable = useCallback(async () => {
+    await unsubscribePush(token);
+    setState("off");
+  }, [token]);
+
+  return { state, error, enable, disable };
+}
+
+function PushBanner({ token }: { token: string }) {
+  const { state, error, enable } = usePush(token);
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => setHidden(store.get(KEY_PUSH_DISMISSED) === "1"), []);
+  if (hidden || (state !== "off" && state !== "ios-install")) return null;
+  const close = () => {
+    store.set(KEY_PUSH_DISMISSED, "1");
+    setHidden(true);
+  };
+  return (
+    <div className="mx-3 mb-2 flex items-start gap-3 rounded-2xl bg-[#fff6d6] p-3 text-[14px] text-[#5c4a10]">
+      <span className="text-xl">🔔</span>
+      <div className="flex-1">
+        {state === "off" ? (
+          <>
+            <div className="font-semibold">Saber quando te escrevem</div>
+            <div>Ativa as notificações para receberes as mensagens mesmo com a app fechada.</div>
+            {error && <div className="mt-1 text-[#c92a2a]">{error}</div>}
+            <button onClick={enable} className="mt-2 rounded-xl px-4 py-2 font-semibold text-white" style={{ background: VIOLET }}>
+              Ativar notificações
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="font-semibold">Queres notificações?</div>
+            <div>
+              No iPhone, primeiro põe a Tagarela no ecrã principal: <b>Partilhar</b> → <b>Adicionar ao ecrã principal</b>. Depois abre-a a partir do ícone.
+            </div>
+          </>
+        )}
+      </div>
+      <button onClick={close} className="p-1 text-[#8a7a40]" aria-label="Fechar">
+        <Icon d={I.x} size={18} />
+      </button>
+    </div>
+  );
+}
+
+function PushSettings({ token }: { token: string }) {
+  const { state, error, enable, disable } = usePush(token);
+  if (state === "loading") return null;
+  const text: Record<PushState, string> = {
+    loading: "",
+    unsupported: "Este navegador não permite notificações.",
+    "ios-install": "No iPhone, as notificações só funcionam com a Tagarela no ecrã principal (Partilhar → Adicionar ao ecrã principal), aberta a partir do ícone.",
+    denied: "As notificações estão bloqueadas. Para as ligares, vai às definições do telemóvel → Notificações → Tagarela (ou às definições do site no navegador).",
+    off: "Recebe um aviso quando chega uma mensagem, mesmo com a app fechada.",
+    on: "Ligadas neste telemóvel.",
+  };
+  return (
+    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#4a4370] shadow-sm">
+      <div className="mb-1 font-semibold text-[#221b45]">🔔 Notificações</div>
+      <p>{text[state]}</p>
+      {error && <p className="mt-1 text-[#c92a2a]">{error}</p>}
+      {state === "off" && (
+        <button onClick={enable} className="mt-3 rounded-xl px-4 py-2 font-semibold text-white" style={{ background: VIOLET }}>
+          Ativar
+        </button>
+      )}
+      {state === "on" && (
+        <button onClick={disable} className="mt-3 rounded-xl border border-[#dcd6f5] px-4 py-2 font-semibold text-[#5b4bdb]">
+          Desligar neste telemóvel
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ---------- hash router ----------
 function useHash() {
   const [hash, setHash] = useState("");
@@ -312,19 +475,48 @@ export default function ChatApp() {
   const [me, setMe] = useState<User | null>(null);
   const hash = useHash();
 
-  useEffect(() => {
-    setToken(store.get(KEY_TOKEN));
-    try {
-      const m = JSON.parse(store.get(KEY_ME) || "null");
-      if (m) setMe(m);
-    } catch {}
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/chat-sw.js", { scope: "/chat" }).catch(() => {});
-  }, []);
-
   const saveMe = useCallback((u: User) => {
     setMe(u);
     store.set(KEY_ME, JSON.stringify(u));
+    store.set(KEY_LAST_NAME, u.name);
   }, []);
+
+  useEffect(() => {
+    const saved = store.get(KEY_TOKEN);
+    let cachedMe: User | null = null;
+    try {
+      cachedMe = JSON.parse(store.get(KEY_ME) || "null");
+    } catch {}
+    if (saved && cachedMe) {
+      setMe(cachedMe);
+      setToken(saved);
+    }
+    // Recupera a sessão pelo cookie se o telemóvel tiver perdido os dados da
+    // página (ou a app instalada ainda não os tiver), e renova o cookie.
+    api<{ user: User; token: string }>("/api/chat/me", saved)
+      .then((r) => {
+        store.set(KEY_TOKEN, r.token);
+        saveMe(r.user);
+        setToken(r.token);
+      })
+      .catch((e) => {
+        if (e instanceof ApiError && e.status === 401) {
+          store.set(KEY_TOKEN, "");
+          store.set(KEY_ME, "");
+          setMe(null);
+          setToken("");
+        } else if (!saved || !cachedMe) setToken("");
+      });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/chat-sw.js", { scope: "/chat" }).catch(() => {});
+      // Tocar numa notificação com a app aberta: o service worker pede para abrir a conversa.
+      navigator.serviceWorker.addEventListener("message", (e) => {
+        if (e.data && typeof e.data.openRoom === "string") go(`#/c/${encodeURIComponent(e.data.openRoom)}`);
+      });
+    }
+    // Pede ao navegador para não apagar os dados desta app quando falta espaço.
+    navigator.storage?.persist?.().catch(() => {});
+  }, [saveMe]);
 
   const logout = useCallback(() => {
     store.set(KEY_TOKEN, "");
@@ -362,13 +554,23 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  // Já entrou neste telemóvel: basta o PIN.
+  const [quick, setQuick] = useState(false);
+  const [hasCode, setHasCode] = useState(false);
   const [pin, setPin] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setCode(store.get(KEY_CODE)), []);
+  useEffect(() => {
+    const c = store.get(KEY_CODE);
+    const n = store.get(KEY_LAST_NAME);
+    setCode(c);
+    setName(n);
+    setHasCode(!!c);
+    setQuick(!!n);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -379,6 +581,9 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
       store.set(KEY_CODE, code.trim());
       onDone(r.token, r.user);
     } catch (err) {
+      // Código errado ou nome desconhecido: mostra o formulário completo.
+      if (quick && err instanceof ApiError && err.status !== 401 && err.status !== 429) setQuick(false);
+      if (/código/i.test((err as Error).message)) setHasCode(false);
       setError((err as Error).message);
     } finally {
       setBusy(false);
@@ -408,6 +613,15 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
             <p className="mt-1 text-[15px] text-[#6b6590]">Conversas com a família e os amigos</p>
           </div>
 
+          {quick ? (
+            <div className="mb-5 flex flex-col items-center text-center">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full text-3xl font-bold text-white shadow-md" style={{ background: VIOLET }}>
+                {initials(name)}
+              </div>
+              <p className="mt-3 text-xl font-bold text-[#2a2154]">Olá de novo, {name}! 👋</p>
+              <p className="mt-1 text-[14px] text-[#6b6590]">{hasCode ? "Escreve o teu PIN para entrar." : "Escreve o código de acesso e o teu PIN."}</p>
+            </div>
+          ) : (
           <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[#e8e4f8] p-1 text-[15px] font-semibold">
             {(["login", "register"] as const).map((m) => (
               <button
@@ -423,6 +637,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
               </button>
             ))}
           </div>
+          )}
 
           <form onSubmit={submit} className="flex flex-col gap-3">
             {mode === "register" && (
@@ -444,14 +659,20 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
               </div>
             )}
+            {(!quick || !hasCode) && (
             <label className="text-sm font-semibold text-[#4a4370]">
               Código de acesso
               <input className={`${input} mt-1`} value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" autoCorrect="off" placeholder="o código que te deram" required />
             </label>
+            )}
+            {!quick && (
+            <>
             <label className="text-sm font-semibold text-[#4a4370]">
               {mode === "register" ? "O teu nome" : "Nome"}
               <input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" placeholder="ex: Maria" required />
             </label>
+            </>
+            )}
             <label className="text-sm font-semibold text-[#4a4370]">
               {mode === "register" ? "Inventa um PIN de 4 números" : "PIN"}
               <input
@@ -461,6 +682,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 inputMode="numeric"
                 type="password"
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
+                autoFocus={quick && hasCode}
                 placeholder="••••"
                 required
               />
@@ -474,6 +696,20 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
             >
               {busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar perfil e entrar"}
             </button>
+            {quick && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuick(false);
+                  setName("");
+                  setPin("");
+                  setError("");
+                }}
+                className="mt-1 py-2 text-[14px] text-[#5b4bdb] underline"
+              >
+                Não és {name}? Entrar com outra conta
+              </button>
+            )}
           </form>
         </div>
       </div>
@@ -603,6 +839,7 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar" className="w-full bg-transparent text-[16px] text-[#2a2154] outline-none" />
           </div>
         </div>
+        <PushBanner token={token} />
         {rooms === null && <p className="p-8 text-center text-[#8a86a8]">A carregar…</p>}
         {rooms && !shown.length && <p className="p-8 text-center text-[#8a86a8]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>}
         <ul>
@@ -1281,6 +1518,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
 
   async function doLogout() {
     if (!confirm("Sair da Tagarela neste telemóvel?")) return;
+    await unsubscribePush(token);
     await api("/api/chat/me", token, { method: "DELETE" }).catch(() => {});
     logout();
   }
@@ -1354,6 +1592,8 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
               </div>
             </label>
           </form>
+
+          <PushSettings token={token} />
 
           <InstallTip />
 

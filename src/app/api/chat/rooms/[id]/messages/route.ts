@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notifyRoom } from "@/lib/chatPush";
 import { firstError, membership, messageSchema, publicUser, requireUser, TYPING_MS } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export async function GET(req: Request, ctx: Ctx) {
     ORDER BY "createdAt" DESC LIMIT ${PAGE}`;
   const messages = raw.reverse().map((m) => shape({ ...m, image: m.hasImage ? "1" : null }));
 
-  await prisma.chatMember.update({ where: { roomId_userId: { roomId: id, userId: me } }, data: { lastReadAt: now } });
+  await prisma.chatMember.update({ where: { roomId_userId: { roomId: id, userId: me } }, data: { lastReadAt: now, viewingAt: now } });
   const room = await prisma.chatRoom.findUnique({
     where: { id },
     include: { members: { include: { user: { select: { id: true, name: true, avatarVer: true, lastSeen: true } } } } },
@@ -69,5 +70,7 @@ export async function POST(req: Request, ctx: Ctx) {
   });
   await prisma.chatRoom.update({ where: { id }, data: { lastAt: msg.createdAt } });
   await prisma.chatMember.update({ where: { roomId_userId: { roomId: id, userId: me } }, data: { lastReadAt: msg.createdAt, typingAt: null } });
+  // Notificações depois de responder: quem envia não fica à espera.
+  after(() => notifyRoom(id, me, { text: msg.text, image: !!msg.image }).catch((e) => console.error("notificações", e)));
   return NextResponse.json(shape(msg), { status: 201 });
 }

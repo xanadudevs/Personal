@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createSession, ensureGeneralRoom, firstError, hashPin, checkPin, isValidChatCode, loginSchema, nameKey, publicUser } from "@/lib/chat";
+import { createSession, ensureGeneralRoom, firstError, hashPin, checkPin, isValidChatCode, loginSchema, nameKey, publicUser, withSessionCookie } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     });
     await ensureGeneralRoom(user.id);
     const token = await createSession(user.id);
-    return NextResponse.json({ token, user: publicUser(user) }, { status: 201 });
+    return withSessionCookie(NextResponse.json({ token, user: publicUser(user) }, { status: 201 }), token);
   }
 
   if (!existing) return NextResponse.json({ error: "Não há ninguém com esse nome. Cria um perfil." }, { status: 404 });
@@ -44,5 +44,5 @@ export async function POST(req: Request) {
   await prisma.chatUser.update({ where: { id: existing.id }, data: { failedPins: 0, lockedUntil: null, lastSeen: new Date() } });
   await ensureGeneralRoom(existing.id);
   const token = await createSession(existing.id);
-  return NextResponse.json({ token, user: publicUser(existing) });
+  return withSessionCookie(NextResponse.json({ token, user: publicUser(existing) }), token);
 }
