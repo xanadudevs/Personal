@@ -45,7 +45,8 @@ cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessa
 - **Conversas** a dois, **grupos** com nome e o grupo **Todos**, onde entram
   todos automaticamente. Texto, emojis (só emojis = em grande), fotos,
   "a escrever…", online / visto pela última vez, vistos (✓ enviada, ✓✓ azul lida
-  por todos), mensagens por ler, apagar as próprias mensagens, sair de grupos.
+  por todos), mensagens por ler, apagar as próprias mensagens, sair de grupos,
+  apagar grupos (só quem o criou; nos grupos antigos, qualquer membro; o "Todos" não).
 - **Perfil**: mudar nome, foto e PIN; terminar sessão no telemóvel.
 - **Sessão guardada**: token no telemóvel + cookie `tagarela_session` (httpOnly,
   ~1 ano, renovado sempre que a app abre). Se os dados da página se perderem, a
@@ -64,7 +65,7 @@ cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessa
 API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
 `GET|PUT|DELETE /api/chat/me`, `GET /api/chat/users`, `GET|POST /api/chat/rooms`,
 `GET|POST /api/chat/rooms/ID/messages`, `POST /api/chat/rooms/ID/typing`,
-`POST /api/chat/rooms/ID/leave`, `DELETE /api/chat/messages/ID`,
+`POST /api/chat/rooms/ID/leave`, `DELETE /api/chat/rooms/ID`, `DELETE /api/chat/messages/ID`,
 `GET|POST|DELETE /api/chat/push`,
 `GET /api/chat/avatar/ID`, `GET /api/chat/image/ID`.
 

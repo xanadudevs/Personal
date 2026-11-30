@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notifyRoom } from "@/lib/chatPush";
-import { firstError, membership, messageSchema, publicUser, requireUser, TYPING_MS } from "@/lib/chat";
+import { canDeleteRoom, firstError, membership, messageSchema, publicUser, requireUser, TYPING_MS } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +48,7 @@ export async function GET(req: Request, ctx: Ctx) {
   return NextResponse.json({
     serverTime: now,
     hasMore: !since && raw.length === PAGE,
-    room: { id, isGroup: room!.isGroup, name: room!.name },
+    room: { id, isGroup: room!.isGroup, name: room!.name, canDelete: canDeleteRoom(room!, me) },
     members: room!.members.map((x) => ({ ...publicUser(x.user), lastReadAt: x.lastReadAt })),
     typing: room!.members
       .filter((x) => x.userId !== me && x.typingAt && now.getTime() - x.typingAt.getTime() < TYPING_MS)

@@ -172,6 +172,10 @@ export function decodeDataUrl(url: string) {
   return { type: m[1], body: Buffer.from(m[2], "base64") };
 }
 
+// Pode apagar o grupo: quem o criou (nos grupos antigos, sem criador, qualquer membro). Nunca o "Todos".
+export const canDeleteRoom = (room: { id: string; isGroup: boolean; createdById: string | null }, userId: string) =>
+  room.isGroup && room.id !== GENERAL_ROOM_ID && (!room.createdById || room.createdById === userId);
+
 export async function membership(roomId: string, userId: string) {
   return prisma.chatMember.findUnique({ where: { roomId_userId: { roomId, userId } } });
 }

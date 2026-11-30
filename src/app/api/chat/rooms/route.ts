@@ -87,7 +87,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ id: room.id });
   }
   const room = await prisma.chatRoom.create({
-    data: { isGroup: true, name: parsed.data.name, members: { create: [me, ...others].map((userId) => ({ userId })) } },
+    data: { isGroup: true, name: parsed.data.name, createdById: me, members: { create: [me, ...others].map((userId) => ({ userId })) } },
   });
   await prisma.chatMessage.create({ data: { roomId: room.id, userId: me, text: `👋 ${auth.user.name} criou o grupo "${parsed.data.name}"` } });
   return NextResponse.json({ id: room.id }, { status: 201 });
