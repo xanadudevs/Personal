@@ -1,6 +1,7 @@
-// Service worker da Tagarela: permite instalar a app e abri-la sem rede
-// (mostra a última versão do ecrã; as mensagens precisam de ligação).
-const CACHE = "tagarela-v1";
+// Service worker da Tagarela: permite instalar a app, abri-la sem rede
+// (mostra a última versão do ecrã; as mensagens precisam de ligação) e
+// mostra as notificações push das mensagens novas.
+const CACHE = "tagarela-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -25,5 +26,42 @@ self.addEventListener("fetch", (e) => {
         return res;
       })
       .catch(() => caches.match(url.pathname + url.search).then((hit) => hit || Response.error())),
+  );
+});
+
+self.addEventListener("push", (e) => {
+  let data = {};
+  try {
+    data = e.data ? e.data.json() : {};
+  } catch {
+    data = { body: e.data ? e.data.text() : "" };
+  }
+  const roomId = data.roomId || "";
+  e.waitUntil(
+    self.registration.showNotification(data.title || "Tagarela", {
+      body: data.body || "Nova mensagem",
+      icon: "/chat-icon-192.png",
+      badge: "/chat-badge.png",
+      tag: roomId ? `room-${roomId}` : "tagarela",
+      renotify: true,
+      data: { roomId },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const roomId = (e.notification.data && e.notification.data.roomId) || "";
+  const url = roomId ? `/chat#/c/${encodeURIComponent(roomId)}` : "/chat";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (list) => {
+      const open = list.find((c) => new URL(c.url).pathname.startsWith("/chat"));
+      if (open) {
+        await open.focus();
+        open.postMessage({ openRoom: roomId });
+        return;
+      }
+      await self.clients.openWindow(url);
+    }),
   );
 });

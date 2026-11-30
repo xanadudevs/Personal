@@ -47,6 +47,15 @@ cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessa
   "a escrever…", online / visto pela última vez, vistos (✓ enviada, ✓✓ azul lida
   por todos), mensagens por ler, apagar as próprias mensagens, sair de grupos.
 - **Perfil**: mudar nome, foto e PIN; terminar sessão no telemóvel.
+- **Sessão guardada**: token no telemóvel + cookie `tagarela_session` (httpOnly,
+  ~1 ano, renovado sempre que a app abre). Se os dados da página se perderem, a
+  sessão volta pelo cookie. Depois de sair, o telemóvel lembra-se do nome e do
+  código e só pede o PIN.
+- **Notificações push** (tabela `ChatPushSub`): ativam-se no aviso da lista ou no
+  perfil. Não é preciso configurar nada: as chaves VAPID são geradas na primeira
+  utilização e guardadas em `ChatConfig` (ou definidas em `VAPID_PUBLIC_KEY`,
+  `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT`). Não se notifica quem tem a conversa
+  aberta. No iPhone só funcionam com a app no ecrã principal (iOS 16.4+).
 - As mensagens chegam por consulta periódica (2 s com a conversa aberta), o que
   funciona na Vercel sem servidor de websockets. Fotos reduzidas no telemóvel
   (perfil 256 px, mensagens até 1280 px) e guardadas na base de dados.
@@ -56,6 +65,7 @@ API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
 `GET|PUT|DELETE /api/chat/me`, `GET /api/chat/users`, `GET|POST /api/chat/rooms`,
 `GET|POST /api/chat/rooms/ID/messages`, `POST /api/chat/rooms/ID/typing`,
 `POST /api/chat/rooms/ID/leave`, `DELETE /api/chat/messages/ID`,
+`GET|POST|DELETE /api/chat/push`,
 `GET /api/chat/avatar/ID`, `GET /api/chat/image/ID`.
 
 ## Estado

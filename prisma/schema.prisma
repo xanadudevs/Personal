@@ -62,6 +62,7 @@ model ChatUser {
   lastSeen    DateTime @default(now())
   createdAt   DateTime @default(now())
   sessions    ChatSession[]
+  pushSubs    ChatPushSub[]
   members     ChatMember[]
   messages    ChatMessage[]
 }
@@ -91,6 +92,7 @@ model ChatMember {
   user       ChatUser @relation(fields: [userId], references: [id], onDelete: Cascade)
   lastReadAt DateTime @default(now())
   typingAt   DateTime?
+  viewingAt  DateTime? // última vez que tinha esta conversa aberta (sem push)
   joinedAt   DateTime @default(now())
 
   @@id([roomId, userId])
@@ -109,4 +111,22 @@ model ChatMessage {
   createdAt DateTime  @default(now())
 
   @@index([roomId, createdAt])
+}
+
+// Telemóveis que recebem notificações push (um por navegador/app instalada).
+model ChatPushSub {
+  endpoint  String   @id
+  userId    String
+  user      ChatUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Configuração gerada pela própria app (ex: chaves VAPID das notificações).
+model ChatConfig {
+  key   String @id
+  value String @db.Text
 }

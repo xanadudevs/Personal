@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { deleteSession, firstError, hashPin, nameKey, profileSchema, publicUser, requireUser } from "@/lib/chat";
+import { deleteSession, firstError, hashPin, nameKey, profileSchema, publicUser, requireUser, withSessionCookie } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
+// Quem sou eu. Também serve para recuperar a sessão só com o cookie (devolve o
+// token) e renova o cookie, para durar enquanto a app for usada.
 export async function GET(req: Request) {
   const auth = await requireUser(req);
   if ("error" in auth) return auth.error;
-  return NextResponse.json({ user: publicUser(auth.user) });
+  return withSessionCookie(NextResponse.json({ user: publicUser(auth.user), token: auth.token }), auth.token);
 }
 
 // Mudar nome, foto (null = tirar) ou PIN.
@@ -41,5 +43,5 @@ export async function DELETE(req: Request) {
   const auth = await requireUser(req);
   if ("error" in auth) return auth.error;
   await deleteSession(auth.token);
-  return NextResponse.json({ ok: true });
+  return withSessionCookie(NextResponse.json({ ok: true }), null);
 }
