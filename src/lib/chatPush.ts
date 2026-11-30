@@ -42,27 +42,44 @@ export async function notifyRoom(roomId: string, senderId: string, msg: { text: 
   const subs = await prisma.chatPushSub.findMany({ where: { userId: { in: targets } } });
   if (!subs.length) return;
 
-  const keys = await vapidKeys();
   const preview = msg.image ? `📷 ${msg.text || "Foto"}` : msg.text || "";
-  const payload = JSON.stringify({
+  await sendPush(subs, {
     roomId,
     title: room.isGroup ? room.name || "Grupo" : sender.name,
     body: (room.isGroup ? `${sender.name}: ${preview}` : preview).slice(0, 180),
   });
-  await Promise.all(
+}
+
+// Contacto que vai nas notificações (a Apple recusa endereços inventados):
+// VAPID_SUBJECT, ou o endereço da app na Vercel.
+function vapidSubject() {
+  if (process.env.VAPID_SUBJECT) return process.env.VAPID_SUBJECT;
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  return host ? `https://${host}` : "https://tagarela.vercel.app";
+}
+
+type Sub = { endpoint: string; p256dh: string; auth: string };
+
+// Envia a cada telemóvel; apaga as inscrições que já não existem (404/410).
+export async function sendPush(subs: Sub[], data: { roomId: string; title: string; body: string }) {
+  const keys = await vapidKeys();
+  const payload = JSON.stringify(data);
+  return Promise.all(
     subs.map(async (s) => {
+      const service = new URL(s.endpoint).hostname;
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
-          vapidDetails: { subject: process.env.VAPID_SUBJECT || "mailto:tagarela@example.com", ...keys },
+          vapidDetails: { subject: vapidSubject(), ...keys },
           TTL: 60 * 60 * 24,
           urgency: "high",
-          topic: roomId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || undefined,
+          topic: data.roomId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || undefined,
         });
+        return { ok: true as const, service };
       } catch (err) {
-        const code = (err as { statusCode?: number }).statusCode;
-        // 404/410: o telemóvel deixou de aceitar notificações.
-        if (code === 404 || code === 410) await prisma.chatPushSub.deleteMany({ where: { endpoint: s.endpoint } });
-        else console.error("push falhou", code, (err as Error).message);
+        const e = err as { statusCode?: number; body?: string; message?: string };
+        if (e.statusCode === 404 || e.statusCode === 410) await prisma.chatPushSub.deleteMany({ where: { endpoint: s.endpoint } });
+        console.error("push falhou", service, e.statusCode, e.body || e.message);
+        return { ok: false as const, service, status: e.statusCode ?? null, error: String(e.body || e.message || "erro").slice(0, 200) };
       }
     }),
   );

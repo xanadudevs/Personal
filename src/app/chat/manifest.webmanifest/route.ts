@@ -11,7 +11,7 @@ export function GET() {
       scope: "/chat",
       display: "standalone",
       background_color: "#f4f5ee",
-      theme_color: "#556b2f",
+      theme_color: "#647d3a",
       lang: "pt",
       icons: [
         { src: "/chat-icon-192.png", sizes: "192x192", type: "image/png" },

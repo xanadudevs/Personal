@@ -52,7 +52,7 @@ const KEY_ME = "chat:me";
 const KEY_LAST_NAME = "chat:lastName";
 const KEY_ROOMS = "chat:rooms"; // última lista de conversas, para abrir logo // para voltar a entrar só com o PIN
 const ONLINE_MS = 60_000;
-const GREEN = "#556b2f"; // verde tropa
+const GREEN = "#647d3a"; // verde tropa
 
 const store = {
   get(k: string) {
@@ -393,7 +393,7 @@ function PushBanner({ token }: { token: string }) {
     setHidden(true);
   };
   return (
-    <div className="mx-3 mb-2 flex items-start gap-3 rounded-2xl bg-[#fff6d6] p-3 text-[14px] text-[#5c4a10]">
+    <div className="mx-3 mb-2 flex items-start gap-3 rounded-2xl border border-[#d3dfb6] bg-[#eef4df] p-3 text-[14px] text-[#3b4a22]">
       <span className="text-xl">🔔</span>
       <div className="flex-1">
         {state === "off" ? (
@@ -414,7 +414,7 @@ function PushBanner({ token }: { token: string }) {
           </>
         )}
       </div>
-      <button onClick={close} className="p-1 text-[#8a7a40]" aria-label="Fechar">
+      <button onClick={close} className="p-1 text-[#6f7f52]" aria-label="Fechar">
         <Icon d={I.x} size={18} />
       </button>
     </div>
@@ -423,7 +423,31 @@ function PushBanner({ token }: { token: string }) {
 
 function PushSettings({ token }: { token: string }) {
   const { state, error, enable, disable } = usePush(token);
+  const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testing, setTesting] = useState(false);
   if (state === "loading") return null;
+
+  async function sendTest() {
+    setTesting(true);
+    setTest(null);
+    try {
+      // Garante que este telemóvel está inscrito nesta conta antes de testar.
+      await subscribePush(token);
+      const r = await api<{ sent: number; failed: { service: string; status: number | null; error: string }[] }>("/api/chat/push/test", token, {
+        method: "POST",
+        body: {},
+      });
+      setTest(
+        r.sent > 0
+          ? { ok: true, text: "Enviada! Deve aparecer daqui a uns segundos. Se não aparecer, vê se as notificações da Tagarela estão ligadas nas definições do telemóvel." }
+          : { ok: false, text: `Não foi possível enviar (${r.failed.map((f) => `${f.service}: ${f.status ?? ""} ${f.error}`).join("; ")})` },
+      );
+    } catch (e) {
+      setTest({ ok: false, text: (e as Error).message });
+    } finally {
+      setTesting(false);
+    }
+  }
   const text: Record<PushState, string> = {
     loading: "",
     unsupported: "Este navegador não permite notificações.",
@@ -443,10 +467,16 @@ function PushSettings({ token }: { token: string }) {
         </button>
       )}
       {state === "on" && (
-        <button onClick={disable} className="mt-3 rounded-xl border border-[#d5dbc2] px-4 py-2 font-semibold text-[#556b2f]">
-          Desligar neste telemóvel
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button disabled={testing} onClick={sendTest} className="rounded-xl px-4 py-2 font-semibold text-white disabled:opacity-50" style={{ background: GREEN }}>
+            {testing ? "A enviar…" : "Enviar notificação de teste"}
+          </button>
+          <button onClick={disable} className="rounded-xl border border-[#d5dbc2] px-4 py-2 font-semibold text-[#647d3a]">
+            Desligar
+          </button>
+        </div>
       )}
+      {test && <p className={`mt-3 rounded-xl px-3 py-2 ${test.ok ? "bg-[#e6f2d8] text-[#3b6b1f]" : "bg-[#ffe3e3] text-[#c92a2a]"}`}>{test.text}</p>}
     </div>
   );
 }
@@ -602,7 +632,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
     }
   }
 
-  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#556b2f] focus:ring-2 focus:ring-[#556b2f]/20";
+  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#647d3a] focus:ring-2 focus:ring-[#647d3a]/20";
 
   return (
     <Shell>
@@ -648,7 +678,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#b2bf8f] bg-white text-[#556b2f]"
+                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#b2bf8f] bg-white text-[#647d3a]"
                   aria-label="Escolher foto"
                 >
                   {avatar ? (
@@ -708,7 +738,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                   setPin("");
                   setError("");
                 }}
-                className="mt-1 py-2 text-[14px] text-[#556b2f] underline"
+                className="mt-1 py-2 text-[14px] text-[#647d3a] underline"
               >
                 Não és {name}? Entrar com outra conta
               </button>
@@ -881,7 +911,7 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-[16px] font-semibold text-[#252a1b]">{title}</span>
                       {r.last && (
-                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[#556b2f]" : "text-[#858a73]"}`}>{listTime(r.last.createdAt)}</span>
+                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[#647d3a]" : "text-[#858a73]"}`}>{listTime(r.last.createdAt)}</span>
                       )}
                     </div>
                     <div className="mt-0.5 flex items-center justify-between gap-2">
@@ -1178,7 +1208,7 @@ function RoomView({
       >
         {hasMore && (
           <div className="py-2 text-center">
-            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[#556b2f] shadow-sm">
+            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[#647d3a] shadow-sm">
               Ver mensagens antigas
             </button>
           </div>
@@ -1292,7 +1322,7 @@ function RoomView({
 
       <div className="flex shrink-0 items-end gap-2 bg-[#e9ecdf] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
         <div className="flex min-h-[48px] flex-1 items-end rounded-3xl bg-white pl-1 shadow-sm">
-          <button onClick={() => fileRef.current?.click()} className="p-3 text-[#858a73] active:text-[#556b2f]" aria-label="Enviar foto">
+          <button onClick={() => fileRef.current?.click()} className="p-3 text-[#858a73] active:text-[#647d3a]" aria-label="Enviar foto">
             <Icon d={I.image} />
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
@@ -1466,7 +1496,7 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
               onChange={(e) => setName(e.target.value)}
               maxLength={30}
               placeholder="Nome do grupo (ex: Futebol ⚽)"
-              className="w-full rounded-2xl border border-[#d5dbc2] px-4 py-3 text-[16px] outline-none focus:border-[#556b2f]"
+              className="w-full rounded-2xl border border-[#d5dbc2] px-4 py-3 text-[16px] outline-none focus:border-[#647d3a]"
             />
           )}
           <div className="flex items-center gap-2 rounded-full bg-[#eff1e7] px-4 py-2 text-[#858a73]">
@@ -1578,7 +1608,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
     logout();
   }
 
-  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#556b2f]";
+  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#647d3a]";
 
   return (
     <>
