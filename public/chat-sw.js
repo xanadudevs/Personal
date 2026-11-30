@@ -1,7 +1,7 @@
 // Service worker da Tagarela: permite instalar a app, abri-la sem rede
 // (mostra a última versão do ecrã; as mensagens precisam de ligação) e
 // mostra as notificações push das mensagens novas.
-const CACHE = "tagarela-v2";
+const CACHE = "tagarela-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -10,23 +10,39 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+const save = (key, res) => {
+  if (res.ok) {
+    const copy = res.clone();
+    caches.open(CACHE).then((c) => c.put(key, copy));
+  }
+  return res;
+};
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
-  const shell = url.pathname === "/chat" || url.pathname.startsWith("/_next/static/");
-  if (!shell) return;
-  e.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(url.pathname + url.search, copy));
+
+  // Ficheiros da app (o nome muda a cada versão): do telemóvel, sem ir à rede.
+  if (url.pathname.startsWith("/_next/static/") || /^\/chat-(icon|badge)/.test(url.pathname)) {
+    e.respondWith(caches.match(url.pathname + url.search).then((hit) => hit || fetch(req).then((res) => save(url.pathname + url.search, res))));
+    return;
+  }
+
+  // Página: abre logo a última versão guardada e atualiza em segundo plano.
+  if (url.pathname === "/chat") {
+    const key = "/chat";
+    const fresh = fetch(req).then((res) => save(key, res));
+    e.respondWith(
+      caches.match(key).then((hit) => {
+        if (hit) {
+          e.waitUntil(fresh.catch(() => {}));
+          return hit;
         }
-        return res;
-      })
-      .catch(() => caches.match(url.pathname + url.search).then((hit) => hit || Response.error())),
-  );
+        return fresh.catch(() => Response.error());
+      }),
+    );
+  }
 });
 
 self.addEventListener("push", (e) => {

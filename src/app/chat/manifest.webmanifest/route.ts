@@ -10,8 +10,8 @@ export function GET() {
       start_url: "/chat",
       scope: "/chat",
       display: "standalone",
-      background_color: "#f5f3fc",
-      theme_color: "#5b4bdb",
+      background_color: "#f4f5ee",
+      theme_color: "#556b2f",
       lang: "pt",
       icons: [
         { src: "/chat-icon-192.png", sizes: "192x192", type: "image/png" },

@@ -1,7 +1,9 @@
 import { after, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { notifyRoom } from "@/lib/chatPush";
-import { canDeleteRoom, firstError, membership, messageSchema, publicUser, requireUser, TYPING_MS } from "@/lib/chat";
+import { canDeleteRoom, firstError, messageSchema, publicUser, requireUser, TYPING_MS } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -17,60 +19,97 @@ const shape = (m: { id: string; userId: string; text: string | null; image: stri
   createdAt: m.createdAt,
 });
 
+interface MemberRow {
+  isGroup: boolean;
+  roomName: string | null;
+  createdById: string | null;
+  id: string;
+  name: string;
+  avatarVer: number;
+  lastSeen: Date;
+  lastReadAt: Date;
+  typingAt: Date | null;
+}
+
+// As datas são guardadas em UTC (sem fuso), como faz o Prisma.
+const utc = (d: Date | string) => Prisma.sql`(${typeof d === "string" ? d : d.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
+
 // Mensagens: as últimas 60, ou ?before=ISO (mais antigas), ou ?since=ISO
 // (novas e alteradas desde então). Marca a conversa como lida.
+// Duas consultas: (1) marca como lida + membros + conversa, (2) mensagens.
 export async function GET(req: Request, ctx: Ctx) {
   const auth = await requireUser(req);
   if ("error" in auth) return auth.error;
   const { id } = await ctx.params;
   const me = auth.user.id;
-  if (!(await membership(id, me))) return NextResponse.json({ error: "Conversa não encontrada" }, { status: 404 });
   const sp = new URL(req.url).searchParams;
   const before = sp.get("before");
   const since = sp.get("since");
+  if ((before && Number.isNaN(Date.parse(before))) || (since && Number.isNaN(Date.parse(since)))) {
+    return NextResponse.json({ error: "Data inválida" }, { status: 400 });
+  }
 
   const now = new Date(); // antes da consulta: o próximo ?since parte daqui
-  // Só precisamos de saber se há imagem: lê-se o tamanho, não o conteúdo.
+  const members = await prisma.$queryRaw<MemberRow[]>`
+    WITH upd AS (
+      UPDATE "ChatMember" SET "lastReadAt" = ${utc(now)}, "viewingAt" = ${utc(now)}
+      WHERE "roomId" = ${id} AND "userId" = ${me} RETURNING "roomId"
+    )
+    SELECT r."isGroup", r."name" AS "roomName", r."createdById",
+      u."id", u."name", u."avatarVer", u."lastSeen", mm."lastReadAt", mm."typingAt"
+    FROM upd
+    JOIN "ChatRoom" r ON r."id" = upd."roomId"
+    JOIN "ChatMember" mm ON mm."roomId" = r."id"
+    JOIN "ChatUser" u ON u."id" = mm."userId"`;
+  if (!members.length) return NextResponse.json({ error: "Conversa não encontrada" }, { status: 404 });
+
+  // Só precisamos de saber se há imagem: não se lê o conteúdo.
   const raw = await prisma.$queryRaw<
     { id: string; userId: string; text: string | null; hasImage: boolean; deletedAt: Date | null; createdAt: Date }[]
   >`SELECT "id","userId","text",("image" IS NOT NULL) AS "hasImage","deletedAt","createdAt" FROM "ChatMessage"
     WHERE "roomId" = ${id}
-      AND (${before}::timestamptz IS NULL OR "createdAt" < ${before}::timestamptz)
-      AND (${since}::timestamptz IS NULL OR "createdAt" > ${since}::timestamptz OR "deletedAt" > ${since}::timestamptz)
+      ${before ? Prisma.sql`AND "createdAt" < ${utc(before)}` : Prisma.empty}
+      ${since ? Prisma.sql`AND ("createdAt" > ${utc(since)} OR "deletedAt" > ${utc(since)})` : Prisma.empty}
     ORDER BY "createdAt" DESC LIMIT ${PAGE}`;
   const messages = raw.reverse().map((m) => shape({ ...m, image: m.hasImage ? "1" : null }));
 
-  await prisma.chatMember.update({ where: { roomId_userId: { roomId: id, userId: me } }, data: { lastReadAt: now, viewingAt: now } });
-  const room = await prisma.chatRoom.findUnique({
-    where: { id },
-    include: { members: { include: { user: { select: { id: true, name: true, avatarVer: true, lastSeen: true } } } } },
-  });
+  const room = members[0];
   return NextResponse.json({
     serverTime: now,
     hasMore: !since && raw.length === PAGE,
-    room: { id, isGroup: room!.isGroup, name: room!.name, canDelete: canDeleteRoom(room!, me) },
-    members: room!.members.map((x) => ({ ...publicUser(x.user), lastReadAt: x.lastReadAt })),
-    typing: room!.members
-      .filter((x) => x.userId !== me && x.typingAt && now.getTime() - x.typingAt.getTime() < TYPING_MS)
-      .map((x) => x.userId),
+    room: { id, isGroup: room.isGroup, name: room.roomName, canDelete: canDeleteRoom({ id, isGroup: room.isGroup, createdById: room.createdById }, me) },
+    members: members.map((x) => ({ ...publicUser(x), lastReadAt: x.id === me ? now : x.lastReadAt })),
+    typing: members.filter((x) => x.id !== me && x.typingAt && now.getTime() - x.typingAt.getTime() < TYPING_MS).map((x) => x.id),
     messages,
   });
 }
 
+// Enviar: uma só consulta (confirma que és membro, grava a mensagem, atualiza a conversa).
 export async function POST(req: Request, ctx: Ctx) {
   const auth = await requireUser(req);
   if ("error" in auth) return auth.error;
   const { id } = await ctx.params;
   const me = auth.user.id;
-  if (!(await membership(id, me))) return NextResponse.json({ error: "Conversa não encontrada" }, { status: 404 });
   const parsed = messageSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: firstError(parsed.error) }, { status: 400 });
-  const msg = await prisma.chatMessage.create({
-    data: { roomId: id, userId: me, text: parsed.data.text || null, image: parsed.data.image ?? null },
-  });
-  await prisma.chatRoom.update({ where: { id }, data: { lastAt: msg.createdAt } });
-  await prisma.chatMember.update({ where: { roomId_userId: { roomId: id, userId: me } }, data: { lastReadAt: msg.createdAt, typingAt: null } });
+  const text = parsed.data.text || null;
+  const image = parsed.data.image ?? null;
+  const msgId = `m${randomUUID().replace(/-/g, "")}`;
+  const now = new Date();
+  const inserted = await prisma.$queryRaw<{ id: string }[]>`
+    WITH mem AS (
+      UPDATE "ChatMember" SET "lastReadAt" = ${utc(now)}, "typingAt" = NULL
+      WHERE "roomId" = ${id} AND "userId" = ${me} RETURNING "roomId"
+    ), ins AS (
+      INSERT INTO "ChatMessage" ("id", "roomId", "userId", "text", "image", "createdAt")
+      SELECT ${msgId}, "roomId", ${me}, ${text}::text, ${image}::text, ${utc(now)} FROM mem
+      RETURNING "id"
+    ), upd AS (
+      UPDATE "ChatRoom" SET "lastAt" = ${utc(now)} WHERE "id" IN (SELECT "roomId" FROM mem)
+    )
+    SELECT "id" FROM ins`;
+  if (!inserted.length) return NextResponse.json({ error: "Conversa não encontrada" }, { status: 404 });
   // Notificações depois de responder: quem envia não fica à espera.
-  after(() => notifyRoom(id, me, { text: msg.text, image: !!msg.image }).catch((e) => console.error("notificações", e)));
-  return NextResponse.json(shape(msg), { status: 201 });
+  after(() => notifyRoom(id, me, { text, image: !!image }).catch((e) => console.error("notificações", e)));
+  return NextResponse.json(shape({ id: msgId, userId: me, text, image, deletedAt: null, createdAt: now }), { status: 201 });
 }
