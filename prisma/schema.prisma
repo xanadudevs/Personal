@@ -45,3 +45,68 @@ model ObligationPayment {
 
   @@unique([obligationId, dueDate])
 }
+
+// ---------------------------------------------------------------------------
+// Tagarela (/chat): conversas entre os miúdos e amigos. Entra-se com o código
+// de acesso (CHAT_CODE) + nome + PIN pessoal.
+
+model ChatUser {
+  id          String   @id @default(cuid())
+  name        String
+  nameKey     String   @unique // nome em minúsculas, sem acentos, para o login
+  avatar      String?  @db.Text // data URL JPEG 256x256
+  avatarVer   Int      @default(0)
+  pinHash     String
+  failedPins  Int      @default(0)
+  lockedUntil DateTime?
+  lastSeen    DateTime @default(now())
+  createdAt   DateTime @default(now())
+  sessions    ChatSession[]
+  members     ChatMember[]
+  messages    ChatMessage[]
+}
+
+model ChatSession {
+  tokenHash String   @id // sha256 do token guardado no telemóvel
+  userId    String
+  user      ChatUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model ChatRoom {
+  id        String   @id @default(cuid())
+  name      String? // só grupos
+  isGroup   Boolean  @default(false)
+  dmKey     String?  @unique // conversas a dois: ids ordenados "a:b"
+  createdAt DateTime @default(now())
+  lastAt    DateTime @default(now()) // última mensagem (para ordenar)
+  members   ChatMember[]
+  messages  ChatMessage[]
+}
+
+model ChatMember {
+  roomId     String
+  userId     String
+  room       ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user       ChatUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime @default(now())
+  typingAt   DateTime?
+  joinedAt   DateTime @default(now())
+
+  @@id([roomId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String    @id @default(cuid())
+  roomId    String
+  userId    String
+  room      ChatRoom  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      ChatUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String?   @db.Text
+  image     String?   @db.Text // data URL JPEG (máx. ~1280px)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([roomId, createdAt])
+}
