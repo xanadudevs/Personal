@@ -34,5 +34,29 @@ base de dados; o build cria as tabelas `Obligation` e `ObligationPayment`.
   `PUT /api/pagamentos/ID/pago`, `POST /api/pagamentos/seed` (carrega IUC, IMI,
   condomínio e seguro, sem duplicar), com o cabeçalho `x-miudos-token`.
 
+## Tagarela (`/chat`)
+App de conversas para os miúdos e os amigos, feita para o telemóvel
+(instalável: "Adicionar ao ecrã principal"). Usa a mesma base de dados; o build
+cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessage`.
+
+- **Entrar**: código de acesso partilhado (`CHAT_CODE`, sem diferença entre
+  maiúsculas e minúsculas) + nome + PIN de 4 números. Quem cria perfil escolhe
+  nome, foto (opcional) e PIN. 5 PINs errados bloqueiam esse nome 10 minutos.
+- **Conversas** a dois, **grupos** com nome e o grupo **Todos**, onde entram
+  todos automaticamente. Texto, emojis (só emojis = em grande), fotos,
+  "a escrever…", online / visto pela última vez, vistos (✓ enviada, ✓✓ azul lida
+  por todos), mensagens por ler, apagar as próprias mensagens, sair de grupos.
+- **Perfil**: mudar nome, foto e PIN; terminar sessão no telemóvel.
+- As mensagens chegam por consulta periódica (2 s com a conversa aberta), o que
+  funciona na Vercel sem servidor de websockets. Fotos reduzidas no telemóvel
+  (perfil 256 px, mensagens até 1280 px) e guardadas na base de dados.
+- Para partilhar: envia `https://<dominio>/chat` e o código de acesso.
+
+API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
+`GET|PUT|DELETE /api/chat/me`, `GET /api/chat/users`, `GET|POST /api/chat/rooms`,
+`GET|POST /api/chat/rooms/ID/messages`, `POST /api/chat/rooms/ID/typing`,
+`POST /api/chat/rooms/ID/leave`, `DELETE /api/chat/messages/ID`,
+`GET /api/chat/avatar/ID`, `GET /api/chat/image/ID`.
+
 ## Estado
 Primeiro deploy na Vercel.

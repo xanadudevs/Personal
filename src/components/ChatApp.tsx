@@ -1,0 +1,1387 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+// Tagarela: conversas entre os miúdos e os amigos. Ecrãs pelo endereço (#),
+// para o botão "voltar" do telemóvel funcionar: "" lista, #/c/ID conversa,
+// #/nova nova conversa, #/perfil perfil.
+
+interface User {
+  id: string;
+  name: string;
+  avatarVer: number;
+  lastSeen: string;
+}
+interface Member extends User {
+  lastReadAt: string;
+}
+interface Last {
+  userId: string;
+  text: string | null;
+  image: boolean;
+  deleted: boolean;
+  createdAt: string;
+}
+interface Room {
+  id: string;
+  isGroup: boolean;
+  name: string | null;
+  lastAt: string;
+  unread: number;
+  readByOthersAt: string | null;
+  members: User[];
+  typing: string[];
+  last: Last | null;
+}
+interface Msg {
+  id: string;
+  userId: string;
+  text: string | null;
+  image: boolean;
+  deleted: boolean;
+  createdAt: string;
+  // só no telemóvel, enquanto envia
+  pending?: boolean;
+  failed?: boolean;
+  localImage?: string;
+}
+
+const KEY_TOKEN = "chat:token";
+const KEY_CODE = "chat:code";
+const KEY_ME = "chat:me";
+const ONLINE_MS = 60_000;
+const VIOLET = "#5b4bdb";
+
+const store = {
+  get(k: string) {
+    try {
+      return localStorage.getItem(k) || "";
+    } catch {
+      return "";
+    }
+  },
+  set(k: string, v: string) {
+    try {
+      if (v) localStorage.setItem(k, v);
+      else localStorage.removeItem(k);
+    } catch {}
+  },
+};
+
+class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function api<T>(path: string, token: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await fetch(path, {
+    method: opts.method ?? "GET",
+    headers: { "x-chat-token": token, ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    cache: "no-store",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.error || "Sem ligação. Tenta outra vez.", res.status);
+  return data as T;
+}
+
+// ---------- datas ----------
+const pad = (n: number) => String(n).padStart(2, "0");
+const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const WEEKDAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+function daysAgo(d: Date) {
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const n = new Date();
+  const b = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+  return Math.round((b - a) / 86400000);
+}
+function listTime(iso: string) {
+  const d = new Date(iso);
+  const ago = daysAgo(d);
+  if (ago === 0) return hhmm(d);
+  if (ago === 1) return "ontem";
+  if (ago < 7) return WEEKDAYS[d.getDay()];
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+}
+function dayLabel(d: Date) {
+  const ago = daysAgo(d);
+  if (ago === 0) return "Hoje";
+  if (ago === 1) return "Ontem";
+  if (ago < 7) return WEEKDAYS[d.getDay()][0].toUpperCase() + WEEKDAYS[d.getDay()].slice(1);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ""}`;
+}
+const isOnline = (u: { lastSeen: string }) => Date.now() - new Date(u.lastSeen).getTime() < ONLINE_MS;
+function seenLabel(u: User) {
+  if (isOnline(u)) return "online";
+  const d = new Date(u.lastSeen);
+  const ago = daysAgo(d);
+  if (ago === 0) return `visto hoje às ${hhmm(d)}`;
+  if (ago === 1) return `visto ontem às ${hhmm(d)}`;
+  return `visto a ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+// ---------- imagens ----------
+async function resizeImage(file: File, max: number, square: boolean, quality = 0.82): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => fail(new Error("Não foi possível abrir esta imagem"));
+      i.src = url;
+    });
+    let sx = 0,
+      sy = 0,
+      sw = img.naturalWidth,
+      sh = img.naturalHeight;
+    if (square) {
+      const s = Math.min(sw, sh);
+      sx = (sw - s) / 2;
+      sy = (sh - s) / 2;
+      sw = sh = s;
+    }
+    const scale = Math.min(1, max / Math.max(sw, sh));
+    const w = Math.round(sw * scale);
+    const h = Math.round(sh * scale);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    return c.toDataURL("image/jpeg", quality);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ---------- pequenos componentes ----------
+const PALETTE = ["#e8590c", "#d6336c", "#ae3ec9", "#7048e8", "#1c7ed6", "#0c8599", "#2b8a3e", "#e67700"];
+const colorFor = (id: string) => PALETTE[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % PALETTE.length];
+const initials = (name: string) =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+
+function Avatar({ user, token, size = 44, online }: { user: Pick<User, "id" | "name" | "avatarVer">; token: string; size?: number; online?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  const has = user.avatarVer > 0 && !broken;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      {has ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`/api/chat/avatar/${user.id}?v=${user.avatarVer}&t=${encodeURIComponent(token)}`}
+          alt=""
+          onError={() => setBroken(true)}
+          className="h-full w-full rounded-full object-cover"
+        />
+      ) : (
+        <div
+          className="flex h-full w-full items-center justify-center rounded-full font-bold text-white"
+          style={{ background: colorFor(user.id), fontSize: size * 0.38 }}
+        >
+          {initials(user.name)}
+        </div>
+      )}
+      {online && <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full border-2 border-white bg-[#2fb344]" />}
+    </div>
+  );
+}
+
+function RoomAvatar({ room, me, token, size = 48 }: { room: Pick<Room, "id" | "isGroup" | "members">; me: string; token: string; size?: number }) {
+  if (room.isGroup) {
+    return (
+      <div
+        className="flex shrink-0 items-center justify-center rounded-full"
+        style={{ width: size, height: size, background: room.id === "geral" ? "#ffe8a3" : "#e3ddff", fontSize: size * 0.48 }}
+      >
+        {room.id === "geral" ? "🏠" : "👥"}
+      </div>
+    );
+  }
+  const other = room.members.find((m) => m.id !== me) ?? room.members[0];
+  return other ? <Avatar user={other} token={token} size={size} online={isOnline(other)} /> : null;
+}
+
+const roomTitle = (room: Pick<Room, "isGroup" | "name" | "members">, me: string) =>
+  room.isGroup ? room.name || "Grupo" : room.members.find((m) => m.id !== me)?.name || "Só eu";
+
+function Icon({ d, size = 24 }: { d: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+const I = {
+  back: "M15 18l-6-6 6-6",
+  send: "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z",
+  image: "M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm4.5 5.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM21 15l-5-5L5 19",
+  plus: "M12 5v14M5 12h14",
+  camera: "M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2zM12 17a4 4 0 100-8 4 4 0 000 8z",
+  search: "M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35",
+  check: "M20 6L9 17l-5-5",
+  x: "M18 6L6 18M6 6l12 12",
+  trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6",
+  group: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+};
+
+function Ticks({ read }: { read: boolean }) {
+  return (
+    <svg width="18" height="12" viewBox="0 0 18 12" aria-label={read ? "lida" : "enviada"} className="inline-block">
+      <path d="M1 6.5l3.2 3.2L11 2.5" fill="none" stroke={read ? "#1c9bef" : "#8a86a8"} strokeWidth="1.8" strokeLinecap="round" />
+      {read && <path d="M7 9.2l.5.5L14.5 2.5" fill="none" stroke="#1c9bef" strokeWidth="1.8" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|️|‍|\s)+$/u;
+function MessageText({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^https?:\/\//.test(p) ? (
+          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all underline">
+            {p}
+          </a>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function beep() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(880, ctx.currentTime);
+    o.frequency.setValueAtTime(1320, ctx.currentTime + 0.08);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.3);
+    setTimeout(() => ctx.close(), 500);
+  } catch {}
+  try {
+    navigator.vibrate?.(80);
+  } catch {}
+}
+
+// ---------- hash router ----------
+function useHash() {
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const on = () => setHash(window.location.hash);
+    on();
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return hash;
+}
+const go = (h: string) => {
+  if (window.location.hash !== h) window.location.hash = h;
+};
+const goBack = () => {
+  if (window.history.length > 1 && window.location.hash) window.history.back();
+  else go("");
+};
+
+// =====================================================================
+export default function ChatApp() {
+  const [token, setToken] = useState<string | null>(null);
+  const [me, setMe] = useState<User | null>(null);
+  const hash = useHash();
+
+  useEffect(() => {
+    setToken(store.get(KEY_TOKEN));
+    try {
+      const m = JSON.parse(store.get(KEY_ME) || "null");
+      if (m) setMe(m);
+    } catch {}
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/chat-sw.js", { scope: "/chat" }).catch(() => {});
+  }, []);
+
+  const saveMe = useCallback((u: User) => {
+    setMe(u);
+    store.set(KEY_ME, JSON.stringify(u));
+  }, []);
+
+  const logout = useCallback(() => {
+    store.set(KEY_TOKEN, "");
+    store.set(KEY_ME, "");
+    setToken("");
+    setMe(null);
+    go("");
+  }, []);
+
+  if (token === null) return <Shell />;
+  if (!token || !me)
+    return (
+      <Login
+        onDone={(t, u) => {
+          store.set(KEY_TOKEN, t);
+          setToken(t);
+          saveMe(u);
+        }}
+      />
+    );
+
+  return <Main token={token} me={me} hash={hash} saveMe={saveMe} logout={logout} />;
+}
+
+function Shell({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 flex flex-col bg-[#f5f3fc]" style={{ height: "100dvh" }}>
+      {children}
+    </div>
+  );
+}
+
+// ---------- entrar ----------
+function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [pin, setPin] = useState("");
+  const [avatar, setAvatar] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setCode(store.get(KEY_CODE)), []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const r = await api<{ token: string; user: User }>("/api/chat/login", "", { method: "POST", body: { mode, code, name, pin, avatar } });
+      store.set(KEY_CODE, code.trim());
+      onDone(r.token, r.user);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function pick(f: File | undefined) {
+    if (!f) return;
+    try {
+      setAvatar(await resizeImage(f, 256, true, 0.85));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  const input = "w-full rounded-2xl border border-[#dcd6f5] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#5b4bdb] focus:ring-2 focus:ring-[#5b4bdb]/20";
+
+  return (
+    <Shell>
+      <div className="flex-1 overflow-y-auto" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="mx-auto flex max-w-sm flex-col px-5 pb-10 pt-12">
+          <div className="mb-8 text-center">
+            <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-[28px] text-4xl shadow-lg" style={{ background: VIOLET }}>
+              💬
+            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#2a2154]">Tagarela</h1>
+            <p className="mt-1 text-[15px] text-[#6b6590]">Conversas com a família e os amigos</p>
+          </div>
+
+          <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[#e8e4f8] p-1 text-[15px] font-semibold">
+            {(["login", "register"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setMode(m);
+                  setError("");
+                }}
+                className={`rounded-xl py-2.5 transition ${mode === m ? "bg-white text-[#2a2154] shadow-sm" : "text-[#6b6590]"}`}
+              >
+                {m === "login" ? "Entrar" : "Criar perfil"}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={submit} className="flex flex-col gap-3">
+            {mode === "register" && (
+              <div className="mb-2 flex flex-col items-center">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#b7aef0] bg-white text-[#5b4bdb]"
+                  aria-label="Escolher foto"
+                >
+                  {avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatar} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <Icon d={I.camera} size={34} />
+                  )}
+                </button>
+                <span className="mt-2 text-sm text-[#6b6590]">{avatar ? "Toca para mudar a foto" : "Escolhe uma foto (opcional)"}</span>
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+              </div>
+            )}
+            <label className="text-sm font-semibold text-[#4a4370]">
+              Código de acesso
+              <input className={`${input} mt-1`} value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" autoCorrect="off" placeholder="o código que te deram" required />
+            </label>
+            <label className="text-sm font-semibold text-[#4a4370]">
+              {mode === "register" ? "O teu nome" : "Nome"}
+              <input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" placeholder="ex: Maria" required />
+            </label>
+            <label className="text-sm font-semibold text-[#4a4370]">
+              {mode === "register" ? "Inventa um PIN de 4 números" : "PIN"}
+              <input
+                className={`${input} mt-1 tracking-[0.5em]`}
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                inputMode="numeric"
+                type="password"
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                placeholder="••••"
+                required
+              />
+            </label>
+            {mode === "register" && <p className="text-[13px] text-[#6b6590]">Guarda bem o PIN: precisas dele para entrar noutro telemóvel.</p>}
+            {error && <p className="rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
+            <button
+              disabled={busy || pin.length !== 4}
+              className="mt-2 rounded-2xl py-3.5 text-[16px] font-bold text-white shadow-md transition active:scale-[0.98] disabled:opacity-50"
+              style={{ background: VIOLET }}
+            >
+              {busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar perfil e entrar"}
+            </button>
+          </form>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+// ---------- app com sessão ----------
+function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; hash: string; saveMe: (u: User) => void; logout: () => void }) {
+  const [rooms, setRooms] = useState<Room[] | null>(null);
+  const [offline, setOffline] = useState(false);
+  const lastUnread = useRef<number | null>(null);
+  const roomId = hash.startsWith("#/c/") ? decodeURIComponent(hash.slice(4)) : null;
+  const roomIdRef = useRef(roomId);
+  roomIdRef.current = roomId;
+
+  const handleErr = useCallback(
+    (e: unknown) => {
+      if (e instanceof ApiError && e.status === 401) logout();
+      else setOffline(true);
+    },
+    [logout],
+  );
+
+  const loadRooms = useCallback(async () => {
+    try {
+      const r = await api<{ rooms: Room[]; me: User }>("/api/chat/rooms", token);
+      setRooms(r.rooms);
+      setOffline(false);
+      if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer) saveMe(r.me);
+      const total = r.rooms.reduce((a, x) => a + (x.id === roomIdRef.current ? 0 : x.unread), 0);
+      if (lastUnread.current !== null && total > lastUnread.current) beep();
+      lastUnread.current = total;
+      document.title = total ? `(${total}) Tagarela` : "Tagarela";
+      const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+      if (total) nav.setAppBadge?.(total).catch(() => {});
+      else nav.clearAppBadge?.().catch(() => {});
+    } catch (e) {
+      handleErr(e);
+    }
+  }, [token, me.name, me.avatarVer, saveMe, handleErr]);
+
+  usePolling(loadRooms, roomId ? 6000 : 3500);
+
+  const screen = roomId ? "room" : hash === "#/nova" ? "new" : hash === "#/perfil" ? "profile" : "list";
+
+  return (
+    <Shell>
+      {offline && (
+        <div className="z-30 bg-[#fff3bf] py-1 text-center text-[13px] text-[#7a5b00]" style={{ paddingTop: "calc(env(safe-area-inset-top) + 4px)" }}>
+          Sem ligação… a tentar outra vez
+        </div>
+      )}
+      {screen === "list" && <RoomList rooms={rooms} me={me} token={token} />}
+      {screen === "room" && roomId && (
+        <RoomView key={roomId} roomId={roomId} me={me} token={token} rooms={rooms} onErr={handleErr} onChanged={loadRooms} />
+      )}
+      {screen === "new" && <NewChat me={me} token={token} onErr={handleErr} />}
+      {screen === "profile" && <Profile me={me} token={token} saveMe={saveMe} logout={logout} onErr={handleErr} />}
+    </Shell>
+  );
+}
+
+// Chama fn de "every" em "every" ms (mais devagar com a app em segundo plano).
+function usePolling(fn: () => void | Promise<void>, every: number) {
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
+  useEffect(() => {
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      if (stop) return;
+      await fnRef.current();
+      if (!stop) timer = setTimeout(tick, document.hidden ? every * 5 : every);
+    };
+    tick();
+    const onVis = () => {
+      if (!document.hidden) {
+        clearTimeout(timer);
+        tick();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [every]);
+}
+
+function TopBar({ children, onBack }: { children: React.ReactNode; onBack?: () => void }) {
+  return (
+    <header className="z-20 shrink-0 text-white shadow-md" style={{ background: VIOLET, paddingTop: "env(safe-area-inset-top)" }}>
+      <div className="flex h-14 items-center gap-2 px-2">
+        {onBack && (
+          <button onClick={onBack} className="rounded-full p-2 active:bg-white/15" aria-label="Voltar">
+            <Icon d={I.back} />
+          </button>
+        )}
+        {children}
+      </div>
+    </header>
+  );
+}
+
+// ---------- lista de conversas ----------
+function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token: string }) {
+  const [q, setQ] = useState("");
+  const shown = useMemo(() => {
+    const k = q.trim().toLowerCase();
+    return (rooms ?? []).filter((r) => !k || roomTitle(r, me.id).toLowerCase().includes(k));
+  }, [rooms, q, me.id]);
+
+  return (
+    <>
+      <TopBar>
+        <h1 className="flex-1 pl-3 text-xl font-extrabold tracking-tight">Tagarela</h1>
+        <button onClick={() => go("#/perfil")} className="rounded-full p-1 active:bg-white/15" aria-label="O meu perfil">
+          <Avatar user={me} token={token} size={36} />
+        </button>
+      </TopBar>
+      <div className="flex-1 overflow-y-auto bg-white">
+        <div className="sticky top-0 z-10 bg-white px-3 pb-2 pt-3">
+          <div className="flex items-center gap-2 rounded-full bg-[#f1eff8] px-4 py-2 text-[#8a86a8]">
+            <Icon d={I.search} size={18} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar" className="w-full bg-transparent text-[16px] text-[#2a2154] outline-none" />
+          </div>
+        </div>
+        {rooms === null && <p className="p-8 text-center text-[#8a86a8]">A carregar…</p>}
+        {rooms && !shown.length && <p className="p-8 text-center text-[#8a86a8]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>}
+        <ul>
+          {shown.map((r) => {
+            const title = roomTitle(r, me.id);
+            const typing = r.typing.length > 0;
+            const sender = r.last && r.isGroup ? (r.last.userId === me.id ? "Tu" : r.members.find((m) => m.id === r.last!.userId)?.name) : null;
+            const preview = !r.last
+              ? "Diz olá! 👋"
+              : r.last.deleted
+                ? "🚫 Mensagem apagada"
+                : r.last.image
+                  ? `📷 ${r.last.text || "Foto"}`
+                  : r.last.text || "";
+            return (
+              <li key={r.id}>
+                <button onClick={() => go(`#/c/${encodeURIComponent(r.id)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#f1eff8]">
+                  <RoomAvatar room={r} me={me.id} token={token} size={52} />
+                  <div className="min-w-0 flex-1 border-b border-[#efedf6] pb-2.5 pt-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-[16px] font-semibold text-[#221b45]">{title}</span>
+                      {r.last && (
+                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[#5b4bdb]" : "text-[#8a86a8]"}`}>{listTime(r.last.createdAt)}</span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-between gap-2">
+                      <span className={`truncate text-[14px] ${typing ? "font-medium text-[#2fb344]" : "text-[#6b6590]"}`}>
+                        {typing ? "a escrever…" : (
+                          <>
+                            {r.last && !r.isGroup && r.last.userId === me.id && !r.last.deleted && (
+                              <span className="mr-1">
+                                <Ticks read={!!r.readByOthersAt && r.readByOthersAt >= r.last.createdAt} />
+                              </span>
+                            )}
+                            {sender && <span className="font-medium">{sender}: </span>}
+                            {preview}
+                          </>
+                        )}
+                      </span>
+                      {r.unread > 0 && (
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[12px] font-bold text-white" style={{ background: VIOLET }}>
+                          {r.unread > 99 ? "99+" : r.unread}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="h-24" />
+      </div>
+      <button
+        onClick={() => go("#/nova")}
+        className="absolute bottom-6 right-5 flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-xl active:scale-95"
+        style={{ background: VIOLET, marginBottom: "env(safe-area-inset-bottom)" }}
+        aria-label="Nova conversa"
+      >
+        <Icon d={I.plus} size={28} />
+      </button>
+    </>
+  );
+}
+
+// ---------- conversa ----------
+function mergeMessages(prev: Msg[], incoming: Msg[]) {
+  const map = new Map(prev.map((m) => [m.id, m]));
+  for (const m of incoming) map.set(m.id, { ...map.get(m.id), ...m, pending: false, failed: false, localImage: map.get(m.id)?.localImage });
+  return [...map.values()].sort((a, b) => {
+    if (!!a.pending !== !!b.pending) return a.pending ? 1 : -1;
+    return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
+  });
+}
+
+function RoomView({
+  roomId,
+  me,
+  token,
+  rooms,
+  onErr,
+  onChanged,
+}: {
+  roomId: string;
+  me: User;
+  token: string;
+  rooms: Room[] | null;
+  onErr: (e: unknown) => void;
+  onChanged: () => void;
+}) {
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [room, setRoom] = useState<{ isGroup: boolean; name: string | null } | null>(null);
+  const [typing, setTyping] = useState<string[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [notFound, setNotFound] = useState(false);
+  const [text, setText] = useState("");
+  const [viewer, setViewer] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<Msg | null>(null);
+  const [info, setInfo] = useState(false);
+  const [error, setError] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const since = useRef<string | null>(null);
+  const stickBottom = useRef(true);
+  const prependAnchor = useRef<number | null>(null);
+  const lastTypingSent = useRef(0);
+
+  // Mostra já o que a lista sabe enquanto carrega.
+  const fromList = rooms?.find((r) => r.id === roomId);
+  const shownRoom = room ?? (fromList ? { isGroup: fromList.isGroup, name: fromList.name } : null);
+  const shownMembers: User[] = members.length ? members : fromList?.members ?? [];
+  const byId = useMemo(() => new Map(shownMembers.map((m) => [m.id, m])), [shownMembers]);
+
+  const poll = useCallback(async () => {
+    try {
+      // 10 s para trás: apanha mensagens gravadas mesmo antes do último pedido.
+      const qs = since.current ? `?since=${encodeURIComponent(new Date(new Date(since.current).getTime() - 10_000).toISOString())}` : "";
+      const r = await api<{ serverTime: string; hasMore: boolean; room: { isGroup: boolean; name: string | null }; members: Member[]; typing: string[]; messages: Msg[] }>(
+        `/api/chat/rooms/${encodeURIComponent(roomId)}/messages${qs}`,
+        token,
+      );
+      if (!since.current) setHasMore(r.hasMore);
+      since.current = r.serverTime;
+      setRoom(r.room);
+      setMembers(r.members);
+      setTyping(r.typing);
+      if (r.messages.length) setMsgs((p) => mergeMessages(p, r.messages));
+      setLoaded(true);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) setNotFound(true);
+      else onErr(e);
+    }
+  }, [roomId, token, onErr]);
+
+  usePolling(poll, 2000);
+
+  async function loadOlder() {
+    const oldest = msgs.find((m) => !m.pending);
+    if (!oldest || !hasMore) return;
+    try {
+      const r = await api<{ messages: Msg[]; hasMore: boolean }>(`/api/chat/rooms/${encodeURIComponent(roomId)}/messages?before=${encodeURIComponent(oldest.createdAt)}`, token);
+      const el = listRef.current;
+      prependAnchor.current = el ? el.scrollHeight - el.scrollTop : null;
+      setHasMore(r.hasMore);
+      setMsgs((p) => mergeMessages(p, r.messages));
+    } catch (e) {
+      onErr(e);
+    }
+  }
+
+  // Scroll: fica em baixo se já lá estava; mantém a posição ao carregar antigas.
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    if (prependAnchor.current !== null) {
+      el.scrollTop = el.scrollHeight - prependAnchor.current;
+      prependAnchor.current = null;
+    } else if (stickBottom.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [msgs, typing.length]);
+
+  function onScroll() {
+    const el = listRef.current!;
+    stickBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (el.scrollTop < 80 && hasMore && prependAnchor.current === null) loadOlder();
+  }
+
+  async function send(body: { text?: string; image?: string }, retryId?: string) {
+    const tempId = retryId ?? `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const temp: Msg = { id: tempId, userId: me.id, text: body.text ?? null, image: !!body.image, deleted: false, createdAt: new Date().toISOString(), pending: true, localImage: body.image };
+    setMsgs((p) => [...p.filter((m) => m.id !== tempId), temp]);
+    stickBottom.current = true;
+    try {
+      const saved = await api<Msg>(`/api/chat/rooms/${encodeURIComponent(roomId)}/messages`, token, { method: "POST", body });
+      setMsgs((p) => mergeMessages(p.map((m) => (m.id === tempId ? { ...saved, localImage: body.image } : m)), []));
+      onChanged();
+    } catch (e) {
+      setMsgs((p) => p.map((m) => (m.id === tempId ? { ...m, pending: false, failed: true } : m)));
+      if (e instanceof ApiError && e.status !== 401) setError(e.message);
+      else onErr(e);
+    }
+  }
+
+  function submitText() {
+    const t = text.trim();
+    if (!t) return;
+    setText("");
+    send({ text: t });
+    inputRef.current?.focus();
+  }
+
+  function onType(v: string) {
+    setText(v);
+    if (v && Date.now() - lastTypingSent.current > 3000) {
+      lastTypingSent.current = Date.now();
+      api(`/api/chat/rooms/${encodeURIComponent(roomId)}/typing`, token, { method: "POST", body: {} }).catch(() => {});
+    }
+  }
+
+  async function sendPhoto(f: File | undefined) {
+    if (!f) return;
+    try {
+      const img = await resizeImage(f, 1280, false);
+      const caption = text.trim();
+      setText("");
+      send({ image: img, ...(caption ? { text: caption } : {}) });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function del(m: Msg) {
+    setMenuFor(null);
+    try {
+      await api(`/api/chat/messages/${m.id}`, token, { method: "DELETE" });
+      setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, deleted: true, text: null, image: false, localImage: undefined } : x)));
+      onChanged();
+    } catch (e) {
+      onErr(e);
+    }
+  }
+
+  async function leave() {
+    if (!confirm("Sair deste grupo?")) return;
+    try {
+      await api(`/api/chat/rooms/${encodeURIComponent(roomId)}/leave`, token, { method: "POST", body: {} });
+      onChanged();
+      go("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const others = shownMembers.filter((m) => m.id !== me.id);
+  const title = shownRoom ? roomTitle({ ...shownRoom, members: shownMembers }, me.id) : "";
+  const subtitle = typing.length
+    ? shownRoom?.isGroup
+      ? `${typing.map((id) => byId.get(id)?.name).filter(Boolean).join(", ")} a escrever…`
+      : "a escrever…"
+    : shownRoom?.isGroup
+      ? [...others.map((m) => m.name), "Tu"].join(", ")
+      : others[0]
+        ? seenLabel(others[0])
+        : "";
+  const readBy = (m: Msg) => others.length > 0 && members.length > 0 && members.filter((x) => x.id !== me.id).every((x) => x.lastReadAt >= m.createdAt);
+
+  if (notFound)
+    return (
+      <>
+        <TopBar onBack={() => go("")}>
+          <span className="font-semibold">Conversa</span>
+        </TopBar>
+        <p className="p-8 text-center text-[#6b6590]">Esta conversa já não existe.</p>
+      </>
+    );
+
+  let prevDay = "";
+  let prevUser = "";
+  let prevTime = 0;
+
+  return (
+    <>
+      <TopBar onBack={goBack}>
+        <button onClick={() => setInfo(true)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 pr-2 text-left active:bg-white/10">
+          {shownRoom && <RoomAvatar room={{ id: roomId, isGroup: shownRoom.isGroup, members: shownMembers }} me={me.id} token={token} size={40} />}
+          <div className="min-w-0">
+            <div className="truncate text-[17px] font-semibold leading-tight">{title}</div>
+            <div className="truncate text-[12.5px] leading-tight text-white/80">{subtitle}</div>
+          </div>
+        </button>
+      </TopBar>
+
+      <div
+        ref={listRef}
+        onScroll={onScroll}
+        className="flex-1 overflow-y-auto px-2.5 py-3"
+        style={{
+          background: "#efeaf9",
+          backgroundImage: "radial-gradient(#ddd5f3 1.2px, transparent 1.2px)",
+          backgroundSize: "22px 22px",
+        }}
+      >
+        {hasMore && (
+          <div className="py-2 text-center">
+            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[#5b4bdb] shadow-sm">
+              Ver mensagens antigas
+            </button>
+          </div>
+        )}
+        {loaded && !msgs.length && (
+          <div className="mx-auto mt-10 max-w-[260px] rounded-2xl bg-white/90 p-4 text-center text-[14px] text-[#6b6590] shadow-sm">
+            Ainda não há mensagens. Escreve a primeira! ✨
+          </div>
+        )}
+        {msgs.map((m) => {
+          const d = new Date(m.createdAt);
+          const dk = dayKey(d);
+          const showDay = dk !== prevDay;
+          const mine = m.userId === me.id;
+          const grouped = !showDay && prevUser === m.userId && d.getTime() - prevTime < 5 * 60_000;
+          prevDay = dk;
+          prevUser = m.userId;
+          prevTime = d.getTime();
+          const author = byId.get(m.userId);
+          const big = !!m.text && !m.image && m.text.length <= 12 && EMOJI_ONLY.test(m.text);
+          const imgSrc = m.localImage || (m.image ? `/api/chat/image/${m.id}?t=${encodeURIComponent(token)}` : null);
+          const system = shownRoom?.isGroup && !!m.text && /^(👋 .* criou o grupo|🚪 .* saiu do grupo)/.test(m.text) && !m.image;
+          return (
+            <div key={m.id}>
+              {showDay && (
+                <div className="my-3 text-center">
+                  <span className="rounded-lg bg-white/90 px-3 py-1 text-[12.5px] font-medium text-[#6b6590] shadow-sm">{dayLabel(d)}</span>
+                </div>
+              )}
+              {system ? (
+                <div className="my-2 text-center">
+                  <span className="rounded-lg bg-[#fff6d6] px-3 py-1 text-[12.5px] text-[#7a6420] shadow-sm">{m.text}</span>
+                </div>
+              ) : (
+                <div className={`flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"} ${grouped ? "mt-0.5" : "mt-2"}`}>
+                  {!mine && shownRoom?.isGroup && (
+                    <div className="w-7 shrink-0">{!grouped && author && <Avatar user={author} token={token} size={28} />}</div>
+                  )}
+                  <div
+                    onContextMenu={(e) => {
+                      if (mine && !m.deleted && !m.pending) {
+                        e.preventDefault();
+                        setMenuFor(m);
+                      }
+                    }}
+                    onClick={() => {
+                      if (m.failed) send({ text: m.text ?? undefined, image: m.localImage }, m.id);
+                      else if (mine && !m.deleted && !m.pending && !imgSrc) setMenuFor(m);
+                    }}
+                    className={`relative max-w-[80%] ${big ? "" : "rounded-2xl px-2.5 py-1.5 shadow-sm"} ${
+                      big ? "" : mine ? "bg-[#ddd5ff] text-[#1f1745]" : "bg-white text-[#1f1745]"
+                    } ${!grouped && !big ? (mine ? "rounded-br-md" : "rounded-bl-md") : ""}`}
+                  >
+                    {!mine && shownRoom?.isGroup && !grouped && author && !big && (
+                      <div className="mb-0.5 text-[13px] font-semibold" style={{ color: colorFor(author.id) }}>
+                        {author.name}
+                      </div>
+                    )}
+                    {m.deleted ? (
+                      <span className="text-[15px] italic text-[#8a86a8]">🚫 Mensagem apagada</span>
+                    ) : (
+                      <>
+                        {imgSrc && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={imgSrc}
+                            alt="Foto"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewer(imgSrc);
+                            }}
+                            className="-mx-1 mb-1 mt-0.5 max-h-[320px] w-[calc(100%+8px)] min-w-[180px] rounded-xl object-cover"
+                          />
+                        )}
+                        {m.text && (
+                          <span className={`whitespace-pre-wrap break-words ${big ? "text-[44px] leading-tight" : "text-[15.5px] leading-snug"}`}>
+                            <MessageText text={m.text} />
+                          </span>
+                        )}
+                      </>
+                    )}
+                    <span className={`float-right ml-2 mt-1.5 flex items-center gap-1 text-[11px] leading-none text-[#8a86a8] ${big ? "rounded-full bg-white/80 px-1.5 py-1" : ""}`}>
+                      {hhmm(d)}
+                      {mine && !m.deleted && (m.failed ? <span className="text-[#e03131]">⚠ tocar para reenviar</span> : m.pending ? <span>🕓</span> : <Ticks read={readBy(m)} />)}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {typing.length > 0 && (
+          <div className="mt-2 flex">
+            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-3 shadow-sm">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-[#b7aef0]" style={{ animationDelay: `${i * 0.15}s` }} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="flex items-center justify-between bg-[#ffe3e3] px-4 py-2 text-[13px] text-[#c92a2a]">
+          {error}
+          <button onClick={() => setError("")} aria-label="Fechar">
+            <Icon d={I.x} size={16} />
+          </button>
+        </div>
+      )}
+
+      <div className="flex shrink-0 items-end gap-2 bg-[#efeaf9] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
+        <div className="flex min-h-[48px] flex-1 items-end rounded-3xl bg-white pl-1 shadow-sm">
+          <button onClick={() => fileRef.current?.click()} className="p-3 text-[#8a86a8] active:text-[#5b4bdb]" aria-label="Enviar foto">
+            <Icon d={I.image} />
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+          <textarea
+            ref={inputRef}
+            value={text}
+            onChange={(e) => onType(e.target.value)}
+            onKeyDown={(e) => {
+              // No computador, Enter envia (Shift+Enter muda de linha).
+              if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+                e.preventDefault();
+                submitText();
+              }
+            }}
+            rows={1}
+            placeholder="Mensagem"
+            className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent py-3 pr-3 text-[16px] leading-6 text-[#1f1745] outline-none"
+            style={{ fieldSizing: "content" } as React.CSSProperties}
+          />
+        </div>
+        <button
+          onClick={submitText}
+          disabled={!text.trim()}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-md transition active:scale-95 disabled:opacity-60"
+          style={{ background: VIOLET }}
+          aria-label="Enviar"
+        >
+          <Icon d={I.send} size={22} />
+        </button>
+      </div>
+
+      {viewer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90" onClick={() => setViewer(null)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={viewer} alt="Foto" className="max-h-full max-w-full object-contain" />
+          <button className="absolute right-4 rounded-full bg-white/15 p-2 text-white" style={{ top: "calc(env(safe-area-inset-top) + 12px)" }} aria-label="Fechar">
+            <Icon d={I.x} />
+          </button>
+        </div>
+      )}
+
+      {menuFor && (
+        <Sheet onClose={() => setMenuFor(null)}>
+          <button onClick={() => del(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#e03131] active:bg-[#fff0f0]">
+            <Icon d={I.trash} /> Apagar para todos
+          </button>
+          {menuFor.text && typeof navigator.clipboard?.writeText === "function" && (
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(menuFor.text!).catch(() => {});
+                setMenuFor(null);
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#2a2154] active:bg-[#f1eff8]"
+            >
+              <Icon d={I.check} /> Copiar texto
+            </button>
+          )}
+        </Sheet>
+      )}
+
+      {info && shownRoom && (
+        <Sheet onClose={() => setInfo(false)}>
+          <div className="flex flex-col items-center px-4 pb-3 pt-1">
+            <RoomAvatar room={{ id: roomId, isGroup: shownRoom.isGroup, members: shownMembers }} me={me.id} token={token} size={80} />
+            <div className="mt-2 text-xl font-bold text-[#221b45]">{title}</div>
+            <div className="text-sm text-[#6b6590]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
+          </div>
+          {shownRoom.isGroup && (
+            <ul className="max-h-[40vh] overflow-y-auto">
+              {[...shownMembers]
+                .sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : a.name.localeCompare(b.name)))
+                .map((u) => (
+                  <li key={u.id}>
+                    <button
+                      disabled={u.id === me.id}
+                      onClick={async () => {
+                        try {
+                          const r = await api<{ id: string }>("/api/chat/rooms", token, { method: "POST", body: { userIds: [u.id] } });
+                          setInfo(false);
+                          go(`#/c/${encodeURIComponent(r.id)}`);
+                        } catch (e) {
+                          onErr(e);
+                        }
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-4 py-2 text-left active:bg-[#f1eff8]"
+                    >
+                      <Avatar user={u} token={token} size={40} online={isOnline(u)} />
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold text-[#221b45]">{u.id === me.id ? "Tu" : u.name}</div>
+                        <div className="text-[13px] text-[#8a86a8]">{seenLabel(u)}</div>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
+          {shownRoom.isGroup && roomId !== "geral" && (
+            <button onClick={leave} className="mt-2 flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#e03131] active:bg-[#fff0f0]">
+              <Icon d={I.back} /> Sair do grupo
+            </button>
+          )}
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40" onClick={onClose}>
+      <div
+        className="w-full max-w-lg rounded-t-3xl bg-white p-2 pt-3 shadow-2xl"
+        style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-[#dcd6f5]" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ---------- nova conversa / novo grupo ----------
+function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unknown) => void }) {
+  const [users, setUsers] = useState<User[] | null>(null);
+  const [group, setGroup] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [name, setName] = useState("");
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api<{ users: User[] }>("/api/chat/users", token)
+      .then((r) => setUsers(r.users.filter((u) => u.id !== me.id)))
+      .catch(onErr);
+  }, [token, me.id, onErr]);
+
+  async function open(body: { userIds: string[]; name?: string }) {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<{ id: string }>("/api/chat/rooms", token, { method: "POST", body });
+      window.location.replace(`#/c/${encodeURIComponent(r.id)}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  const shown = (users ?? []).filter((u) => !q.trim() || u.name.toLowerCase().includes(q.trim().toLowerCase()));
+
+  return (
+    <>
+      <TopBar onBack={() => (group ? setGroup(false) : goBack())}>
+        <div className="flex-1">
+          <div className="text-[17px] font-semibold leading-tight">{group ? "Novo grupo" : "Nova conversa"}</div>
+          {group && <div className="text-[12.5px] text-white/80">{picked.size ? `${picked.size} escolhidos` : "Escolhe quem entra"}</div>}
+        </div>
+      </TopBar>
+      <div className="flex-1 overflow-y-auto bg-white">
+        <div className="sticky top-0 z-10 space-y-2 bg-white px-3 pb-2 pt-3">
+          {group && (
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={30}
+              placeholder="Nome do grupo (ex: Futebol ⚽)"
+              className="w-full rounded-2xl border border-[#dcd6f5] px-4 py-3 text-[16px] outline-none focus:border-[#5b4bdb]"
+            />
+          )}
+          <div className="flex items-center gap-2 rounded-full bg-[#f1eff8] px-4 py-2 text-[#8a86a8]">
+            <Icon d={I.search} size={18} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar pessoas" className="w-full bg-transparent text-[16px] text-[#2a2154] outline-none" />
+          </div>
+        </div>
+        {error && <p className="mx-3 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
+        {!group && (
+          <button onClick={() => setGroup(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[#f1eff8]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full text-white" style={{ background: VIOLET }}>
+              <Icon d={I.group} size={22} />
+            </div>
+            <span className="text-[16px] font-semibold text-[#221b45]">Novo grupo</span>
+          </button>
+        )}
+        <div className="px-4 pb-1 pt-3 text-[13px] font-semibold uppercase tracking-wide text-[#8a86a8]">Pessoas</div>
+        {users === null && <p className="p-6 text-center text-[#8a86a8]">A carregar…</p>}
+        {users && !users.length && (
+          <p className="p-6 text-center text-[#8a86a8]">Ainda não há mais ninguém. Partilha o endereço e o código de acesso com os teus amigos!</p>
+        )}
+        <ul>
+          {shown.map((u) => {
+            const on = picked.has(u.id);
+            return (
+              <li key={u.id}>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (!group) return open({ userIds: [u.id] });
+                    const n = new Set(picked);
+                    if (on) n.delete(u.id);
+                    else n.add(u.id);
+                    setPicked(n);
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2 text-left active:bg-[#f1eff8]"
+                >
+                  <Avatar user={u} token={token} size={44} online={isOnline(u)} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[16px] font-semibold text-[#221b45]">{u.name}</div>
+                    <div className="text-[13px] text-[#8a86a8]">{seenLabel(u)}</div>
+                  </div>
+                  {group && (
+                    <span
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[#cfc8ef]"}`}
+                      style={on ? { background: VIOLET } : undefined}
+                    >
+                      {on && <Icon d={I.check} size={14} />}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="h-24" />
+      </div>
+      {group && (
+        <button
+          disabled={busy || !picked.size || !name.trim()}
+          onClick={() => open({ userIds: [...picked], name: name.trim() })}
+          className="absolute bottom-6 right-5 flex h-14 items-center gap-2 rounded-2xl px-5 font-bold text-white shadow-xl active:scale-95 disabled:opacity-50"
+          style={{ background: VIOLET, marginBottom: "env(safe-area-inset-bottom)" }}
+        >
+          <Icon d={I.check} /> Criar grupo
+        </button>
+      )}
+    </>
+  );
+}
+
+// ---------- perfil ----------
+function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string; saveMe: (u: User) => void; logout: () => void; onErr: (e: unknown) => void }) {
+  const [name, setName] = useState(me.name);
+  const [pin, setPin] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function save(body: { name?: string; avatar?: string | null; pin?: string }, okText: string) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await api<{ user: User }>("/api/chat/me", token, { method: "PUT", body });
+      saveMe(r.user);
+      setMsg({ ok: true, text: okText });
+      if (body.pin) setPin("");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) onErr(e);
+      else setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function pick(f: File | undefined) {
+    if (!f) return;
+    try {
+      await save({ avatar: await resizeImage(f, 256, true, 0.85) }, "Foto atualizada");
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    }
+  }
+
+  async function doLogout() {
+    if (!confirm("Sair da Tagarela neste telemóvel?")) return;
+    await api("/api/chat/me", token, { method: "DELETE" }).catch(() => {});
+    logout();
+  }
+
+  const input = "w-full rounded-2xl border border-[#dcd6f5] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#5b4bdb]";
+
+  return (
+    <>
+      <TopBar onBack={goBack}>
+        <span className="text-[17px] font-semibold">O meu perfil</span>
+      </TopBar>
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-sm px-5 pb-10 pt-6">
+          <div className="flex flex-col items-center">
+            <button onClick={() => fileRef.current?.click()} className="relative" aria-label="Mudar foto">
+              <Avatar user={me} token={token} size={128} />
+              <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-4 border-[#f5f3fc] text-white" style={{ background: VIOLET }}>
+                <Icon d={I.camera} size={18} />
+              </span>
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+            {me.avatarVer > 0 && (
+              <button disabled={busy} onClick={() => save({ avatar: null }, "Foto removida")} className="mt-2 text-sm text-[#8a86a8] underline">
+                Tirar a foto
+              </button>
+            )}
+          </div>
+
+          {msg && <p className={`mt-4 rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-[#d3f9d8] text-[#2b8a3e]" : "bg-[#ffe3e3] text-[#c92a2a]"}`}>{msg.text}</p>}
+
+          <form
+            className="mt-6"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save({ name }, "Nome atualizado");
+            }}
+          >
+            <label className="text-sm font-semibold text-[#4a4370]">
+              Nome
+              <div className="mt-1 flex gap-2">
+                <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
+                <button disabled={busy || name.trim() === me.name || name.trim().length < 2} className="rounded-2xl px-4 font-semibold text-white disabled:opacity-40" style={{ background: VIOLET }}>
+                  Guardar
+                </button>
+              </div>
+            </label>
+          </form>
+
+          <form
+            className="mt-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save({ pin }, "PIN mudado");
+            }}
+          >
+            <label className="text-sm font-semibold text-[#4a4370]">
+              Novo PIN
+              <div className="mt-1 flex gap-2">
+                <input
+                  className={`${input} tracking-[0.5em]`}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  inputMode="numeric"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="••••"
+                />
+                <button disabled={busy || pin.length !== 4} className="rounded-2xl px-4 font-semibold text-white disabled:opacity-40" style={{ background: VIOLET }}>
+                  Mudar
+                </button>
+              </div>
+            </label>
+          </form>
+
+          <InstallTip />
+
+          <button onClick={doLogout} className="mt-8 w-full rounded-2xl border border-[#ffc9c9] bg-white py-3 font-semibold text-[#e03131] active:bg-[#fff0f0]">
+            Sair neste telemóvel
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function InstallTip() {
+  const [standalone, setStandalone] = useState(true);
+  const [ios, setIos] = useState(false);
+  useEffect(() => {
+    setStandalone(window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+  }, []);
+  if (standalone) return null;
+  return (
+    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#4a4370] shadow-sm">
+      <div className="mb-1 font-semibold text-[#221b45]">📲 Pôr no ecrã principal</div>
+      {ios ? (
+        <>No Safari, toca em <b>Partilhar</b> (o quadrado com a seta) e depois em <b>Adicionar ao ecrã principal</b>.</>
+      ) : (
+        <>No Chrome, abre o menu <b>⋮</b> e escolhe <b>Adicionar ao ecrã principal</b> (ou <b>Instalar app</b>).</>
+      )}
+    </div>
+  );
+}

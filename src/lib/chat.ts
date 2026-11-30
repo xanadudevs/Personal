@@ -1,0 +1,152 @@
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+
+// Tagarela (/chat). Entrar: código de acesso partilhado (CHAT_CODE) + nome +
+// PIN pessoal. Depois o telemóvel guarda um token de sessão, enviado no
+// cabeçalho x-chat-token (ou ?t= nas imagens, que o <img> não manda cabeçalhos).
+export const CHAT_TOKEN_HEADER = "x-chat-token";
+export const GENERAL_ROOM_ID = "geral";
+export const ONLINE_MS = 60_000;
+export const TYPING_MS = 6_000;
+
+export function isValidChatCode(candidate: unknown) {
+  const expected = process.env.CHAT_CODE;
+  if (!expected || typeof candidate !== "string") return false;
+  const a = Buffer.from(candidate.trim().toLowerCase());
+  const b = Buffer.from(expected.trim().toLowerCase());
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export const nameKey = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+
+export function hashPin(pin: string) {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${scryptSync(pin, salt, 32).toString("hex")}`;
+}
+
+export function checkPin(pin: string, stored: string) {
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  const a = scryptSync(pin, salt, 32);
+  const b = Buffer.from(hash, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+
+export async function createSession(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  await prisma.chatSession.create({ data: { tokenHash: sha256(token), userId } });
+  return token;
+}
+
+export async function deleteSession(token: string) {
+  await prisma.chatSession.deleteMany({ where: { tokenHash: sha256(token) } });
+}
+
+export function tokenOf(req: Request) {
+  return req.headers.get(CHAT_TOKEN_HEADER) || new URL(req.url).searchParams.get("t") || "";
+}
+
+// Utilizador da sessão, ou resposta 401/503 pronta a devolver.
+export async function requireUser(req: Request) {
+  if (!process.env.CHAT_CODE) {
+    return { error: NextResponse.json({ error: "CHAT_CODE não está definido no servidor" }, { status: 503 }) } as const;
+  }
+  const token = tokenOf(req);
+  const session = token
+    ? await prisma.chatSession.findUnique({ where: { tokenHash: sha256(token) }, include: { user: true } })
+    : null;
+  if (!session) return { error: NextResponse.json({ error: "Sessão terminada" }, { status: 401 }) } as const;
+  const user = session.user;
+  // "Visto pela última vez", no máximo uma escrita a cada 20 s.
+  if (Date.now() - user.lastSeen.getTime() > 20_000) {
+    await prisma.chatUser.update({ where: { id: user.id }, data: { lastSeen: new Date() } });
+  }
+  return { user, token } as const;
+}
+
+// avatarVer > 0 = tem foto em /api/chat/avatar/ID?v=avatarVer.
+export const publicUser = (u: { id: string; name: string; avatarVer: number; lastSeen: Date }) => ({
+  id: u.id,
+  name: u.name,
+  avatarVer: u.avatarVer,
+  lastSeen: u.lastSeen,
+});
+
+export async function ensureGeneralRoom(userId: string) {
+  await prisma.chatRoom.upsert({
+    where: { id: GENERAL_ROOM_ID },
+    create: { id: GENERAL_ROOM_ID, name: "Todos", isGroup: true },
+    update: {},
+  });
+  await prisma.chatMember.upsert({
+    where: { roomId_userId: { roomId: GENERAL_ROOM_ID, userId } },
+    create: { roomId: GENERAL_ROOM_ID, userId },
+    update: {},
+  });
+}
+
+const dataUrl = (maxBytes: number) =>
+  z
+    .string()
+    .max(maxBytes)
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/);
+
+export const AVATAR = dataUrl(300_000);
+export const IMAGE = dataUrl(2_500_000);
+export const NAME = z
+  .string()
+  .trim()
+  .min(2, "O nome tem de ter pelo menos 2 letras")
+  .max(24, "O nome tem no máximo 24 letras")
+  .regex(/^[\p{L}\p{N} ._'-]+$/u, "Usa só letras, números e espaços");
+export const PIN = z.string().regex(/^\d{4}$/, "O PIN tem 4 números");
+
+export const loginSchema = z.object({
+  mode: z.enum(["login", "register"]),
+  code: z.string().max(100),
+  name: NAME,
+  pin: PIN,
+  avatar: AVATAR.nullish(),
+});
+
+export const profileSchema = z.object({
+  name: NAME.optional(),
+  avatar: AVATAR.nullable().optional(),
+  pin: PIN.optional(),
+});
+
+export const newRoomSchema = z.object({
+  userIds: z.array(z.string().max(40)).min(1).max(50),
+  name: z.string().trim().min(1).max(30).optional(),
+});
+
+export const messageSchema = z
+  .object({
+    text: z.string().trim().max(4000).optional(),
+    image: IMAGE.optional(),
+  })
+  .refine((m) => !!m.text || !!m.image, "Mensagem vazia");
+
+export function firstError(err: z.ZodError) {
+  return err.issues[0]?.message || "Dados inválidos";
+}
+
+export function decodeDataUrl(url: string) {
+  const m = /^data:(image\/[a-z]+);base64,(.*)$/.exec(url);
+  if (!m) return null;
+  return { type: m[1], body: Buffer.from(m[2], "base64") };
+}
+
+export async function membership(roomId: string, userId: string) {
+  return prisma.chatMember.findUnique({ where: { roomId_userId: { roomId, userId } } });
+}
