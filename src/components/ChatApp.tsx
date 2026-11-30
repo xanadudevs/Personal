@@ -49,9 +49,10 @@ interface Msg {
 const KEY_TOKEN = "chat:token";
 const KEY_CODE = "chat:code";
 const KEY_ME = "chat:me";
-const KEY_LAST_NAME = "chat:lastName"; // para voltar a entrar só com o PIN
+const KEY_LAST_NAME = "chat:lastName";
+const KEY_ROOMS = "chat:rooms"; // última lista de conversas, para abrir logo // para voltar a entrar só com o PIN
 const ONLINE_MS = 60_000;
-const VIOLET = "#5b4bdb";
+const GREEN = "#556b2f"; // verde tropa
 
 const store = {
   get(k: string) {
@@ -206,7 +207,7 @@ function RoomAvatar({ room, me, token, size = 48 }: { room: Pick<Room, "id" | "i
     return (
       <div
         className="flex shrink-0 items-center justify-center rounded-full"
-        style={{ width: size, height: size, background: room.id === "geral" ? "#ffe8a3" : "#e3ddff", fontSize: size * 0.48 }}
+        style={{ width: size, height: size, background: room.id === "geral" ? "#ffe8a3" : "#dfe7c6", fontSize: size * 0.48 }}
       >
         {room.id === "geral" ? "🏠" : "👥"}
       </div>
@@ -242,7 +243,7 @@ const I = {
 function Ticks({ read }: { read: boolean }) {
   return (
     <svg width="18" height="12" viewBox="0 0 18 12" aria-label={read ? "lida" : "enviada"} className="inline-block">
-      <path d="M1 6.5l3.2 3.2L11 2.5" fill="none" stroke={read ? "#1c9bef" : "#8a86a8"} strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M1 6.5l3.2 3.2L11 2.5" fill="none" stroke={read ? "#1c9bef" : "#858a73"} strokeWidth="1.8" strokeLinecap="round" />
       {read && <path d="M7 9.2l.5.5L14.5 2.5" fill="none" stroke="#1c9bef" strokeWidth="1.8" strokeLinecap="round" />}
     </svg>
   );
@@ -400,7 +401,7 @@ function PushBanner({ token }: { token: string }) {
             <div className="font-semibold">Saber quando te escrevem</div>
             <div>Ativa as notificações para receberes as mensagens mesmo com a app fechada.</div>
             {error && <div className="mt-1 text-[#c92a2a]">{error}</div>}
-            <button onClick={enable} className="mt-2 rounded-xl px-4 py-2 font-semibold text-white" style={{ background: VIOLET }}>
+            <button onClick={enable} className="mt-2 rounded-xl px-4 py-2 font-semibold text-white" style={{ background: GREEN }}>
               Ativar notificações
             </button>
           </>
@@ -432,17 +433,17 @@ function PushSettings({ token }: { token: string }) {
     on: "Ligadas neste telemóvel.",
   };
   return (
-    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#4a4370] shadow-sm">
-      <div className="mb-1 font-semibold text-[#221b45]">🔔 Notificações</div>
+    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#454c35] shadow-sm">
+      <div className="mb-1 font-semibold text-[#252a1b]">🔔 Notificações</div>
       <p>{text[state]}</p>
       {error && <p className="mt-1 text-[#c92a2a]">{error}</p>}
       {state === "off" && (
-        <button onClick={enable} className="mt-3 rounded-xl px-4 py-2 font-semibold text-white" style={{ background: VIOLET }}>
+        <button onClick={enable} className="mt-3 rounded-xl px-4 py-2 font-semibold text-white" style={{ background: GREEN }}>
           Ativar
         </button>
       )}
       {state === "on" && (
-        <button onClick={disable} className="mt-3 rounded-xl border border-[#dcd6f5] px-4 py-2 font-semibold text-[#5b4bdb]">
+        <button onClick={disable} className="mt-3 rounded-xl border border-[#d5dbc2] px-4 py-2 font-semibold text-[#556b2f]">
           Desligar neste telemóvel
         </button>
       )}
@@ -521,6 +522,8 @@ export default function ChatApp() {
   const logout = useCallback(() => {
     store.set(KEY_TOKEN, "");
     store.set(KEY_ME, "");
+    store.set(KEY_ROOMS, "");
+    roomCache.clear();
     setToken("");
     setMe(null);
     go("");
@@ -543,7 +546,7 @@ export default function ChatApp() {
 
 function Shell({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 flex flex-col bg-[#f5f3fc]" style={{ height: "100dvh" }}>
+    <div className="fixed inset-0 flex flex-col bg-[#f4f5ee]" style={{ height: "100dvh" }}>
       {children}
     </div>
   );
@@ -599,30 +602,30 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
     }
   }
 
-  const input = "w-full rounded-2xl border border-[#dcd6f5] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#5b4bdb] focus:ring-2 focus:ring-[#5b4bdb]/20";
+  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#556b2f] focus:ring-2 focus:ring-[#556b2f]/20";
 
   return (
     <Shell>
       <div className="flex-1 overflow-y-auto" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="mx-auto flex max-w-sm flex-col px-5 pb-10 pt-12">
           <div className="mb-8 text-center">
-            <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-[28px] text-4xl shadow-lg" style={{ background: VIOLET }}>
+            <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-[28px] text-4xl shadow-lg" style={{ background: GREEN }}>
               💬
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#2a2154]">Tagarela</h1>
-            <p className="mt-1 text-[15px] text-[#6b6590]">Conversas com a família e os amigos</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#2b3220]">Tagarela</h1>
+            <p className="mt-1 text-[15px] text-[#676d55]">Conversas com a família e os amigos</p>
           </div>
 
           {quick ? (
             <div className="mb-5 flex flex-col items-center text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full text-3xl font-bold text-white shadow-md" style={{ background: VIOLET }}>
+              <div className="flex h-20 w-20 items-center justify-center rounded-full text-3xl font-bold text-white shadow-md" style={{ background: GREEN }}>
                 {initials(name)}
               </div>
-              <p className="mt-3 text-xl font-bold text-[#2a2154]">Olá de novo, {name}! 👋</p>
-              <p className="mt-1 text-[14px] text-[#6b6590]">{hasCode ? "Escreve o teu PIN para entrar." : "Escreve o código de acesso e o teu PIN."}</p>
+              <p className="mt-3 text-xl font-bold text-[#2b3220]">Olá de novo, {name}! 👋</p>
+              <p className="mt-1 text-[14px] text-[#676d55]">{hasCode ? "Escreve o teu PIN para entrar." : "Escreve o código de acesso e o teu PIN."}</p>
             </div>
           ) : (
-          <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[#e8e4f8] p-1 text-[15px] font-semibold">
+          <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[#e3e7d3] p-1 text-[15px] font-semibold">
             {(["login", "register"] as const).map((m) => (
               <button
                 key={m}
@@ -631,7 +634,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                   setMode(m);
                   setError("");
                 }}
-                className={`rounded-xl py-2.5 transition ${mode === m ? "bg-white text-[#2a2154] shadow-sm" : "text-[#6b6590]"}`}
+                className={`rounded-xl py-2.5 transition ${mode === m ? "bg-white text-[#2b3220] shadow-sm" : "text-[#676d55]"}`}
               >
                 {m === "login" ? "Entrar" : "Criar perfil"}
               </button>
@@ -645,7 +648,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#b7aef0] bg-white text-[#5b4bdb]"
+                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#b2bf8f] bg-white text-[#556b2f]"
                   aria-label="Escolher foto"
                 >
                   {avatar ? (
@@ -655,25 +658,25 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                     <Icon d={I.camera} size={34} />
                   )}
                 </button>
-                <span className="mt-2 text-sm text-[#6b6590]">{avatar ? "Toca para mudar a foto" : "Escolhe uma foto (opcional)"}</span>
+                <span className="mt-2 text-sm text-[#676d55]">{avatar ? "Toca para mudar a foto" : "Escolhe uma foto (opcional)"}</span>
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
               </div>
             )}
             {(!quick || !hasCode) && (
-            <label className="text-sm font-semibold text-[#4a4370]">
+            <label className="text-sm font-semibold text-[#454c35]">
               Código de acesso
               <input className={`${input} mt-1`} value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" autoCorrect="off" placeholder="o código que te deram" required />
             </label>
             )}
             {!quick && (
             <>
-            <label className="text-sm font-semibold text-[#4a4370]">
+            <label className="text-sm font-semibold text-[#454c35]">
               {mode === "register" ? "O teu nome" : "Nome"}
               <input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" placeholder="ex: Maria" required />
             </label>
             </>
             )}
-            <label className="text-sm font-semibold text-[#4a4370]">
+            <label className="text-sm font-semibold text-[#454c35]">
               {mode === "register" ? "Inventa um PIN de 4 números" : "PIN"}
               <input
                 className={`${input} mt-1 tracking-[0.5em]`}
@@ -687,12 +690,12 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 required
               />
             </label>
-            {mode === "register" && <p className="text-[13px] text-[#6b6590]">Guarda bem o PIN: precisas dele para entrar noutro telemóvel.</p>}
+            {mode === "register" && <p className="text-[13px] text-[#676d55]">Guarda bem o PIN: precisas dele para entrar noutro telemóvel.</p>}
             {error && <p className="rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
             <button
               disabled={busy || pin.length !== 4}
               className="mt-2 rounded-2xl py-3.5 text-[16px] font-bold text-white shadow-md transition active:scale-[0.98] disabled:opacity-50"
-              style={{ background: VIOLET }}
+              style={{ background: GREEN }}
             >
               {busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar perfil e entrar"}
             </button>
@@ -705,7 +708,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                   setPin("");
                   setError("");
                 }}
-                className="mt-1 py-2 text-[14px] text-[#5b4bdb] underline"
+                className="mt-1 py-2 text-[14px] text-[#556b2f] underline"
               >
                 Não és {name}? Entrar com outra conta
               </button>
@@ -720,6 +723,16 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
 // ---------- app com sessão ----------
 function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; hash: string; saveMe: (u: User) => void; logout: () => void }) {
   const [rooms, setRooms] = useState<Room[] | null>(null);
+  const roomsJson = useRef("");
+  useEffect(() => {
+    try {
+      const cached = store.get(KEY_ROOMS);
+      if (cached) {
+        roomsJson.current = cached;
+        setRooms((r) => r ?? JSON.parse(cached));
+      }
+    } catch {}
+  }, []);
   const [offline, setOffline] = useState(false);
   const lastUnread = useRef<number | null>(null);
   const roomId = hash.startsWith("#/c/") ? decodeURIComponent(hash.slice(4)) : null;
@@ -737,7 +750,13 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
   const loadRooms = useCallback(async () => {
     try {
       const r = await api<{ rooms: Room[]; me: User }>("/api/chat/rooms", token);
-      setRooms(r.rooms);
+      // Só volta a desenhar se alguma coisa mudou.
+      const json = JSON.stringify(r.rooms);
+      if (json !== roomsJson.current) {
+        roomsJson.current = json;
+        setRooms(r.rooms);
+        store.set(KEY_ROOMS, json);
+      }
       setOffline(false);
       if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer) saveMe(r.me);
       const total = r.rooms.reduce((a, x) => a + (x.id === roomIdRef.current ? 0 : x.unread), 0);
@@ -803,7 +822,7 @@ function usePolling(fn: () => void | Promise<void>, every: number) {
 
 function TopBar({ children, onBack }: { children: React.ReactNode; onBack?: () => void }) {
   return (
-    <header className="z-20 shrink-0 text-white shadow-md" style={{ background: VIOLET, paddingTop: "env(safe-area-inset-top)" }}>
+    <header className="z-20 shrink-0 text-white shadow-md" style={{ background: GREEN, paddingTop: "env(safe-area-inset-top)" }}>
       <div className="flex h-14 items-center gap-2 px-2">
         {onBack && (
           <button onClick={onBack} className="rounded-full p-2 active:bg-white/15" aria-label="Voltar">
@@ -834,14 +853,14 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
       </TopBar>
       <div className="flex-1 overflow-y-auto bg-white">
         <div className="sticky top-0 z-10 bg-white px-3 pb-2 pt-3">
-          <div className="flex items-center gap-2 rounded-full bg-[#f1eff8] px-4 py-2 text-[#8a86a8]">
+          <div className="flex items-center gap-2 rounded-full bg-[#eff1e7] px-4 py-2 text-[#858a73]">
             <Icon d={I.search} size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar" className="w-full bg-transparent text-[16px] text-[#2a2154] outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar" className="w-full bg-transparent text-[16px] text-[#2b3220] outline-none" />
           </div>
         </div>
         <PushBanner token={token} />
-        {rooms === null && <p className="p-8 text-center text-[#8a86a8]">A carregar…</p>}
-        {rooms && !shown.length && <p className="p-8 text-center text-[#8a86a8]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>}
+        {rooms === null && <p className="p-8 text-center text-[#858a73]">A carregar…</p>}
+        {rooms && !shown.length && <p className="p-8 text-center text-[#858a73]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>}
         <ul>
           {shown.map((r) => {
             const title = roomTitle(r, me.id);
@@ -856,17 +875,17 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
                   : r.last.text || "";
             return (
               <li key={r.id}>
-                <button onClick={() => go(`#/c/${encodeURIComponent(r.id)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#f1eff8]">
+                <button onClick={() => go(`#/c/${encodeURIComponent(r.id)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#eff1e7]">
                   <RoomAvatar room={r} me={me.id} token={token} size={52} />
-                  <div className="min-w-0 flex-1 border-b border-[#efedf6] pb-2.5 pt-1">
+                  <div className="min-w-0 flex-1 border-b border-[#ecefe4] pb-2.5 pt-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[16px] font-semibold text-[#221b45]">{title}</span>
+                      <span className="truncate text-[16px] font-semibold text-[#252a1b]">{title}</span>
                       {r.last && (
-                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[#5b4bdb]" : "text-[#8a86a8]"}`}>{listTime(r.last.createdAt)}</span>
+                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[#556b2f]" : "text-[#858a73]"}`}>{listTime(r.last.createdAt)}</span>
                       )}
                     </div>
                     <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className={`truncate text-[14px] ${typing ? "font-medium text-[#2fb344]" : "text-[#6b6590]"}`}>
+                      <span className={`truncate text-[14px] ${typing ? "font-medium text-[#2fb344]" : "text-[#676d55]"}`}>
                         {typing ? "a escrever…" : (
                           <>
                             {r.last && !r.isGroup && r.last.userId === me.id && !r.last.deleted && (
@@ -880,7 +899,7 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
                         )}
                       </span>
                       {r.unread > 0 && (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[12px] font-bold text-white" style={{ background: VIOLET }}>
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[12px] font-bold text-white" style={{ background: GREEN }}>
                           {r.unread > 99 ? "99+" : r.unread}
                         </span>
                       )}
@@ -896,7 +915,7 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
       <button
         onClick={() => go("#/nova")}
         className="absolute bottom-6 right-5 flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-xl active:scale-95"
-        style={{ background: VIOLET, marginBottom: "env(safe-area-inset-bottom)" }}
+        style={{ background: GREEN, marginBottom: "env(safe-area-inset-bottom)" }}
         aria-label="Nova conversa"
       >
         <Icon d={I.plus} size={28} />
@@ -915,6 +934,16 @@ function mergeMessages(prev: Msg[], incoming: Msg[]) {
   });
 }
 
+// Conversas já abertas nesta sessão: voltam a aparecer logo, sem esperar pela rede.
+interface RoomSnapshot {
+  msgs: Msg[];
+  members: Member[];
+  room: { isGroup: boolean; name: string | null; canDelete?: boolean } | null;
+  hasMore: boolean;
+  since: string | null;
+}
+const roomCache = new Map<string, RoomSnapshot>();
+
 function RoomView({
   roomId,
   me,
@@ -930,12 +959,14 @@ function RoomView({
   onErr: (e: unknown) => void;
   onChanged: () => void;
 }) {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
-  const [room, setRoom] = useState<{ isGroup: boolean; name: string | null; canDelete?: boolean } | null>(null);
+  const cached = roomCache.get(roomId);
+  const [msgs, setMsgs] = useState<Msg[]>(cached?.msgs ?? []);
+  const [members, setMembers] = useState<Member[]>(cached?.members ?? []);
+  const [room, setRoom] = useState<RoomSnapshot["room"]>(cached?.room ?? null);
   const [typing, setTyping] = useState<string[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [hasMore, setHasMore] = useState(cached?.hasMore ?? false);
+  const [loaded, setLoaded] = useState(!!cached);
+  const membersJson = useRef(JSON.stringify(cached?.members ?? []));
   const [notFound, setNotFound] = useState(false);
   const [text, setText] = useState("");
   const [viewer, setViewer] = useState<string | null>(null);
@@ -945,7 +976,10 @@ function RoomView({
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const since = useRef<string | null>(null);
+  const since = useRef<string | null>(cached?.since ?? null);
+  useEffect(() => {
+    roomCache.set(roomId, { msgs: msgs.filter((m) => !m.pending && !m.failed).slice(-200), members, room, hasMore, since: since.current });
+  }, [roomId, msgs, members, room, hasMore]);
   const stickBottom = useRef(true);
   const prependAnchor = useRef<number | null>(null);
   const lastTypingSent = useRef(0);
@@ -966,9 +1000,13 @@ function RoomView({
       );
       if (!since.current) setHasMore(r.hasMore);
       since.current = r.serverTime;
-      setRoom(r.room);
-      setMembers(r.members);
-      setTyping(r.typing);
+      setRoom((p) => (p && p.name === r.room.name && p.isGroup === r.room.isGroup && p.canDelete === r.room.canDelete ? p : r.room));
+      const mj = JSON.stringify(r.members);
+      if (mj !== membersJson.current) {
+        membersJson.current = mj;
+        setMembers(r.members);
+      }
+      setTyping((p) => (p.join() === r.typing.join() ? p : r.typing));
       if (r.messages.length) setMsgs((p) => mergeMessages(p, r.messages));
       setLoaded(true);
     } catch (e) {
@@ -1108,7 +1146,7 @@ function RoomView({
         <TopBar onBack={() => go("")}>
           <span className="font-semibold">Conversa</span>
         </TopBar>
-        <p className="p-8 text-center text-[#6b6590]">Esta conversa já não existe.</p>
+        <p className="p-8 text-center text-[#676d55]">Esta conversa já não existe.</p>
       </>
     );
 
@@ -1133,20 +1171,20 @@ function RoomView({
         onScroll={onScroll}
         className="flex-1 overflow-y-auto px-2.5 py-3"
         style={{
-          background: "#efeaf9",
-          backgroundImage: "radial-gradient(#ddd5f3 1.2px, transparent 1.2px)",
+          background: "#e9ecdf",
+          backgroundImage: "radial-gradient(#d6dcc2 1.2px, transparent 1.2px)",
           backgroundSize: "22px 22px",
         }}
       >
         {hasMore && (
           <div className="py-2 text-center">
-            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[#5b4bdb] shadow-sm">
+            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[#556b2f] shadow-sm">
               Ver mensagens antigas
             </button>
           </div>
         )}
         {loaded && !msgs.length && (
-          <div className="mx-auto mt-10 max-w-[260px] rounded-2xl bg-white/90 p-4 text-center text-[14px] text-[#6b6590] shadow-sm">
+          <div className="mx-auto mt-10 max-w-[260px] rounded-2xl bg-white/90 p-4 text-center text-[14px] text-[#676d55] shadow-sm">
             Ainda não há mensagens. Escreve a primeira! ✨
           </div>
         )}
@@ -1167,7 +1205,7 @@ function RoomView({
             <div key={m.id}>
               {showDay && (
                 <div className="my-3 text-center">
-                  <span className="rounded-lg bg-white/90 px-3 py-1 text-[12.5px] font-medium text-[#6b6590] shadow-sm">{dayLabel(d)}</span>
+                  <span className="rounded-lg bg-white/90 px-3 py-1 text-[12.5px] font-medium text-[#676d55] shadow-sm">{dayLabel(d)}</span>
                 </div>
               )}
               {system ? (
@@ -1191,7 +1229,7 @@ function RoomView({
                       else if (mine && !m.deleted && !m.pending && !imgSrc) setMenuFor(m);
                     }}
                     className={`relative max-w-[80%] ${big ? "" : "rounded-2xl px-2.5 py-1.5 shadow-sm"} ${
-                      big ? "" : mine ? "bg-[#ddd5ff] text-[#1f1745]" : "bg-white text-[#1f1745]"
+                      big ? "" : mine ? "bg-[#d6e2b4] text-[#21261a]" : "bg-white text-[#21261a]"
                     } ${!grouped && !big ? (mine ? "rounded-br-md" : "rounded-bl-md") : ""}`}
                   >
                     {!mine && shownRoom?.isGroup && !grouped && author && !big && (
@@ -1200,7 +1238,7 @@ function RoomView({
                       </div>
                     )}
                     {m.deleted ? (
-                      <span className="text-[15px] italic text-[#8a86a8]">🚫 Mensagem apagada</span>
+                      <span className="text-[15px] italic text-[#858a73]">🚫 Mensagem apagada</span>
                     ) : (
                       <>
                         {imgSrc && (
@@ -1222,7 +1260,7 @@ function RoomView({
                         )}
                       </>
                     )}
-                    <span className={`float-right ml-2 mt-1.5 flex items-center gap-1 text-[11px] leading-none text-[#8a86a8] ${big ? "rounded-full bg-white/80 px-1.5 py-1" : ""}`}>
+                    <span className={`float-right ml-2 mt-1.5 flex items-center gap-1 text-[11px] leading-none text-[#858a73] ${big ? "rounded-full bg-white/80 px-1.5 py-1" : ""}`}>
                       {hhmm(d)}
                       {mine && !m.deleted && (m.failed ? <span className="text-[#e03131]">⚠ tocar para reenviar</span> : m.pending ? <span>🕓</span> : <Ticks read={readBy(m)} />)}
                     </span>
@@ -1236,7 +1274,7 @@ function RoomView({
           <div className="mt-2 flex">
             <div className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-3 shadow-sm">
               {[0, 1, 2].map((i) => (
-                <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-[#b7aef0]" style={{ animationDelay: `${i * 0.15}s` }} />
+                <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-[#b2bf8f]" style={{ animationDelay: `${i * 0.15}s` }} />
               ))}
             </div>
           </div>
@@ -1252,9 +1290,9 @@ function RoomView({
         </div>
       )}
 
-      <div className="flex shrink-0 items-end gap-2 bg-[#efeaf9] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
+      <div className="flex shrink-0 items-end gap-2 bg-[#e9ecdf] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
         <div className="flex min-h-[48px] flex-1 items-end rounded-3xl bg-white pl-1 shadow-sm">
-          <button onClick={() => fileRef.current?.click()} className="p-3 text-[#8a86a8] active:text-[#5b4bdb]" aria-label="Enviar foto">
+          <button onClick={() => fileRef.current?.click()} className="p-3 text-[#858a73] active:text-[#556b2f]" aria-label="Enviar foto">
             <Icon d={I.image} />
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
@@ -1271,7 +1309,7 @@ function RoomView({
             }}
             rows={1}
             placeholder="Mensagem"
-            className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent py-3 pr-3 text-[16px] leading-6 text-[#1f1745] outline-none"
+            className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent py-3 pr-3 text-[16px] leading-6 text-[#21261a] outline-none"
             style={{ fieldSizing: "content" } as React.CSSProperties}
           />
         </div>
@@ -1279,7 +1317,7 @@ function RoomView({
           onClick={submitText}
           disabled={!text.trim()}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-md transition active:scale-95 disabled:opacity-60"
-          style={{ background: VIOLET }}
+          style={{ background: GREEN }}
           aria-label="Enviar"
         >
           <Icon d={I.send} size={22} />
@@ -1307,7 +1345,7 @@ function RoomView({
                 navigator.clipboard.writeText(menuFor.text!).catch(() => {});
                 setMenuFor(null);
               }}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#2a2154] active:bg-[#f1eff8]"
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#2b3220] active:bg-[#eff1e7]"
             >
               <Icon d={I.check} /> Copiar texto
             </button>
@@ -1319,8 +1357,8 @@ function RoomView({
         <Sheet onClose={() => setInfo(false)}>
           <div className="flex flex-col items-center px-4 pb-3 pt-1">
             <RoomAvatar room={{ id: roomId, isGroup: shownRoom.isGroup, members: shownMembers }} me={me.id} token={token} size={80} />
-            <div className="mt-2 text-xl font-bold text-[#221b45]">{title}</div>
-            <div className="text-sm text-[#6b6590]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
+            <div className="mt-2 text-xl font-bold text-[#252a1b]">{title}</div>
+            <div className="text-sm text-[#676d55]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
           </div>
           {shownRoom.isGroup && (
             <ul className="max-h-[40vh] overflow-y-auto">
@@ -1339,12 +1377,12 @@ function RoomView({
                           onErr(e);
                         }
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-4 py-2 text-left active:bg-[#f1eff8]"
+                      className="flex w-full items-center gap-3 rounded-xl px-4 py-2 text-left active:bg-[#eff1e7]"
                     >
                       <Avatar user={u} token={token} size={40} online={isOnline(u)} />
                       <div className="min-w-0">
-                        <div className="truncate font-semibold text-[#221b45]">{u.id === me.id ? "Tu" : u.name}</div>
-                        <div className="text-[13px] text-[#8a86a8]">{seenLabel(u)}</div>
+                        <div className="truncate font-semibold text-[#252a1b]">{u.id === me.id ? "Tu" : u.name}</div>
+                        <div className="text-[13px] text-[#858a73]">{seenLabel(u)}</div>
                       </div>
                     </button>
                   </li>
@@ -1375,7 +1413,7 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
         style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-[#dcd6f5]" />
+        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-[#d5dbc2]" />
         {children}
       </div>
     </div>
@@ -1428,27 +1466,27 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
               onChange={(e) => setName(e.target.value)}
               maxLength={30}
               placeholder="Nome do grupo (ex: Futebol ⚽)"
-              className="w-full rounded-2xl border border-[#dcd6f5] px-4 py-3 text-[16px] outline-none focus:border-[#5b4bdb]"
+              className="w-full rounded-2xl border border-[#d5dbc2] px-4 py-3 text-[16px] outline-none focus:border-[#556b2f]"
             />
           )}
-          <div className="flex items-center gap-2 rounded-full bg-[#f1eff8] px-4 py-2 text-[#8a86a8]">
+          <div className="flex items-center gap-2 rounded-full bg-[#eff1e7] px-4 py-2 text-[#858a73]">
             <Icon d={I.search} size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar pessoas" className="w-full bg-transparent text-[16px] text-[#2a2154] outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar pessoas" className="w-full bg-transparent text-[16px] text-[#2b3220] outline-none" />
           </div>
         </div>
         {error && <p className="mx-3 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
         {!group && (
-          <button onClick={() => setGroup(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[#f1eff8]">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full text-white" style={{ background: VIOLET }}>
+          <button onClick={() => setGroup(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[#eff1e7]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
               <Icon d={I.group} size={22} />
             </div>
-            <span className="text-[16px] font-semibold text-[#221b45]">Novo grupo</span>
+            <span className="text-[16px] font-semibold text-[#252a1b]">Novo grupo</span>
           </button>
         )}
-        <div className="px-4 pb-1 pt-3 text-[13px] font-semibold uppercase tracking-wide text-[#8a86a8]">Pessoas</div>
-        {users === null && <p className="p-6 text-center text-[#8a86a8]">A carregar…</p>}
+        <div className="px-4 pb-1 pt-3 text-[13px] font-semibold uppercase tracking-wide text-[#858a73]">Pessoas</div>
+        {users === null && <p className="p-6 text-center text-[#858a73]">A carregar…</p>}
         {users && !users.length && (
-          <p className="p-6 text-center text-[#8a86a8]">Ainda não há mais ninguém. Partilha o endereço e o código de acesso com os teus amigos!</p>
+          <p className="p-6 text-center text-[#858a73]">Ainda não há mais ninguém. Partilha o endereço e o código de acesso com os teus amigos!</p>
         )}
         <ul>
           {shown.map((u) => {
@@ -1464,17 +1502,17 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
                     else n.add(u.id);
                     setPicked(n);
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-2 text-left active:bg-[#f1eff8]"
+                  className="flex w-full items-center gap-3 px-4 py-2 text-left active:bg-[#eff1e7]"
                 >
                   <Avatar user={u} token={token} size={44} online={isOnline(u)} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] font-semibold text-[#221b45]">{u.name}</div>
-                    <div className="text-[13px] text-[#8a86a8]">{seenLabel(u)}</div>
+                    <div className="truncate text-[16px] font-semibold text-[#252a1b]">{u.name}</div>
+                    <div className="text-[13px] text-[#858a73]">{seenLabel(u)}</div>
                   </div>
                   {group && (
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[#cfc8ef]"}`}
-                      style={on ? { background: VIOLET } : undefined}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[#c6ceac]"}`}
+                      style={on ? { background: GREEN } : undefined}
                     >
                       {on && <Icon d={I.check} size={14} />}
                     </span>
@@ -1491,7 +1529,7 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
           disabled={busy || !picked.size || !name.trim()}
           onClick={() => open({ userIds: [...picked], name: name.trim() })}
           className="absolute bottom-6 right-5 flex h-14 items-center gap-2 rounded-2xl px-5 font-bold text-white shadow-xl active:scale-95 disabled:opacity-50"
-          style={{ background: VIOLET, marginBottom: "env(safe-area-inset-bottom)" }}
+          style={{ background: GREEN, marginBottom: "env(safe-area-inset-bottom)" }}
         >
           <Icon d={I.check} /> Criar grupo
         </button>
@@ -1540,7 +1578,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
     logout();
   }
 
-  const input = "w-full rounded-2xl border border-[#dcd6f5] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#5b4bdb]";
+  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#556b2f]";
 
   return (
     <>
@@ -1552,13 +1590,13 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
           <div className="flex flex-col items-center">
             <button onClick={() => fileRef.current?.click()} className="relative" aria-label="Mudar foto">
               <Avatar user={me} token={token} size={128} />
-              <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-4 border-[#f5f3fc] text-white" style={{ background: VIOLET }}>
+              <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-4 border-[#f4f5ee] text-white" style={{ background: GREEN }}>
                 <Icon d={I.camera} size={18} />
               </span>
             </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
             {me.avatarVer > 0 && (
-              <button disabled={busy} onClick={() => save({ avatar: null }, "Foto removida")} className="mt-2 text-sm text-[#8a86a8] underline">
+              <button disabled={busy} onClick={() => save({ avatar: null }, "Foto removida")} className="mt-2 text-sm text-[#858a73] underline">
                 Tirar a foto
               </button>
             )}
@@ -1573,11 +1611,11 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
               save({ name }, "Nome atualizado");
             }}
           >
-            <label className="text-sm font-semibold text-[#4a4370]">
+            <label className="text-sm font-semibold text-[#454c35]">
               Nome
               <div className="mt-1 flex gap-2">
                 <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
-                <button disabled={busy || name.trim() === me.name || name.trim().length < 2} className="rounded-2xl px-4 font-semibold text-white disabled:opacity-40" style={{ background: VIOLET }}>
+                <button disabled={busy || name.trim() === me.name || name.trim().length < 2} className="rounded-2xl px-4 font-semibold text-white disabled:opacity-40" style={{ background: GREEN }}>
                   Guardar
                 </button>
               </div>
@@ -1591,7 +1629,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
               save({ pin }, "PIN mudado");
             }}
           >
-            <label className="text-sm font-semibold text-[#4a4370]">
+            <label className="text-sm font-semibold text-[#454c35]">
               Novo PIN
               <div className="mt-1 flex gap-2">
                 <input
@@ -1603,7 +1641,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
                   autoComplete="new-password"
                   placeholder="••••"
                 />
-                <button disabled={busy || pin.length !== 4} className="rounded-2xl px-4 font-semibold text-white disabled:opacity-40" style={{ background: VIOLET }}>
+                <button disabled={busy || pin.length !== 4} className="rounded-2xl px-4 font-semibold text-white disabled:opacity-40" style={{ background: GREEN }}>
                   Mudar
                 </button>
               </div>
@@ -1632,8 +1670,8 @@ function InstallTip() {
   }, []);
   if (standalone) return null;
   return (
-    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#4a4370] shadow-sm">
-      <div className="mb-1 font-semibold text-[#221b45]">📲 Pôr no ecrã principal</div>
+    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#454c35] shadow-sm">
+      <div className="mb-1 font-semibold text-[#252a1b]">📲 Pôr no ecrã principal</div>
       {ios ? (
         <>No Safari, toca em <b>Partilhar</b> (o quadrado com a seta) e depois em <b>Adicionar ao ecrã principal</b>.</>
       ) : (

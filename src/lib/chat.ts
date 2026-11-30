@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
@@ -82,19 +82,28 @@ export function withSessionCookie(res: NextResponse, token: string | null) {
 }
 
 // Utilizador da sessão, ou resposta 401/503 pronta a devolver.
+export interface SessionUser {
+  id: string;
+  name: string;
+  avatarVer: number;
+  lastSeen: Date;
+}
+
+// Uma só consulta, sem a foto (que pode ter centenas de KB).
 export async function requireUser(req: Request) {
   if (!process.env.CHAT_CODE) {
     return { error: NextResponse.json({ error: "CHAT_CODE não está definido no servidor" }, { status: 503 }) } as const;
   }
   const token = tokenOf(req);
-  const session = token
-    ? await prisma.chatSession.findUnique({ where: { tokenHash: sha256(token) }, include: { user: true } })
-    : null;
-  if (!session) return { error: NextResponse.json({ error: "Sessão terminada" }, { status: 401 }) } as const;
-  const user = session.user;
-  // "Visto pela última vez", no máximo uma escrita a cada 20 s.
+  const rows = token
+    ? await prisma.$queryRaw<SessionUser[]>`SELECT u."id", u."name", u."avatarVer", u."lastSeen"
+        FROM "ChatSession" s JOIN "ChatUser" u ON u."id" = s."userId" WHERE s."tokenHash" = ${sha256(token)}`
+    : [];
+  const user = rows[0];
+  if (!user) return { error: NextResponse.json({ error: "Sessão terminada" }, { status: 401 }) } as const;
+  // "Visto pela última vez", no máximo uma escrita a cada 20 s, depois de responder.
   if (Date.now() - user.lastSeen.getTime() > 20_000) {
-    await prisma.chatUser.update({ where: { id: user.id }, data: { lastSeen: new Date() } });
+    after(() => prisma.chatUser.update({ where: { id: user.id }, data: { lastSeen: new Date() } }).catch(() => {}));
   }
   return { user, token } as const;
 }
