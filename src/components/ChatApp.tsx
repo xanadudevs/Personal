@@ -25,6 +25,7 @@ interface Last {
 interface Room {
   id: string;
   isGroup: boolean;
+  avatarVer: number;
   name: string | null;
   lastAt: string;
   unread: number;
@@ -202,7 +203,30 @@ function Avatar({ user, token, size = 44, online }: { user: Pick<User, "id" | "n
   );
 }
 
-function RoomAvatar({ room, me, token, size = 48 }: { room: Pick<Room, "id" | "isGroup" | "members">; me: string; token: string; size?: number }) {
+function RoomAvatar({
+  room,
+  me,
+  token,
+  size = 48,
+}: {
+  room: Pick<Room, "id" | "isGroup" | "members"> & { avatarVer?: number };
+  me: string;
+  token: string;
+  size?: number;
+}) {
+  const [broken, setBroken] = useState<number | null>(null);
+  if (room.isGroup && (room.avatarVer ?? 0) > 0 && broken !== room.avatarVer) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/api/chat/rooms/${encodeURIComponent(room.id)}/avatar?v=${room.avatarVer}&t=${encodeURIComponent(token)}`}
+        alt=""
+        onError={() => setBroken(room.avatarVer ?? null)}
+        className="shrink-0 rounded-full object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   if (room.isGroup) {
     return (
       <div
@@ -237,6 +261,7 @@ const I = {
   check: "M20 6L9 17l-5-5",
   x: "M18 6L6 18M6 6l12 12",
   trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6",
+  userPlus: "M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M8.5 11a4 4 0 100-8 4 4 0 000 8zM20 8v6M23 11h-6",
   group: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
 };
 
@@ -249,6 +274,8 @@ function Ticks({ read }: { read: boolean }) {
   );
 }
 
+// Avisos automáticos dos grupos (mostrados ao centro, sem nome à frente).
+const SYSTEM_MSG = /^(👋 .* criou o grupo|🚪 .* saiu do grupo|📷 .* (mudou|tirou) a foto do grupo$)/;
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|️|‍|\s)+$/u;
 function MessageText({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
@@ -481,6 +508,75 @@ function PushSettings({ token }: { token: string }) {
   );
 }
 
+// ---------- convites ----------
+let pendingInvite: { code: string; from: string } | null = null;
+
+function InviteSheet({ token, onClose }: { token: string; onClose: () => void }) {
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  useEffect(() => {
+    api<{ code: string; from: string }>("/api/chat/invite", token)
+      .then((r) => setLink(`${window.location.origin}/chat#/convite/${encodeURIComponent(r.code)}/${encodeURIComponent(r.from)}`))
+      .catch((e) => setError((e as Error).message));
+  }, [token]);
+
+  const text = "Vem conversar comigo na Tagarela! 💬 Abre este link para criares o teu perfil:";
+
+  async function share() {
+    try {
+      await navigator.share({ title: "Tagarela", text, url: link });
+    } catch {}
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError("Não foi possível copiar. Carrega no link e copia à mão.");
+    }
+  }
+
+  const btn = "flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-[16px] font-semibold";
+  return (
+    <Sheet onClose={onClose}>
+      <div className="px-3 pb-2">
+        <div className="mb-1 flex items-center gap-2 text-lg font-bold text-[#252a1b]">
+          <Icon d={I.userPlus} /> Convidar para a Tagarela
+        </div>
+        <p className="mb-3 text-[14px] text-[#676d55]">
+          Envia este link a quem quiseres convidar. Quem o abrir só tem de escolher o nome, uma foto e um PIN.
+        </p>
+        {error && <p className="mb-3 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
+        <div className="mb-3 select-all break-all rounded-xl bg-[#eff1e7] px-3 py-2 text-[13px] text-[#454c35]">{link || "A preparar o link…"}</div>
+        <div className="flex flex-col gap-2">
+          {canShare && (
+            <button disabled={!link} onClick={share} className={`${btn} text-white disabled:opacity-50`} style={{ background: GREEN }}>
+              Partilhar…
+            </button>
+          )}
+          <a
+            href={link ? `https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}` : undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${btn} ${canShare ? "border border-[#d5dbc2] text-[#3b4a22]" : "text-white"} ${link ? "" : "pointer-events-none opacity-50"}`}
+            style={canShare ? undefined : { background: GREEN }}
+          >
+            Enviar pelo WhatsApp
+          </a>
+          <button disabled={!link} onClick={copy} className={`${btn} border border-[#d5dbc2] text-[#3b4a22] disabled:opacity-50`}>
+            {copied ? "✓ Link copiado" : "Copiar link"}
+          </button>
+        </div>
+        <p className="mt-3 text-[12.5px] text-[#858a73]">O link leva o código de acesso: envia-o só a pessoas de confiança.</p>
+      </div>
+    </Sheet>
+  );
+}
+
 // ---------- hash router ----------
 function useHash() {
   const [hash, setHash] = useState("");
@@ -513,7 +609,14 @@ export default function ChatApp() {
   }, []);
 
   useEffect(() => {
+    // Link de convite: /chat#/convite/CÓDIGO/NOME. Guarda-se e tira-se do endereço.
+    const inv = /^#\/convite\/([^/]+)(?:\/([^/]*))?/.exec(window.location.hash);
+    if (inv) {
+      pendingInvite = { code: decodeURIComponent(inv[1]), from: inv[2] ? decodeURIComponent(inv[2]) : "" };
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     const saved = store.get(KEY_TOKEN);
+    if (saved) pendingInvite = null; // já tem conta neste telemóvel
     let cachedMe: User | null = null;
     try {
       cachedMe = JSON.parse(store.get(KEY_ME) || "null");
@@ -596,9 +699,21 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [invitedBy, setInvitedBy] = useState<string | null>(null);
+
   useEffect(() => {
     const c = store.get(KEY_CODE);
     const n = store.get(KEY_LAST_NAME);
+    if (pendingInvite) {
+      // Veio de um convite: criar perfil, com o código já preenchido.
+      setCode(pendingInvite.code);
+      setHasCode(true);
+      setInvitedBy(pendingInvite.from || "");
+      setMode("register");
+      setQuick(false);
+      pendingInvite = null;
+      return;
+    }
     setCode(c);
     setName(n);
     setHasCode(!!c);
@@ -644,6 +759,11 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-[#2b3220]">Tagarela</h1>
             <p className="mt-1 text-[15px] text-[#676d55]">Conversas com a família e os amigos</p>
+            {invitedBy !== null && mode === "register" && (
+              <p className="mt-4 rounded-2xl border border-[#d3dfb6] bg-[#eef4df] px-4 py-3 text-[15px] text-[#3b4a22]">
+                🎉 {invitedBy ? <><b>{invitedBy}</b> convidou-te!</> : "Foste convidado!"} Escolhe o teu nome, uma foto e um PIN.
+              </p>
+            )}
           </div>
 
           {quick ? (
@@ -692,7 +812,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
               </div>
             )}
-            {(!quick || !hasCode) && (
+            {(!quick || !hasCode) && !(invitedBy !== null && hasCode) && (
             <label className="text-sm font-semibold text-[#454c35]">
               Código de acesso
               <input className={`${input} mt-1`} value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" autoCorrect="off" placeholder="o código que te deram" required />
@@ -868,6 +988,7 @@ function TopBar({ children, onBack }: { children: React.ReactNode; onBack?: () =
 // ---------- lista de conversas ----------
 function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token: string }) {
   const [q, setQ] = useState("");
+  const [inviting, setInviting] = useState(false);
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase();
     return (rooms ?? []).filter((r) => !k || roomTitle(r, me.id).toLowerCase().includes(k));
@@ -877,6 +998,9 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
     <>
       <TopBar>
         <h1 className="flex-1 pl-3 text-xl font-extrabold tracking-tight">Tagarela</h1>
+        <button onClick={() => setInviting(true)} className="rounded-full p-2 active:bg-white/15" aria-label="Convidar pessoas">
+          <Icon d={I.userPlus} />
+        </button>
         <button onClick={() => go("#/perfil")} className="rounded-full p-1 active:bg-white/15" aria-label="O meu perfil">
           <Avatar user={me} token={token} size={36} />
         </button>
@@ -895,7 +1019,7 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
           {shown.map((r) => {
             const title = roomTitle(r, me.id);
             const typing = r.typing.length > 0;
-            const sender = r.last && r.isGroup ? (r.last.userId === me.id ? "Tu" : r.members.find((m) => m.id === r.last!.userId)?.name) : null;
+            const sender = r.last && r.isGroup && !(r.last.text && !r.last.image && SYSTEM_MSG.test(r.last.text)) ? (r.last.userId === me.id ? "Tu" : r.members.find((m) => m.id === r.last!.userId)?.name) : null;
             const preview = !r.last
               ? "Diz olá! 👋"
               : r.last.deleted
@@ -950,6 +1074,7 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
       >
         <Icon d={I.plus} size={28} />
       </button>
+      {inviting && <InviteSheet token={token} onClose={() => setInviting(false)} />}
     </>
   );
 }
@@ -968,7 +1093,7 @@ function mergeMessages(prev: Msg[], incoming: Msg[]) {
 interface RoomSnapshot {
   msgs: Msg[];
   members: Member[];
-  room: { isGroup: boolean; name: string | null; canDelete?: boolean } | null;
+  room: { isGroup: boolean; name: string | null; avatarVer?: number; canDelete?: boolean } | null;
   hasMore: boolean;
   since: string | null;
 }
@@ -1002,6 +1127,8 @@ function RoomView({
   const [viewer, setViewer] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<Msg | null>(null);
   const [info, setInfo] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const groupPhotoRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -1016,7 +1143,7 @@ function RoomView({
 
   // Mostra já o que a lista sabe enquanto carrega.
   const fromList = rooms?.find((r) => r.id === roomId);
-  const shownRoom = room ?? (fromList ? { isGroup: fromList.isGroup, name: fromList.name } : null);
+  const shownRoom = room ?? (fromList ? { isGroup: fromList.isGroup, name: fromList.name, avatarVer: fromList.avatarVer } : null);
   const shownMembers: User[] = members.length ? members : fromList?.members ?? [];
   const byId = useMemo(() => new Map(shownMembers.map((m) => [m.id, m])), [shownMembers]);
 
@@ -1024,13 +1151,15 @@ function RoomView({
     try {
       // 10 s para trás: apanha mensagens gravadas mesmo antes do último pedido.
       const qs = since.current ? `?since=${encodeURIComponent(new Date(new Date(since.current).getTime() - 10_000).toISOString())}` : "";
-      const r = await api<{ serverTime: string; hasMore: boolean; room: { isGroup: boolean; name: string | null; canDelete: boolean }; members: Member[]; typing: string[]; messages: Msg[] }>(
+      const r = await api<{ serverTime: string; hasMore: boolean; room: { isGroup: boolean; name: string | null; avatarVer: number; canDelete: boolean }; members: Member[]; typing: string[]; messages: Msg[] }>(
         `/api/chat/rooms/${encodeURIComponent(roomId)}/messages${qs}`,
         token,
       );
       if (!since.current) setHasMore(r.hasMore);
       since.current = r.serverTime;
-      setRoom((p) => (p && p.name === r.room.name && p.isGroup === r.room.isGroup && p.canDelete === r.room.canDelete ? p : r.room));
+      setRoom((p) =>
+        p && p.name === r.room.name && p.isGroup === r.room.isGroup && p.canDelete === r.room.canDelete && p.avatarVer === r.room.avatarVer ? p : r.room,
+      );
       const mj = JSON.stringify(r.members);
       if (mj !== membersJson.current) {
         membersJson.current = mj;
@@ -1145,6 +1274,25 @@ function RoomView({
     }
   }
 
+  // Foto do grupo: File = mudar, null = tirar.
+  async function setGroupPhoto(f: File | null | undefined) {
+    if (f === undefined) return;
+    setPhotoBusy(true);
+    try {
+      const avatar = f ? await resizeImage(f, 256, true, 0.85) : null;
+      const r = await api<{ avatarVer: number }>(`/api/chat/rooms/${encodeURIComponent(roomId)}`, token, { method: "PUT", body: { avatar } });
+      setRoom((p) => (p ? { ...p, avatarVer: r.avatarVer } : p));
+      stickBottom.current = true;
+      onChanged();
+      poll();
+    } catch (e) {
+      setInfo(false);
+      setError((e as Error).message);
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
   async function deleteGroup() {
     if (!confirm(`Apagar o grupo "${shownRoom?.name}"? As mensagens desaparecem para todos e não dá para desfazer.`)) return;
     try {
@@ -1188,7 +1336,7 @@ function RoomView({
     <>
       <TopBar onBack={goBack}>
         <button onClick={() => setInfo(true)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 pr-2 text-left active:bg-white/10">
-          {shownRoom && <RoomAvatar room={{ id: roomId, isGroup: shownRoom.isGroup, members: shownMembers }} me={me.id} token={token} size={40} />}
+          {shownRoom && <RoomAvatar room={{ id: roomId, isGroup: shownRoom.isGroup, avatarVer: shownRoom.avatarVer, members: shownMembers }} me={me.id} token={token} size={40} />}
           <div className="min-w-0">
             <div className="truncate text-[17px] font-semibold leading-tight">{title}</div>
             <div className="truncate text-[12.5px] leading-tight text-white/80">{subtitle}</div>
@@ -1230,7 +1378,7 @@ function RoomView({
           const author = byId.get(m.userId);
           const big = !!m.text && !m.image && m.text.length <= 12 && EMOJI_ONLY.test(m.text);
           const imgSrc = m.localImage || (m.image ? `/api/chat/image/${m.id}?t=${encodeURIComponent(token)}` : null);
-          const system = shownRoom?.isGroup && !!m.text && /^(👋 .* criou o grupo|🚪 .* saiu do grupo)/.test(m.text) && !m.image;
+          const system = shownRoom?.isGroup && !!m.text && SYSTEM_MSG.test(m.text) && !m.image;
           return (
             <div key={m.id}>
               {showDay && (
@@ -1386,7 +1534,25 @@ function RoomView({
       {info && shownRoom && (
         <Sheet onClose={() => setInfo(false)}>
           <div className="flex flex-col items-center px-4 pb-3 pt-1">
-            <RoomAvatar room={{ id: roomId, isGroup: shownRoom.isGroup, members: shownMembers }} me={me.id} token={token} size={80} />
+            {shownRoom.isGroup ? (
+              <>
+                <button onClick={() => groupPhotoRef.current?.click()} disabled={photoBusy} className="relative" aria-label="Mudar a foto do grupo">
+                  <RoomAvatar room={{ id: roomId, isGroup: true, avatarVer: shownRoom.avatarVer, members: shownMembers }} me={me.id} token={token} size={96} />
+                  <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-4 border-white text-white" style={{ background: GREEN }}>
+                    <Icon d={I.camera} size={16} />
+                  </span>
+                </button>
+                <input ref={groupPhotoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { setGroupPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                {photoBusy && <div className="mt-1 text-[13px] text-[#858a73]">A guardar a foto…</div>}
+                {!photoBusy && (shownRoom.avatarVer ?? 0) > 0 && (
+                  <button onClick={() => setGroupPhoto(null)} className="mt-1 text-[13px] text-[#858a73] underline">
+                    Tirar a foto
+                  </button>
+                )}
+              </>
+            ) : (
+              <RoomAvatar room={{ id: roomId, isGroup: false, members: shownMembers }} me={me.id} token={token} size={80} />
+            )}
             <div className="mt-2 text-xl font-bold text-[#252a1b]">{title}</div>
             <div className="text-sm text-[#676d55]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
           </div>
@@ -1459,6 +1625,7 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [inviting, setInviting] = useState(false);
 
   useEffect(() => {
     api<{ users: User[] }>("/api/chat/users", token)
@@ -1513,10 +1680,18 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
             <span className="text-[16px] font-semibold text-[#252a1b]">Novo grupo</span>
           </button>
         )}
+        {!group && (
+          <button onClick={() => setInviting(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[#eff1e7]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
+              <Icon d={I.userPlus} size={22} />
+            </div>
+            <span className="text-[16px] font-semibold text-[#252a1b]">Convidar pessoas para a Tagarela</span>
+          </button>
+        )}
         <div className="px-4 pb-1 pt-3 text-[13px] font-semibold uppercase tracking-wide text-[#858a73]">Pessoas</div>
         {users === null && <p className="p-6 text-center text-[#858a73]">A carregar…</p>}
         {users && !users.length && (
-          <p className="p-6 text-center text-[#858a73]">Ainda não há mais ninguém. Partilha o endereço e o código de acesso com os teus amigos!</p>
+          <p className="p-6 text-center text-[#858a73]">Ainda não há mais ninguém. Toca em “Convidar pessoas” para enviares um convite aos teus amigos!</p>
         )}
         <ul>
           {shown.map((u) => {
@@ -1564,6 +1739,7 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
           <Icon d={I.check} /> Criar grupo
         </button>
       )}
+      {inviting && <InviteSheet token={token} onClose={() => setInviting(false)} />}
     </>
   );
 }

@@ -22,6 +22,7 @@ const shape = (m: { id: string; userId: string; text: string | null; image: stri
 interface MemberRow {
   isGroup: boolean;
   roomName: string | null;
+  roomAvatarVer: number;
   createdById: string | null;
   id: string;
   name: string;
@@ -55,7 +56,7 @@ export async function GET(req: Request, ctx: Ctx) {
       UPDATE "ChatMember" SET "lastReadAt" = ${utc(now)}, "viewingAt" = ${utc(now)}
       WHERE "roomId" = ${id} AND "userId" = ${me} RETURNING "roomId"
     )
-    SELECT r."isGroup", r."name" AS "roomName", r."createdById",
+    SELECT r."isGroup", r."name" AS "roomName", r."avatarVer" AS "roomAvatarVer", r."createdById",
       u."id", u."name", u."avatarVer", u."lastSeen", mm."lastReadAt", mm."typingAt"
     FROM upd
     JOIN "ChatRoom" r ON r."id" = upd."roomId"
@@ -77,7 +78,7 @@ export async function GET(req: Request, ctx: Ctx) {
   return NextResponse.json({
     serverTime: now,
     hasMore: !since && raw.length === PAGE,
-    room: { id, isGroup: room.isGroup, name: room.roomName, canDelete: canDeleteRoom({ id, isGroup: room.isGroup, createdById: room.createdById }, me) },
+    room: { id, isGroup: room.isGroup, name: room.roomName, avatarVer: room.roomAvatarVer, canDelete: canDeleteRoom({ id, isGroup: room.isGroup, createdById: room.createdById }, me) },
     members: members.map((x) => ({ ...publicUser(x), lastReadAt: x.id === me ? now : x.lastReadAt })),
     typing: members.filter((x) => x.id !== me && x.typingAt && now.getTime() - x.typingAt.getTime() < TYPING_MS).map((x) => x.id),
     messages,
