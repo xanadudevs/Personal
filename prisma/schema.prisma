@@ -57,6 +57,7 @@ model ChatUser {
   avatar      String?  @db.Text // data URL JPEG 256x256
   avatarVer   Int      @default(0)
   pinHash     String
+  theme       String   @default("verde") // cor da app escolhida no perfil (src/lib/chatThemes.ts)
   isAdmin     Boolean  @default(false) // controlo dos pais (entra com CHAT_ADMIN_CODE)
   failedPins  Int      @default(0)
   lockedUntil DateTime?

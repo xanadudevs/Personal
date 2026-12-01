@@ -62,6 +62,9 @@ cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessa
   todas as pessoas, repõe PINs (termina as sessões dessa pessoa), dá/tira o
   controlo parental, remove pessoas e muda o código de acesso (guardado em
   `ChatConfig`; sobrepõe `CHAT_CODE`). Os pais podem apagar qualquer mensagem e grupo.
+- **Cor da app**: cada pessoa escolhe no perfil (verde, azul, vermelho, amarelo,
+  laranja, roxo, rosa, castanho, preto; `ChatUser.theme`). As cores do desenho
+  original são variáveis CSS `--tk-xxxxxx` calculadas em `src/lib/chatThemes.ts`.
 - **Novidades** (`#/novidades`): notas de cada versão em `src/lib/chatReleases.ts`;
   aviso "Novo" no perfil até as veres. Ao publicar uma versão, acrescenta-a no início.
 - **Perfil**: mudar nome, foto e PIN; terminar sessão no telemóvel.
