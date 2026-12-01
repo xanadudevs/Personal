@@ -11,12 +11,35 @@ export const GENERAL_ROOM_ID = "geral";
 export const ONLINE_MS = 60_000;
 export const TYPING_MS = 6_000;
 
-export function isValidChatCode(candidate: unknown) {
-  const expected = process.env.CHAT_CODE;
+// Código de acesso: o que os pais definiram na app (ChatConfig "accessCode")
+// ou, se nunca mudaram, CHAT_CODE.
+let codeCache: { value: string; at: number } | null = null;
+export async function accessCode() {
+  if (codeCache && Date.now() - codeCache.at < 30_000) return codeCache.value;
+  const row = await prisma.chatConfig.findUnique({ where: { key: "accessCode" } });
+  const value = row?.value || process.env.CHAT_CODE || "";
+  codeCache = { value, at: Date.now() };
+  return value;
+}
+export async function setAccessCode(code: string) {
+  await prisma.chatConfig.upsert({ where: { key: "accessCode" }, create: { key: "accessCode", value: code }, update: { value: code } });
+  codeCache = { value: code, at: Date.now() };
+}
+
+const sameText = (candidate: unknown, expected: string | undefined) => {
   if (!expected || typeof candidate !== "string") return false;
   const a = Buffer.from(candidate.trim().toLowerCase());
   const b = Buffer.from(expected.trim().toLowerCase());
   return a.length === b.length && timingSafeEqual(a, b);
+};
+
+export async function isValidChatCode(candidate: unknown) {
+  return sameText(candidate, await accessCode());
+}
+
+// Código dos pais para ativar o controlo parental (só na Vercel, nunca na app).
+export function isValidAdminCode(candidate: unknown) {
+  return sameText(candidate, process.env.CHAT_ADMIN_CODE);
 }
 
 export const nameKey = (name: string) =>
@@ -87,6 +110,7 @@ export interface SessionUser {
   name: string;
   avatarVer: number;
   lastSeen: Date;
+  isAdmin: boolean;
 }
 
 // Uma só consulta, sem a foto (que pode ter centenas de KB).
@@ -96,7 +120,7 @@ export async function requireUser(req: Request) {
   }
   const token = tokenOf(req);
   const rows = token
-    ? await prisma.$queryRaw<SessionUser[]>`SELECT u."id", u."name", u."avatarVer", u."lastSeen"
+    ? await prisma.$queryRaw<SessionUser[]>`SELECT u."id", u."name", u."avatarVer", u."lastSeen", u."isAdmin"
         FROM "ChatSession" s JOIN "ChatUser" u ON u."id" = s."userId" WHERE s."tokenHash" = ${sha256(token)}`
     : [];
   const user = rows[0];
@@ -107,6 +131,20 @@ export async function requireUser(req: Request) {
   }
   return { user, token } as const;
 }
+
+// Só para pais (administradores).
+export async function requireAdmin(req: Request) {
+  const auth = await requireUser(req);
+  if ("error" in auth) return auth;
+  if (!auth.user.isAdmin) return { error: NextResponse.json({ error: "Só para os pais" }, { status: 403 }) } as const;
+  return auth;
+}
+
+// Os meus dados (inclui se sou administrador).
+export const meUser = (u: { id: string; name: string; avatarVer: number; lastSeen: Date; isAdmin: boolean }) => ({
+  ...publicUser(u),
+  isAdmin: u.isAdmin,
+});
 
 // avatarVer > 0 = tem foto em /api/chat/avatar/ID?v=avatarVer.
 export const publicUser = (u: { id: string; name: string; avatarVer: number; lastSeen: Date }) => ({
@@ -159,6 +197,8 @@ export const profileSchema = z.object({
   pin: PIN.optional(),
 });
 
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"] as const;
+
 export const newRoomSchema = z.object({
   userIds: z.array(z.string().max(40)).min(1).max(50),
   name: z.string().trim().min(1).max(30).optional(),
@@ -168,6 +208,7 @@ export const messageSchema = z
   .object({
     text: z.string().trim().max(4000).optional(),
     image: IMAGE.optional(),
+    replyToId: z.string().max(60).optional(),
   })
   .refine((m) => !!m.text || !!m.image, "Mensagem vazia");
 
@@ -182,8 +223,9 @@ export function decodeDataUrl(url: string) {
 }
 
 // Pode apagar o grupo: quem o criou (nos grupos antigos, sem criador, qualquer membro). Nunca o "Todos".
-export const canDeleteRoom = (room: { id: string; isGroup: boolean; createdById: string | null }, userId: string) =>
-  room.isGroup && room.id !== GENERAL_ROOM_ID && (!room.createdById || room.createdById === userId);
+// Os pais podem apagar qualquer grupo.
+export const canDeleteRoom = (room: { id: string; isGroup: boolean; createdById: string | null }, userId: string, isAdmin = false) =>
+  room.isGroup && room.id !== GENERAL_ROOM_ID && (isAdmin || !room.createdById || room.createdById === userId);
 
 export async function membership(roomId: string, userId: string) {
   return prisma.chatMember.findUnique({ where: { roomId_userId: { roomId, userId } } });

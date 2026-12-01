@@ -53,6 +53,17 @@ cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessa
   `/chat#/convite/CÓDIGO/NOME` para partilhar (menu do telemóvel, WhatsApp ou
   copiar). Quem o abre vê quem o convidou e só escolhe nome, foto e PIN. O
   código vai depois do `#` (não chega ao servidor) e sai do endereço ao abrir.
+- **Responder e reagir**: toca numa mensagem para reagir (👍 ❤️ 😂 😮 😢 🙏,
+  uma por pessoa; tabela `ChatReaction`) ou responder (citação com
+  `ChatMessage.replyToId`; tocar leva à original).
+- **Gerir grupos**: qualquer membro adiciona pessoas e muda o nome (toca no nome do grupo).
+- **Controlo parental** (`ChatUser.isAdmin`): no perfil, com o código dos pais
+  `CHAT_ADMIN_CODE` (definido só na Vercel). O painel dos pais (`#/pais`) mostra
+  todas as pessoas, repõe PINs (termina as sessões dessa pessoa), dá/tira o
+  controlo parental, remove pessoas e muda o código de acesso (guardado em
+  `ChatConfig`; sobrepõe `CHAT_CODE`). Os pais podem apagar qualquer mensagem e grupo.
+- **Novidades** (`#/novidades`): notas de cada versão em `src/lib/chatReleases.ts`;
+  aviso "Novo" no perfil até as veres. Ao publicar uma versão, acrescenta-a no início.
 - **Perfil**: mudar nome, foto e PIN; terminar sessão no telemóvel.
 - **Sessão guardada**: token no telemóvel + cookie `tagarela_session` (httpOnly,
   ~1 ano, renovado sempre que a app abre). Se os dados da página se perderem, a
@@ -73,7 +84,8 @@ API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
 `GET|POST /api/chat/rooms/ID/messages`, `POST /api/chat/rooms/ID/typing`,
 `POST /api/chat/rooms/ID/leave`, `DELETE /api/chat/rooms/ID`, `DELETE /api/chat/messages/ID`,
 `GET|POST|DELETE /api/chat/push`, `POST /api/chat/push/test`,
-`PUT /api/chat/rooms/ID` (foto do grupo), `GET /api/chat/rooms/ID/avatar`, `GET /api/chat/invite`,
+`PUT /api/chat/rooms/ID` (foto e nome do grupo), `POST /api/chat/rooms/ID/members`,
+`POST /api/chat/messages/ID/react`, `/api/chat/admin/{claim,users,users/ID,code}`, `GET /api/chat/rooms/ID/avatar`, `GET /api/chat/invite`,
 `GET /api/chat/avatar/ID`, `GET /api/chat/image/ID`.
 
 ## Estado

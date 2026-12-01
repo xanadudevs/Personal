@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { deleteSession, firstError, hashPin, nameKey, profileSchema, publicUser, requireUser, withSessionCookie } from "@/lib/chat";
+import { deleteSession, firstError, hashPin, nameKey, profileSchema, meUser, requireUser, withSessionCookie } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const auth = await requireUser(req);
   if ("error" in auth) return auth.error;
-  return withSessionCookie(NextResponse.json({ user: publicUser(auth.user), token: auth.token }), auth.token);
+  return withSessionCookie(NextResponse.json({ user: meUser(auth.user), token: auth.token }), auth.token);
 }
 
 // Mudar nome, foto (null = tirar) ou PIN.
@@ -35,7 +35,7 @@ export async function PUT(req: Request) {
   }
   if (pin) data.pinHash = hashPin(pin);
   const user = await prisma.chatUser.update({ where: { id: auth.user.id }, data });
-  return NextResponse.json({ user: publicUser(user) });
+  return NextResponse.json({ user: meUser(user) });
 }
 
 // Terminar sessão neste telemóvel.
