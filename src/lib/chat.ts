@@ -113,6 +113,7 @@ export interface SessionUser {
   lastSeen: Date;
   isAdmin: boolean;
   theme: string;
+  appearance: string;
 }
 
 // Uma só consulta, sem a foto (que pode ter centenas de KB).
@@ -122,7 +123,7 @@ export async function requireUser(req: Request) {
   }
   const token = tokenOf(req);
   const rows = token
-    ? await prisma.$queryRaw<SessionUser[]>`SELECT u."id", u."name", u."avatarVer", u."lastSeen", u."isAdmin", u."theme"
+    ? await prisma.$queryRaw<SessionUser[]>`SELECT u."id", u."name", u."avatarVer", u."lastSeen", u."isAdmin", u."theme", u."appearance"
         FROM "ChatSession" s JOIN "ChatUser" u ON u."id" = s."userId" WHERE s."tokenHash" = ${sha256(token)}`
     : [];
   const user = rows[0];
@@ -143,10 +144,11 @@ export async function requireAdmin(req: Request) {
 }
 
 // Os meus dados (inclui se sou administrador).
-export const meUser = (u: { id: string; name: string; avatarVer: number; lastSeen: Date; isAdmin: boolean; theme: string }) => ({
+export const meUser = (u: { id: string; name: string; avatarVer: number; lastSeen: Date; isAdmin: boolean; theme: string; appearance: string }) => ({
   ...publicUser(u),
   isAdmin: u.isAdmin,
   theme: u.theme,
+  appearance: u.appearance,
 });
 
 // avatarVer > 0 = tem foto em /api/chat/avatar/ID?v=avatarVer.
@@ -177,6 +179,11 @@ const dataUrl = (maxBytes: number) =>
     .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/);
 
 export const AVATAR = dataUrl(300_000);
+// Mensagem de voz: até ~2 min (opus/aac a ~32 kbps cabem bem).
+export const AUDIO = z
+  .string()
+  .max(3_000_000)
+  .regex(/^data:audio\/(webm|mp4|ogg|mpeg|aac|x-m4a)(;[a-z0-9=.,+ -]+)?;base64,[A-Za-z0-9+/=]+$/i, "Gravação inválida");
 export const IMAGE = dataUrl(2_500_000);
 export const NAME = z
   .string()
@@ -196,6 +203,7 @@ export const loginSchema = z.object({
 
 export const profileSchema = z.object({
   theme: z.enum(THEMES.map((t) => t.id) as [ThemeId, ...ThemeId[]]).optional(),
+  appearance: z.enum(["auto", "claro", "escuro"]).optional(),
   name: NAME.optional(),
   avatar: AVATAR.nullable().optional(),
   pin: PIN.optional(),
@@ -212,16 +220,18 @@ export const messageSchema = z
   .object({
     text: z.string().trim().max(4000).optional(),
     image: IMAGE.optional(),
+    audio: AUDIO.optional(),
+    audioMs: z.number().int().min(0).max(10 * 60_000).optional(),
     replyToId: z.string().max(60).optional(),
   })
-  .refine((m) => !!m.text || !!m.image, "Mensagem vazia");
+  .refine((m) => !!m.text || !!m.image || !!m.audio, "Mensagem vazia");
 
 export function firstError(err: z.ZodError) {
   return err.issues[0]?.message || "Dados inválidos";
 }
 
 export function decodeDataUrl(url: string) {
-  const m = /^data:(image\/[a-z]+);base64,(.*)$/.exec(url);
+  const m = /^data:((?:image|audio)\/[a-z0-9.+-]+)(?:;[^;,]*)*;base64,(.*)$/i.exec(url);
   if (!m) return null;
   return { type: m[1], body: Buffer.from(m[2], "base64") };
 }

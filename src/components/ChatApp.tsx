@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CHAT_RELEASES, LATEST_RELEASE } from "@/lib/chatReleases";
-import { DEFAULT_THEME, THEMES, isThemeId, themeMain, themeVars } from "@/lib/chatThemes";
+import { DEFAULT_THEME, THEMES, isDark, isThemeId, themeMain, themeVars } from "@/lib/chatThemes";
 
 // Tagarela: conversas entre os miúdos e os amigos. Ecrãs pelo endereço (#),
 // para o botão "voltar" do telemóvel funcionar: "" lista, #/c/ID conversa,
@@ -15,6 +15,7 @@ interface User {
   lastSeen: string;
   isAdmin?: boolean;
   theme?: string;
+  appearance?: string;
 }
 interface Member extends User {
   lastReadAt: string;
@@ -23,6 +24,8 @@ interface Last {
   userId: string;
   text: string | null;
   image: boolean;
+  audio?: boolean;
+  game?: "galo" | "forca" | null;
   deleted: boolean;
   createdAt: string;
 }
@@ -33,6 +36,7 @@ interface Room {
   name: string | null;
   lastAt: string;
   unread: number;
+  mutedUntil?: string | null;
   readByOthersAt: string | null;
   members: User[];
   typing: string[];
@@ -43,8 +47,30 @@ interface Quoted {
   userId: string | null;
   text: string | null;
   image: boolean;
+  audio?: boolean;
+  game?: boolean;
   deleted: boolean;
 }
+interface GaloView {
+  type: "galo";
+  board: string[];
+  x: string;
+  o: string | null;
+  turn: "X" | "O";
+  winner: "X" | "O" | "empate" | null;
+}
+interface ForcaView {
+  type: "forca";
+  word: string;
+  hint: string | null;
+  setter: string;
+  guessed: string[];
+  wrong: number;
+  status: "playing" | "won" | "lost";
+  winnerId: string | null;
+  revealed?: boolean;
+}
+type GameView = GaloView | ForcaView;
 interface Msg {
   id: string;
   userId: string;
@@ -56,6 +82,11 @@ interface Msg {
   pending?: boolean;
   failed?: boolean;
   localImage?: string;
+  audio?: boolean;
+  audioMs?: number | null;
+  localAudio?: string;
+  game?: GameView | null;
+  edited?: boolean;
   replyToId?: string | null;
   replyTo?: Quoted | null;
   reactions?: { emoji: string; userIds: string[] }[];
@@ -68,13 +99,21 @@ const KEY_LAST_NAME = "chat:lastName";
 const KEY_SEEN_RELEASE = "chat:seenRelease"; // última versão das novidades vista
 const KEY_ROOMS = "chat:rooms";
 const KEY_THEME = "chat:theme"; // cor escolhida (para a app abrir logo com ela)
+const KEY_APPEARANCE = "chat:appearance"; // auto | claro | escuro
 
-// Aplica a cor escolhida: variáveis CSS na página e cor da barra do telemóvel.
-function applyTheme(id: string | undefined) {
+const systemDark = () => typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+// Aplica a cor e o modo (claro/escuro): variáveis CSS e cor da barra do telemóvel.
+function applyTheme(id: string | undefined, appearance?: string) {
   const theme = isThemeId(id) ? id : DEFAULT_THEME;
+  const mode = appearance ?? (store.get(KEY_APPEARANCE) || "auto");
+  const dark = isDark(mode, systemDark());
   const root = document.documentElement;
-  for (const [k, v] of Object.entries(themeVars(theme))) root.style.setProperty(k, v);
+  for (const [k, v] of Object.entries(themeVars(theme, dark))) root.style.setProperty(k, v);
+  root.style.colorScheme = dark ? "dark" : "light";
+  store.set(KEY_APPEARANCE, mode);
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", themeMain(theme)));
+  document.querySelector('link[rel="manifest"]')?.setAttribute("href", `/chat/manifest.webmanifest?cor=${theme}`);
   store.set(KEY_THEME, theme);
 } // última lista de conversas, para abrir logo // para voltar a entrar só com o PIN
 const ONLINE_MS = 60_000;
@@ -223,7 +262,7 @@ function Avatar({ user, token, size = 44, online }: { user: Pick<User, "id" | "n
           {initials(user.name)}
         </div>
       )}
-      {online && <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full border-2 border-white bg-[#2fb344]" />}
+      {online && <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full border-2 border-[color:var(--tk-ffffff)] bg-[#2fb344]" />}
     </div>
   );
 }
@@ -290,6 +329,10 @@ const I = {
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   sparkle: "M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z",
   pencil: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
+  mic: "M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v3",
+  bellOff: "M13.7 21a2 2 0 01-3.4 0M18.6 13A17.9 17.9 0 0118 8M6.3 6.3A6 6 0 006 8c0 7-3 9-3 9h14M18 8a6 6 0 00-9.3-5M2 2l20 20",
+  play: "M7 4l13 8-13 8z",
+  pause: "M7 4h3v16H7zM14 4h3v16h-3z",
   userPlus: "M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M8.5 11a4 4 0 100-8 4 4 0 000 8zM20 8v6M23 11h-6",
   group: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
 };
@@ -306,8 +349,20 @@ function Ticks({ read }: { read: boolean }) {
 // Avisos automáticos dos grupos (mostrados ao centro, sem nome à frente).
 const SYSTEM_MSG = /^(👋 .* criou o grupo|🚪 .* saiu do grupo|📷 .* (mudou|tirou) a foto do grupo$|➕ .* adicionou |✏️ .* mudou o nome do grupo)/;
 const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
-const quotedPreview = (q: { text: string | null; image: boolean; deleted: boolean }) =>
-  q.deleted ? "🚫 Mensagem apagada" : q.image ? `📷 ${q.text || "Foto"}` : q.text || "";
+const quotedPreview = (q: { text: string | null; image: boolean; audio?: boolean; game?: boolean | GameView | null; deleted: boolean }) =>
+  q.deleted
+    ? "🚫 Mensagem apagada"
+    : q.game
+      ? "🎮 Jogo"
+      : q.audio
+        ? "🎤 Mensagem de voz"
+        : q.image
+          ? `📷 ${q.text || "Foto"}`
+          : q.text || "";
+const fmtMs = (ms: number) => {
+  const t = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|️|‍|\s)+$/u;
 function MessageText({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
@@ -516,7 +571,7 @@ function PushSettings({ token }: { token: string }) {
     on: "Ligadas neste telemóvel.",
   };
   return (
-    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
+    <div className="mt-8 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
       <div className="mb-1 font-semibold text-[color:var(--tk-252a1b)]">🔔 Notificações</div>
       <p>{text[state]}</p>
       {error && <p className="mt-1 text-[#c92a2a]">{error}</p>}
@@ -549,11 +604,15 @@ function InviteSheet({ token, onClose }: { token: string; onClose: () => void })
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
+  const [n, setN] = useState(0); // "Novo convite" cria outro link
   useEffect(() => {
-    api<{ code: string; from: string }>("/api/chat/invite", token)
+    setLink("");
+    setError("");
+    // Convite individual: serve uma pessoa, durante 7 dias (não leva o código de acesso).
+    api<{ code: string; from: string }>("/api/chat/invite", token, { method: "POST", body: {} })
       .then((r) => setLink(`${window.location.origin}/chat#/convite/${encodeURIComponent(r.code)}/${encodeURIComponent(r.from)}`))
       .catch((e) => setError((e as Error).message));
-  }, [token]);
+  }, [token, n]);
 
   const text = "Vem conversar comigo na Tagarela! 💬 Abre este link para criares o teu perfil:";
 
@@ -603,7 +662,12 @@ function InviteSheet({ token, onClose }: { token: string; onClose: () => void })
             {copied ? "✓ Link copiado" : "Copiar link"}
           </button>
         </div>
-        <p className="mt-3 text-[12.5px] text-[color:var(--tk-858a73)]">O link leva o código de acesso: envia-o só a pessoas de confiança.</p>
+        <button onClick={() => setN(n + 1)} className="mt-2 w-full py-2 text-[14px] font-semibold text-[color:var(--tk-647d3a)]">
+          + Novo convite (para outra pessoa)
+        </button>
+        <p className="mt-1 text-[12.5px] text-[color:var(--tk-858a73)]">
+          Cada link serve para <b>uma pessoa</b> e é válido durante <b>7 dias</b>. Para convidar mais alguém, cria um novo convite.
+        </p>
       </div>
     </Sheet>
   );
@@ -635,8 +699,16 @@ export default function ChatApp() {
   const hash = useHash();
 
   useEffect(() => {
-    if (me?.theme) applyTheme(me.theme);
-  }, [me?.theme]);
+    if (me?.theme || me?.appearance) applyTheme(me.theme, me.appearance);
+  }, [me?.theme, me?.appearance]);
+
+  // Modo automático: acompanha o telemóvel quando muda de claro para escuro.
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const on = () => applyTheme(store.get(KEY_THEME), store.get(KEY_APPEARANCE) || "auto");
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
 
   const saveMe = useCallback((u: User) => {
     setMe(u);
@@ -716,7 +788,7 @@ export default function ChatApp() {
 
 function Shell({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 flex flex-col bg-[color:var(--tk-f4f5ee)]" style={{ height: "100dvh" }}>
+    <div className="fixed inset-0 flex flex-col bg-[color:var(--tk-f4f5ee)] text-[color:var(--tk-252a1b)]" style={{ height: "100dvh" }}>
       {children}
     </div>
   );
@@ -763,7 +835,8 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
     setBusy(true);
     try {
       const r = await api<{ token: string; user: User }>("/api/chat/login", "", { method: "POST", body: { mode, code, name, pin, avatar } });
-      store.set(KEY_CODE, code.trim());
+      // O convite só serve uma vez: não se guarda como código de acesso.
+      if (invitedBy === null) store.set(KEY_CODE, code.trim());
       onDone(r.token, r.user);
     } catch (err) {
       // Código errado ou nome desconhecido: mostra o formulário completo.
@@ -784,7 +857,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
     }
   }
 
-  const input = "w-full rounded-2xl border border-[color:var(--tk-d5dbc2)] bg-white px-4 py-3 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)] focus:ring-2 focus:ring-[color:var(--tk-d6e2b4)]";
+  const input = "w-full rounded-2xl border border-[color:var(--tk-d5dbc2)] bg-[color:var(--tk-ffffff)] px-4 py-3 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)] focus:ring-2 focus:ring-[color:var(--tk-d6e2b4)]";
 
   return (
     <Shell>
@@ -821,7 +894,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                   setMode(m);
                   setError("");
                 }}
-                className={`rounded-xl py-2.5 transition ${mode === m ? "bg-white text-[color:var(--tk-2b3220)] shadow-sm" : "text-[color:var(--tk-676d55)]"}`}
+                className={`rounded-xl py-2.5 transition ${mode === m ? "bg-[color:var(--tk-ffffff)] text-[color:var(--tk-2b3220)] shadow-sm" : "text-[color:var(--tk-676d55)]"}`}
               >
                 {m === "login" ? "Entrar" : "Criar perfil"}
               </button>
@@ -835,7 +908,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[color:var(--tk-b2bf8f)] bg-white text-[color:var(--tk-647d3a)]"
+                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[color:var(--tk-b2bf8f)] bg-[color:var(--tk-ffffff)] text-[color:var(--tk-647d3a)]"
                   aria-label="Escolher foto"
                 >
                   {avatar ? (
@@ -853,6 +926,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
             <label className="text-sm font-semibold text-[color:var(--tk-454c35)]">
               Código de acesso
               <input className={`${input} mt-1`} value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" autoCorrect="off" placeholder="o código que te deram" required />
+              {quick && <span className="mt-1 block text-[12.5px] font-normal text-[color:var(--tk-858a73)]">Se entraste por convite, pede o código de acesso aos teus pais.</span>}
             </label>
             )}
             {!quick && (
@@ -922,7 +996,45 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
   }, []);
   const [offline, setOffline] = useState(false);
   const lastUnread = useRef<number | null>(null);
-  const roomId = hash.startsWith("#/c/") ? decodeURIComponent(hash.slice(4)) : null;
+  // #/c/CONVERSA ou #/c/CONVERSA/m/MENSAGEM (abrir já numa mensagem, ex: pesquisa).
+  const roomMatch = /^#\/c\/([^/]+)(?:\/m\/([^/]+))?/.exec(hash);
+  const roomId = roomMatch ? decodeURIComponent(roomMatch[1]) : null;
+  const focusMsg = roomMatch?.[2] ? decodeURIComponent(roomMatch[2]) : null;
+
+  // Supabase Realtime: avisos instantâneos "a conversa X mudou" (se estiver ligado).
+  const [live, setLive] = useState(false);
+  const loadRoomsRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    let stop = false;
+    let cleanup = () => {};
+    (async () => {
+      try {
+        const cfg = await api<{ enabled: boolean; url?: string; anonKey?: string; channel?: string }>("/api/chat/realtime", token);
+        if (!cfg.enabled || stop) return;
+        const { RealtimeClient } = await import("@supabase/realtime-js");
+        const client = new RealtimeClient(`${cfg.url}/realtime/v1`, { params: { apikey: cfg.anonKey } });
+        const channel = client
+          .channel(cfg.channel!)
+          .on("broadcast", { event: "sync" }, (msg: { payload?: { roomId?: string } }) => {
+            loadRoomsRef.current();
+            window.dispatchEvent(new CustomEvent("tagarela-sync", { detail: msg.payload?.roomId }));
+          })
+          .subscribe((status: string) => setLive(status === "SUBSCRIBED"));
+        cleanup = () => {
+          client.removeChannel(channel);
+          client.disconnect();
+          setLive(false);
+        };
+        if (stop) cleanup();
+      } catch {
+        setLive(false); // sem Realtime: continua a consultar periodicamente
+      }
+    })();
+    return () => {
+      stop = true;
+      cleanup();
+    };
+  }, [token]);
   const roomIdRef = useRef(roomId);
   roomIdRef.current = roomId;
 
@@ -945,7 +1057,7 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
         store.set(KEY_ROOMS, json);
       }
       setOffline(false);
-      if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer || !!r.me.isAdmin !== !!me.isAdmin || r.me.theme !== me.theme) saveMe(r.me);
+      if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer || !!r.me.isAdmin !== !!me.isAdmin || r.me.theme !== me.theme || r.me.appearance !== me.appearance) saveMe(r.me);
       const total = r.rooms.reduce((a, x) => a + (x.id === roomIdRef.current ? 0 : x.unread), 0);
       if (lastUnread.current !== null && total > lastUnread.current) beep();
       lastUnread.current = total;
@@ -956,9 +1068,11 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
     } catch (e) {
       handleErr(e);
     }
-  }, [token, me.name, me.avatarVer, me.isAdmin, me.theme, saveMe, handleErr]);
+  }, [token, me.name, me.avatarVer, me.isAdmin, me.theme, me.appearance, saveMe, handleErr]);
 
-  usePolling(loadRooms, roomId ? 6000 : 3500);
+  loadRoomsRef.current = loadRooms;
+  // Com o Realtime ligado, as consultas periódicas são só uma rede de segurança.
+  usePolling(loadRooms, live ? 20000 : roomId ? 6000 : 3500);
 
   const screen = roomId
     ? "room"
@@ -981,7 +1095,7 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
       )}
       {screen === "list" && <RoomList rooms={rooms} me={me} token={token} />}
       {screen === "room" && roomId && (
-        <RoomView key={roomId} roomId={roomId} me={me} token={token} rooms={rooms} onErr={handleErr} onChanged={loadRooms} />
+        <RoomView key={roomId} roomId={roomId} focusMsg={focusMsg} live={live} me={me} token={token} rooms={rooms} onErr={handleErr} onChanged={loadRooms} />
       )}
       {screen === "new" && <NewChat me={me} token={token} onErr={handleErr} />}
       {screen === "profile" && <Profile me={me} token={token} saveMe={saveMe} logout={logout} onErr={handleErr} />}
@@ -1038,6 +1152,18 @@ function TopBar({ children, onBack }: { children: React.ReactNode; onBack?: () =
 function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token: string }) {
   const [q, setQ] = useState("");
   const [inviting, setInviting] = useState(false);
+  const [found, setFound] = useState<{ id: string; roomId: string; userId: string; text: string; createdAt: string }[] | null>(null);
+  // Procurar também nas mensagens (a partir de 2 letras, depois de parar de escrever).
+  useEffect(() => {
+    const k = q.trim();
+    if (k.length < 2) return setFound(null);
+    const t = setTimeout(() => {
+      api<{ results: { id: string; roomId: string; userId: string; text: string; createdAt: string }[] }>(`/api/chat/search?q=${encodeURIComponent(k)}`, token)
+        .then((r) => setFound(r.results))
+        .catch(() => setFound([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q, token]);
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase();
     return (rooms ?? []).filter((r) => !k || roomTitle(r, me.id).toLowerCase().includes(k));
@@ -1052,19 +1178,21 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
         </button>
         <button onClick={() => go("#/perfil")} className="relative rounded-full p-1 active:bg-white/15" aria-label="O meu perfil">
           <Avatar user={me} token={token} size={36} />
-          {hasNewRelease() && <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#f08c00]" />}
+          {hasNewRelease() && <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-[color:var(--tk-ffffff)] bg-[#f08c00]" />}
         </button>
       </TopBar>
-      <div className="flex-1 overflow-y-auto bg-white">
-        <div className="sticky top-0 z-10 bg-white px-3 pb-2 pt-3">
+      <div className="flex-1 overflow-y-auto bg-[color:var(--tk-ffffff)]">
+        <div className="sticky top-0 z-10 bg-[color:var(--tk-ffffff)] px-3 pb-2 pt-3">
           <div className="flex items-center gap-2 rounded-full bg-[color:var(--tk-eff1e7)] px-4 py-2 text-[color:var(--tk-858a73)]">
             <Icon d={I.search} size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar" className="w-full bg-transparent text-[16px] text-[color:var(--tk-2b3220)] outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar conversas e mensagens" className="w-full bg-transparent text-[16px] text-[color:var(--tk-2b3220)] outline-none" />
           </div>
         </div>
         <PushBanner token={token} />
         {rooms === null && <p className="p-8 text-center text-[color:var(--tk-858a73)]">A carregar…</p>}
-        {rooms && !shown.length && <p className="p-8 text-center text-[color:var(--tk-858a73)]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>}
+        {rooms && !shown.length && !found?.length && (
+          <p className="p-8 text-center text-[color:var(--tk-858a73)]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>
+        )}
         <ul>
           {shown.map((r) => {
             const title = roomTitle(r, me.id);
@@ -1074,9 +1202,16 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
               ? "Diz olá! 👋"
               : r.last.deleted
                 ? "🚫 Mensagem apagada"
-                : r.last.image
-                  ? `📷 ${r.last.text || "Foto"}`
-                  : r.last.text || "";
+                : r.last.game
+                  ? r.last.game === "galo"
+                    ? "🎮 Jogo do galo"
+                    : "🎮 Forca"
+                  : r.last.audio
+                    ? "🎤 Mensagem de voz"
+                    : r.last.image
+                      ? `📷 ${r.last.text || "Foto"}`
+                      : r.last.text || "";
+            const muted = !!r.mutedUntil;
             return (
               <li key={r.id}>
                 <button onClick={() => go(`#/c/${encodeURIComponent(r.id)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[color:var(--tk-eff1e7)]">
@@ -1085,7 +1220,7 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-[16px] font-semibold text-[color:var(--tk-252a1b)]">{title}</span>
                       {r.last && (
-                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[color:var(--tk-647d3a)]" : "text-[color:var(--tk-858a73)]"}`}>{listTime(r.last.createdAt)}</span>
+                        <span className={`shrink-0 text-[12px] ${r.unread && !muted ? "font-semibold text-[color:var(--tk-647d3a)]" : "text-[color:var(--tk-858a73)]"}`}>{listTime(r.last.createdAt)}</span>
                       )}
                     </div>
                     <div className="mt-0.5 flex items-center justify-between gap-2">
@@ -1102,8 +1237,16 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
                           </>
                         )}
                       </span>
+                      {muted && (
+                        <span className="shrink-0 text-[color:var(--tk-858a73)]" aria-label="Silenciada">
+                          <Icon d={I.bellOff} size={16} />
+                        </span>
+                      )}
                       {r.unread > 0 && (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[12px] font-bold text-white" style={{ background: GREEN }}>
+                        <span
+                          className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[12px] font-bold text-white"
+                          style={{ background: muted ? "var(--tk-858a73)" : GREEN }}
+                        >
                           {r.unread > 99 ? "99+" : r.unread}
                         </span>
                       )}
@@ -1114,6 +1257,36 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
             );
           })}
         </ul>
+        {!!found?.length && (
+          <>
+            <div className="px-4 pb-1 pt-4 text-[13px] font-semibold uppercase tracking-wide text-[color:var(--tk-858a73)]">Mensagens</div>
+            <ul>
+              {found.map((f) => {
+                const room = rooms?.find((r) => r.id === f.roomId);
+                const who = f.userId === me.id ? "Tu" : room?.members.find((m) => m.id === f.userId)?.name || "Alguém";
+                const i = f.text.toLowerCase().indexOf(q.trim().toLowerCase());
+                const from = Math.max(0, i - 30);
+                const snippet = (from ? "…" : "") + f.text.slice(from);
+                return (
+                  <li key={f.id}>
+                    <button
+                      onClick={() => go(`#/c/${encodeURIComponent(f.roomId)}/m/${encodeURIComponent(f.id)}`)}
+                      className="flex w-full flex-col px-4 py-2.5 text-left active:bg-[color:var(--tk-eff1e7)]"
+                    >
+                      <span className="flex justify-between gap-2 text-[13px] text-[color:var(--tk-858a73)]">
+                        <span className="truncate font-semibold text-[color:var(--tk-252a1b)]">{room ? roomTitle(room, me.id) : "Conversa"}</span>
+                        <span className="shrink-0">{listTime(f.createdAt)}</span>
+                      </span>
+                      <span className="line-clamp-2 text-[14px] text-[color:var(--tk-676d55)]">
+                        <b className="font-medium">{who}:</b> {snippet}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
         <div className="h-24" />
       </div>
       <button
@@ -1132,7 +1305,8 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
 // ---------- conversa ----------
 function mergeMessages(prev: Msg[], incoming: Msg[]) {
   const map = new Map(prev.map((m) => [m.id, m]));
-  for (const m of incoming) map.set(m.id, { ...map.get(m.id), ...m, pending: false, failed: false, localImage: map.get(m.id)?.localImage });
+  for (const m of incoming)
+    map.set(m.id, { ...map.get(m.id), ...m, pending: false, failed: false, localImage: map.get(m.id)?.localImage, localAudio: map.get(m.id)?.localAudio });
   return [...map.values()].sort((a, b) => {
     if (!!a.pending !== !!b.pending) return a.pending ? 1 : -1;
     return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
@@ -1143,7 +1317,7 @@ function mergeMessages(prev: Msg[], incoming: Msg[]) {
 interface RoomSnapshot {
   msgs: Msg[];
   members: Member[];
-  room: { isGroup: boolean; name: string | null; avatarVer?: number; canDelete?: boolean } | null;
+  room: { isGroup: boolean; name: string | null; avatarVer?: number; canDelete?: boolean; mutedUntil?: string | null } | null;
   hasMore: boolean;
   since: string | null;
 }
@@ -1151,6 +1325,8 @@ const roomCache = new Map<string, RoomSnapshot>();
 
 function RoomView({
   roomId,
+  focusMsg,
+  live,
   me,
   token,
   rooms,
@@ -1158,6 +1334,8 @@ function RoomView({
   onChanged,
 }: {
   roomId: string;
+  focusMsg: string | null;
+  live: boolean;
   me: User;
   token: string;
   rooms: Room[] | null;
@@ -1178,6 +1356,12 @@ function RoomView({
   const [menuFor, setMenuFor] = useState<Msg | null>(null);
   const [replyingTo, setReplyingTo] = useState<Msg | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Msg | null>(null);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [forcaOpen, setForcaOpen] = useState(false);
+  const [recording, setRecording] = useState<number | null>(null); // início da gravação
+  const [recNow, setRecNow] = useState(0);
+  const recRef = useRef<{ mr: MediaRecorder; chunks: Blob[]; stream: MediaStream; type: string; start: number; timer: ReturnType<typeof setInterval> } | null>(null);
   const [info, setInfo] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -1205,14 +1389,21 @@ function RoomView({
     try {
       // 10 s para trás: apanha mensagens gravadas mesmo antes do último pedido.
       const qs = since.current ? `?since=${encodeURIComponent(new Date(new Date(since.current).getTime() - 10_000).toISOString())}` : "";
-      const r = await api<{ serverTime: string; hasMore: boolean; room: { isGroup: boolean; name: string | null; avatarVer: number; canDelete: boolean }; members: Member[]; typing: string[]; messages: Msg[] }>(
+      const r = await api<{ serverTime: string; hasMore: boolean; room: { isGroup: boolean; name: string | null; avatarVer: number; canDelete: boolean; mutedUntil: string | null }; members: Member[]; typing: string[]; messages: Msg[] }>(
         `/api/chat/rooms/${encodeURIComponent(roomId)}/messages${qs}`,
         token,
       );
       if (!since.current) setHasMore(r.hasMore);
       since.current = r.serverTime;
       setRoom((p) =>
-        p && p.name === r.room.name && p.isGroup === r.room.isGroup && p.canDelete === r.room.canDelete && p.avatarVer === r.room.avatarVer ? p : r.room,
+        p &&
+        p.name === r.room.name &&
+        p.isGroup === r.room.isGroup &&
+        p.canDelete === r.room.canDelete &&
+        p.avatarVer === r.room.avatarVer &&
+        p.mutedUntil === r.room.mutedUntil
+          ? p
+          : r.room,
       );
       const mj = JSON.stringify(r.members);
       if (mj !== membersJson.current) {
@@ -1228,7 +1419,35 @@ function RoomView({
     }
   }, [roomId, token, onErr]);
 
-  usePolling(poll, 2000);
+  usePolling(poll, live ? 12000 : 2000);
+
+  // Realtime: quando esta conversa muda, vai buscar logo as novidades.
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent).detail === roomId) poll();
+    };
+    window.addEventListener("tagarela-sync", on);
+    return () => window.removeEventListener("tagarela-sync", on);
+  }, [roomId, poll]);
+
+  // Abrir numa mensagem (pesquisa): carrega mensagens antigas até a encontrar.
+  const focusTries = useRef(0);
+  const focusDone = useRef(false);
+  useEffect(() => {
+    if (!focusMsg || !loaded || focusDone.current) return;
+    if (document.getElementById(`msg-${focusMsg}`)) {
+      focusDone.current = true;
+      stickBottom.current = false;
+      setTimeout(() => jumpTo(focusMsg), 100);
+      window.history.replaceState(null, "", `#/c/${encodeURIComponent(roomId)}`);
+      return;
+    }
+    if (hasMore && focusTries.current < 15) {
+      focusTries.current++;
+      loadOlder();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusMsg, loaded, msgs, hasMore]);
 
   async function loadOlder() {
     const oldest = msgs.find((m) => !m.pending);
@@ -1262,13 +1481,16 @@ function RoomView({
     if (el.scrollTop < 80 && hasMore && prependAnchor.current === null) loadOlder();
   }
 
-  async function send(body: { text?: string; image?: string; replyToId?: string }, retryId?: string, quoted?: Quoted | null) {
+  async function send(body: { text?: string; image?: string; audio?: string; audioMs?: number; replyToId?: string }, retryId?: string, quoted?: Quoted | null) {
     const tempId = retryId ?? `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const temp: Msg = {
       id: tempId,
       userId: me.id,
       text: body.text ?? null,
       image: !!body.image,
+      audio: !!body.audio,
+      audioMs: body.audioMs ?? null,
+      localAudio: body.audio,
       deleted: false,
       createdAt: new Date().toISOString(),
       pending: true,
@@ -1281,7 +1503,7 @@ function RoomView({
     stickBottom.current = true;
     try {
       const saved = await api<Msg>(`/api/chat/rooms/${encodeURIComponent(roomId)}/messages`, token, { method: "POST", body });
-      setMsgs((p) => mergeMessages(p.map((m) => (m.id === tempId ? { ...saved, localImage: body.image } : m)), []));
+      setMsgs((p) => mergeMessages(p.map((m) => (m.id === tempId ? { ...saved, localImage: body.image, localAudio: body.audio } : m)), []));
       onChanged();
     } catch (e) {
       setMsgs((p) => p.map((m) => (m.id === tempId ? { ...m, pending: false, failed: true } : m)));
@@ -1292,7 +1514,9 @@ function RoomView({
 
   const replyBody = () => (replyingTo ? { replyToId: replyingTo.id } : {});
   const replyQuote = (): Quoted | null =>
-    replyingTo ? { id: replyingTo.id, userId: replyingTo.userId, text: replyingTo.text, image: replyingTo.image, deleted: replyingTo.deleted } : null;
+    replyingTo
+      ? { id: replyingTo.id, userId: replyingTo.userId, text: replyingTo.text, image: replyingTo.image, audio: replyingTo.audio, game: !!replyingTo.game, deleted: replyingTo.deleted }
+      : null;
 
   function startReply(m: Msg) {
     setMenuFor(null);
@@ -1331,7 +1555,114 @@ function RoomView({
     }
   }
 
+  // ---- mensagens de voz
+  async function startRecording() {
+    setError("");
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Este telemóvel não deixa gravar voz aqui. Experimenta atualizar o sistema ou o navegador.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
+      const mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
+      const chunks: Blob[] = [];
+      mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      mr.start(250);
+      const start = Date.now();
+      const timer = setInterval(() => {
+        setRecNow(Date.now());
+        if (Date.now() - start > 120_000) stopRecording(true); // máximo 2 minutos
+      }, 250);
+      recRef.current = { mr, chunks, stream, type: mr.mimeType || type || "audio/webm", start, timer };
+      setRecNow(start);
+      setRecording(start);
+      try {
+        navigator.vibrate?.(30);
+      } catch {}
+    } catch {
+      setError("Não foi possível usar o microfone. Dá autorização ao microfone nas definições.");
+    }
+  }
+
+  function stopRecording(sendIt: boolean) {
+    const r = recRef.current;
+    if (!r) return;
+    recRef.current = null;
+    clearInterval(r.timer);
+    setRecording(null);
+    r.mr.onstop = () => {
+      r.stream.getTracks().forEach((t) => t.stop());
+      const ms = Date.now() - r.start;
+      if (!sendIt || ms < 700) return; // toques sem querer não enviam nada
+      const blob = new Blob(r.chunks, { type: r.type.split(";")[0] });
+      const reader = new FileReader();
+      reader.onload = () => {
+        send({ audio: String(reader.result), audioMs: ms, ...replyBody() }, undefined, replyQuote());
+        setReplyingTo(null);
+      };
+      reader.readAsDataURL(blob);
+    };
+    if (r.mr.state !== "inactive") r.mr.stop();
+    else r.mr.onstop?.(new Event("stop"));
+  }
+  useEffect(() => () => {
+    const r = recRef.current;
+    if (r) {
+      clearInterval(r.timer);
+      r.stream.getTracks().forEach((t) => t.stop());
+    }
+  }, []);
+
+  // ---- editar
+  function startEdit(m: Msg) {
+    setMenuFor(null);
+    setReplyingTo(null);
+    setEditing(m);
+    setText(m.text || "");
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }
+  async function saveEdit() {
+    const m = editing;
+    const t = text.trim();
+    if (!m || !t) return;
+    setEditing(null);
+    setText("");
+    if (t === m.text) return;
+    setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, text: t, edited: true } : x)));
+    try {
+      await api(`/api/chat/messages/${m.id}`, token, { method: "PATCH", body: { text: t } });
+    } catch (e) {
+      setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, text: m.text, edited: m.edited } : x)));
+      setError((e as Error).message);
+    }
+  }
+
+  // ---- jogos
+  async function startGame(body: { type: "galo" } | { type: "forca"; word: string; hint?: string }) {
+    setAttachOpen(false);
+    setForcaOpen(false);
+    try {
+      const saved = await api<Msg>(`/api/chat/rooms/${encodeURIComponent(roomId)}/games`, token, { method: "POST", body });
+      stickBottom.current = true;
+      setMsgs((p) => mergeMessages(p, [saved]));
+      onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  async function playGame(m: Msg, move: { cell?: number; letter?: string }) {
+    try {
+      const r = await api<{ game: GameView }>(`/api/chat/messages/${m.id}/game`, token, { method: "POST", body: move });
+      setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, game: r.game } : x)));
+    } catch (e) {
+      setError((e as Error).message);
+      poll();
+    }
+  }
+
   function submitText() {
+    if (editing) return saveEdit();
     const t = text.trim();
     if (!t) return;
     setText("");
@@ -1481,13 +1812,13 @@ function RoomView({
       >
         {hasMore && (
           <div className="py-2 text-center">
-            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[color:var(--tk-647d3a)] shadow-sm">
+            <button onClick={loadOlder} className="rounded-full bg-[color:var(--tk-ffffff)] px-3 py-1 text-[13px] text-[color:var(--tk-647d3a)] shadow-sm">
               Ver mensagens antigas
             </button>
           </div>
         )}
         {loaded && !msgs.length && (
-          <div className="mx-auto mt-10 max-w-[260px] rounded-2xl bg-white/90 p-4 text-center text-[14px] text-[color:var(--tk-676d55)] shadow-sm">
+          <div className="mx-auto mt-10 max-w-[260px] rounded-2xl bg-[color:var(--tk-ffffff)] p-4 text-center text-[14px] text-[color:var(--tk-676d55)] shadow-sm">
             Ainda não há mensagens. Escreve a primeira! ✨
           </div>
         )}
@@ -1508,7 +1839,7 @@ function RoomView({
             <div key={m.id} id={`msg-${m.id}`}>
               {showDay && (
                 <div className="my-3 text-center">
-                  <span className="rounded-lg bg-white/90 px-3 py-1 text-[12.5px] font-medium text-[color:var(--tk-676d55)] shadow-sm">{dayLabel(d)}</span>
+                  <span className="rounded-lg bg-[color:var(--tk-ffffff)] px-3 py-1 text-[12.5px] font-medium text-[color:var(--tk-676d55)] shadow-sm">{dayLabel(d)}</span>
                 </div>
               )}
               {system ? (
@@ -1529,11 +1860,16 @@ function RoomView({
                       }
                     }}
                     onClick={() => {
-                      if (m.failed) send({ text: m.text ?? undefined, image: m.localImage, ...(m.replyToId ? { replyToId: m.replyToId } : {}) }, m.id, m.replyTo);
+                      if (m.failed)
+                        send(
+                          { text: m.text ?? undefined, image: m.localImage, audio: m.localAudio, audioMs: m.audioMs ?? undefined, ...(m.replyToId ? { replyToId: m.replyToId } : {}) },
+                          m.id,
+                          m.replyTo,
+                        );
                       else if (!m.deleted && !m.pending) setMenuFor(m);
                     }}
                     className={`relative max-w-full transition-shadow ${flash === m.id ? "ring-4 ring-[color:var(--tk-b2bf8f)]" : ""} ${big ? "" : "rounded-2xl px-2.5 py-1.5 shadow-sm"} ${
-                      big ? "" : mine ? "bg-[color:var(--tk-d6e2b4)] text-[color:var(--tk-21261a)]" : "bg-white text-[color:var(--tk-21261a)]"
+                      big ? "" : mine ? "bg-[color:var(--tk-d6e2b4)] text-[color:var(--tk-21261a)]" : "bg-[color:var(--tk-ffffff)] text-[color:var(--tk-21261a)]"
                     } ${!grouped && !big ? (mine ? "rounded-br-md" : "rounded-bl-md") : ""}`}
                   >
                     {!mine && shownRoom?.isGroup && !grouped && author && !big && (
@@ -1573,6 +1909,10 @@ function RoomView({
                             className="-mx-1 mb-1 mt-0.5 max-h-[320px] w-[calc(100%+8px)] min-w-[180px] rounded-xl object-cover"
                           />
                         )}
+                        {m.audio && (
+                          <AudioPlayer src={m.localAudio || `/api/chat/audio/${m.id}?t=${encodeURIComponent(token)}`} ms={m.audioMs ?? null} />
+                        )}
+                        {m.game && <GameCard game={m.game} me={me.id} byId={byId} onPlay={(move) => playGame(m, move)} />}
                         {m.text && (
                           <span className={`whitespace-pre-wrap break-words ${big ? "text-[44px] leading-tight" : "text-[15.5px] leading-snug"}`}>
                             <MessageText text={m.text} />
@@ -1580,7 +1920,8 @@ function RoomView({
                         )}
                       </>
                     )}
-                    <span className={`float-right ml-2 mt-1.5 flex items-center gap-1 text-[11px] leading-none text-[color:var(--tk-858a73)] ${big ? "rounded-full bg-white/80 px-1.5 py-1" : ""}`}>
+                    <span className={`float-right ml-2 mt-1.5 flex items-center gap-1 text-[11px] leading-none text-[color:var(--tk-858a73)] ${big ? "rounded-full bg-[color:var(--tk-ffffff)] px-1.5 py-1" : ""}`}>
+                      {m.edited && !m.deleted && <span className="italic">editada</span>}
                       {hhmm(d)}
                       {mine && !m.deleted && (m.failed ? <span className="text-[#e03131]">⚠ tocar para reenviar</span> : m.pending ? <span>🕓</span> : <Ticks read={readBy(m)} />)}
                     </span>
@@ -1595,7 +1936,7 @@ function RoomView({
                             onClick={() => react(m, r.emoji)}
                             title={r.userIds.map((u) => (u === me.id ? "Tu" : byId.get(u)?.name || "?")).join(", ")}
                             className={`flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[13px] leading-none shadow-sm ${
-                              minePick ? "border-[color:var(--tk-9fb26f)] bg-[color:var(--tk-e6eed3)]" : "border-[color:var(--tk-e2e6d6)] bg-white"
+                              minePick ? "border-[color:var(--tk-9fb26f)] bg-[color:var(--tk-e6eed3)]" : "border-[color:var(--tk-e2e6d6)] bg-[color:var(--tk-ffffff)]"
                             }`}
                           >
                             <span className="text-[15px]">{r.emoji}</span>
@@ -1613,7 +1954,7 @@ function RoomView({
         })}
         {typing.length > 0 && (
           <div className="mt-2 flex">
-            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-3 shadow-sm">
+            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-[color:var(--tk-ffffff)] px-3 py-3 shadow-sm">
               {[0, 1, 2].map((i) => (
                 <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--tk-b2bf8f)]" style={{ animationDelay: `${i * 0.15}s` }} />
               ))}
@@ -1634,7 +1975,7 @@ function RoomView({
       {replyingTo && (
         <div className="flex shrink-0 items-center gap-2 bg-[color:var(--tk-e9ecdf)] px-3 pt-2">
           <div
-            className="min-w-0 flex-1 rounded-xl border-l-4 bg-white px-3 py-1.5 text-[13px] leading-snug"
+            className="min-w-0 flex-1 rounded-xl border-l-4 bg-[color:var(--tk-ffffff)] px-3 py-1.5 text-[13px] leading-snug"
             style={{ borderColor: colorFor(replyingTo.userId) }}
           >
             <div className="font-semibold" style={{ color: colorFor(replyingTo.userId) }}>
@@ -1647,39 +1988,102 @@ function RoomView({
           </button>
         </div>
       )}
-      <div className="flex shrink-0 items-end gap-2 bg-[color:var(--tk-e9ecdf)] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
-        <div className="flex min-h-[48px] flex-1 items-end rounded-3xl bg-white pl-1 shadow-sm">
-          <button onClick={() => fileRef.current?.click()} className="p-3 text-[color:var(--tk-858a73)] active:text-[color:var(--tk-647d3a)]" aria-label="Enviar foto">
-            <Icon d={I.image} />
+      {editing && (
+        <div className="flex shrink-0 items-center gap-2 bg-[color:var(--tk-e9ecdf)] px-3 pt-2">
+          <div className="min-w-0 flex-1 rounded-xl border-l-4 border-[color:var(--tk-647d3a)] bg-[color:var(--tk-ffffff)] px-3 py-1.5 text-[13px] leading-snug">
+            <div className="font-semibold text-[color:var(--tk-647d3a)]">A editar a mensagem</div>
+            <div className="truncate text-[color:var(--tk-5a604a)]">{editing.text}</div>
+          </div>
+          <button onClick={() => { setEditing(null); setText(""); }} className="rounded-full p-1.5 text-[color:var(--tk-676d55)]" aria-label="Cancelar edição">
+            <Icon d={I.x} size={18} />
           </button>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-          <textarea
-            ref={inputRef}
-            value={text}
-            onChange={(e) => onType(e.target.value)}
-            onKeyDown={(e) => {
-              // No computador, Enter envia (Shift+Enter muda de linha).
-              if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
-                e.preventDefault();
-                submitText();
-              }
-            }}
-            rows={1}
-            placeholder="Mensagem"
-            className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent py-3 pr-3 text-[16px] leading-6 text-[color:var(--tk-21261a)] outline-none"
-            style={{ fieldSizing: "content" } as React.CSSProperties}
-          />
         </div>
-        <button
-          onClick={submitText}
-          disabled={!text.trim()}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-md transition active:scale-95 disabled:opacity-60"
-          style={{ background: GREEN }}
-          aria-label="Enviar"
-        >
-          <Icon d={I.send} size={22} />
-        </button>
+      )}
+      <div className="flex shrink-0 items-end gap-2 bg-[color:var(--tk-e9ecdf)] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
+        {recording !== null ? (
+          <div className="flex min-h-[48px] flex-1 items-center gap-3 rounded-3xl bg-[color:var(--tk-ffffff)] px-4 shadow-sm">
+            <span className="h-3 w-3 animate-pulse rounded-full bg-[#e03131]" />
+            <span className="flex-1 font-medium tabular-nums text-[color:var(--tk-252a1b)]">A gravar… {fmtMs(recNow - recording)}</span>
+            <button onClick={() => stopRecording(false)} className="rounded-full px-2 py-1 text-[14px] font-semibold text-[#e03131]">
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <div className="flex min-h-[48px] flex-1 items-end rounded-3xl bg-[color:var(--tk-ffffff)] pl-1 shadow-sm">
+            {!editing && (
+              <button onClick={() => setAttachOpen(true)} className="p-3 text-[color:var(--tk-858a73)] active:text-[color:var(--tk-647d3a)]" aria-label="Enviar foto ou jogo">
+                <Icon d={I.plus} />
+              </button>
+            )}
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            <textarea
+              ref={inputRef}
+              value={text}
+              onChange={(e) => onType(e.target.value)}
+              onKeyDown={(e) => {
+                // No computador, Enter envia (Shift+Enter muda de linha).
+                if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+                  e.preventDefault();
+                  submitText();
+                }
+              }}
+              rows={1}
+              placeholder="Mensagem"
+              className={`max-h-32 min-h-[48px] flex-1 resize-none bg-transparent py-3 pr-3 text-[16px] leading-6 text-[color:var(--tk-21261a)] outline-none ${editing ? "pl-3" : ""}`}
+              style={{ fieldSizing: "content" } as React.CSSProperties}
+            />
+          </div>
+        )}
+        {recording !== null ? (
+          <button
+            onClick={() => stopRecording(true)}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-md transition active:scale-95"
+            style={{ background: GREEN }}
+            aria-label="Enviar mensagem de voz"
+          >
+            <Icon d={I.send} size={22} />
+          </button>
+        ) : !text.trim() && !editing ? (
+          <button
+            onClick={startRecording}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-md transition active:scale-95"
+            style={{ background: GREEN }}
+            aria-label="Gravar mensagem de voz"
+          >
+            <Icon d={I.mic} size={22} />
+          </button>
+        ) : (
+          <button
+            onClick={submitText}
+            disabled={!text.trim()}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-md transition active:scale-95 disabled:opacity-60"
+            style={{ background: GREEN }}
+            aria-label={editing ? "Guardar edição" : "Enviar"}
+          >
+            <Icon d={editing ? I.check : I.send} size={22} />
+          </button>
+        )}
       </div>
+
+      {attachOpen && (
+        <Sheet onClose={() => setAttachOpen(false)}>
+          {[
+            ["📷", "Foto", () => { setAttachOpen(false); fileRef.current?.click(); }],
+            ["⭕", "Jogo do galo", () => startGame({ type: "galo" })],
+            ["🔤", "Forca", () => { setAttachOpen(false); setForcaOpen(true); }],
+          ].map(([icon, label, fn]) => (
+            <button
+              key={label as string}
+              onClick={fn as () => void}
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[color:var(--tk-2b3220)] active:bg-[color:var(--tk-eff1e7)]"
+            >
+              <span className="w-7 text-center text-[22px]">{icon as string}</span> {label as string}
+            </button>
+          ))}
+        </Sheet>
+      )}
+
+      {forcaOpen && <ForcaSetup onClose={() => setForcaOpen(false)} onStart={(word, hint) => startGame({ type: "forca", word, ...(hint ? { hint } : {}) })} />}
 
       {viewer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90" onClick={() => setViewer(null)}>
@@ -1711,6 +2115,11 @@ function RoomView({
           <button onClick={() => startReply(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[color:var(--tk-2b3220)] active:bg-[color:var(--tk-eff1e7)]">
             <Icon d={I.reply} /> Responder
           </button>
+          {menuFor.userId === me.id && !!menuFor.text && !menuFor.game && !menuFor.pending && (
+            <button onClick={() => startEdit(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[color:var(--tk-2b3220)] active:bg-[color:var(--tk-eff1e7)]">
+              <Icon d={I.pencil} /> Editar
+            </button>
+          )}
           {menuFor.text && typeof navigator.clipboard?.writeText === "function" && (
             <button
               onClick={() => {
@@ -1752,7 +2161,7 @@ function RoomView({
               <>
                 <button onClick={() => groupPhotoRef.current?.click()} disabled={photoBusy} className="relative" aria-label="Mudar a foto do grupo">
                   <RoomAvatar room={{ id: roomId, isGroup: true, avatarVer: shownRoom.avatarVer, members: shownMembers }} me={me.id} token={token} size={96} />
-                  <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-4 border-white text-white" style={{ background: GREEN }}>
+                  <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-4 border-[color:var(--tk-ffffff)] text-white" style={{ background: GREEN }}>
                     <Icon d={I.camera} size={16} />
                   </span>
                 </button>
@@ -1798,6 +2207,18 @@ function RoomView({
             )}
             <div className="text-sm text-[color:var(--tk-676d55)]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
           </div>
+          <MuteControl
+            mutedUntil={room?.mutedUntil ?? null}
+            onChange={async (f) => {
+              try {
+                const r = await api<{ mutedUntil: string | null }>(`/api/chat/rooms/${encodeURIComponent(roomId)}/mute`, token, { method: "PUT", body: { for: f } });
+                setRoom((p) => (p ? { ...p, mutedUntil: r.mutedUntil } : p));
+                onChanged();
+              } catch (e) {
+                setError((e as Error).message);
+              }
+            }}
+          />
           {shownRoom.isGroup && roomId !== "geral" && (
             <button onClick={() => { setInfo(false); setAdding(true); }} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left active:bg-[color:var(--tk-eff1e7)]">
               <span className="flex h-10 w-10 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
@@ -1934,11 +2355,247 @@ function AddMembers({
   );
 }
 
+// ---------- silenciar ----------
+function MuteControl({ mutedUntil, onChange }: { mutedUntil: string | null; onChange: (f: "8h" | "1w" | "sempre" | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const until = mutedUntil ? new Date(mutedUntil) : null;
+  const forever = until && until.getFullYear() >= 2099;
+  const label = !until
+    ? "Silenciar notificações"
+    : forever
+      ? "Silenciada · sem notificações"
+      : `Silenciada até ${daysAgo(until) === 0 ? "hoje" : `${until.getDate()} ${MONTHS[until.getMonth()]}`} às ${hhmm(until)}`;
+  const opt = "rounded-xl border border-[color:var(--tk-d5dbc2)] px-3 py-2 text-[14px] font-semibold active:bg-[color:var(--tk-eff1e7)]";
+  return (
+    <div className="px-4 pb-2">
+      <button onClick={() => (until ? onChange(null) : setOpen(!open))} className="flex w-full items-center gap-3 rounded-xl py-2 text-left">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--tk-eff1e7)] text-[color:var(--tk-676d55)]">
+          <Icon d={I.bellOff} size={20} />
+        </span>
+        <span className="flex-1">
+          <span className="block font-semibold text-[color:var(--tk-252a1b)]">{label}</span>
+          {until && <span className="block text-[13px] text-[color:var(--tk-647d3a)]">Toca para voltar a receber notificações</span>}
+        </span>
+      </button>
+      {open && !until && (
+        <div className="mt-1 flex flex-wrap gap-2 pl-[52px]">
+          <button className={opt} onClick={() => { setOpen(false); onChange("8h"); }}>8 horas</button>
+          <button className={opt} onClick={() => { setOpen(false); onChange("1w"); }}>1 semana</button>
+          <button className={opt} onClick={() => { setOpen(false); onChange("sempre"); }}>Sempre</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- mensagem de voz ----------
+function AudioPlayer({ src, ms }: { src: string; ms: number | null }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [t, setT] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const duration = () => {
+    const a = ref.current;
+    return ms ? ms / 1000 : a && Number.isFinite(a.duration) ? a.duration : 0;
+  };
+  const dur = duration();
+  const progress = dur ? Math.min(1, t / dur) : 0;
+
+  function toggle(e: React.MouseEvent) {
+    e.stopPropagation();
+    const a = ref.current;
+    if (!a) return;
+    if (a.paused) a.play().catch(() => setFailed(true));
+    else a.pause();
+  }
+  function seek(e: React.MouseEvent<HTMLDivElement>) {
+    e.stopPropagation();
+    const a = ref.current;
+    const d = duration();
+    if (!a || !d) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d;
+    setT(a.currentTime);
+  }
+
+  return (
+    <div className="flex w-[230px] max-w-full items-center gap-2.5 py-1" onClick={(e) => e.stopPropagation()}>
+      <button onClick={toggle} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white" style={{ background: GREEN }} aria-label={playing ? "Pausa" : "Ouvir"}>
+        <Icon d={playing ? I.pause : I.play} size={18} />
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="h-2 cursor-pointer rounded-full bg-[color:var(--tk-d5dbc2)]" onClick={seek}>
+          <div className="h-full rounded-full bg-[color:var(--tk-647d3a)]" style={{ width: `${progress * 100}%` }} />
+        </div>
+        <div className="mt-1 text-[12px] text-[color:var(--tk-676d55)]">
+          {failed ? "Não foi possível tocar" : <>🎤 {fmtMs((playing || t ? t : dur) * 1000)}</>}
+        </div>
+      </div>
+      <audio
+        ref={ref}
+        src={src}
+        preload="none"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+        onEnded={() => {
+          setPlaying(false);
+          setT(0);
+        }}
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
+
+// ---------- jogos ----------
+function GameCard({
+  game,
+  me,
+  byId,
+  onPlay,
+}: {
+  game: GameView;
+  me: string;
+  byId: Map<string, User>;
+  onPlay: (move: { cell?: number; letter?: string }) => void;
+}) {
+  const name = (id: string | null) => (!id ? "?" : id === me ? "Tu" : byId.get(id)?.name || "Alguém");
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+
+  if (game.type === "galo") {
+    const { board, x, o, turn, winner } = game;
+    const canPlay = !winner && (turn === "X" ? me === x : me !== x && (!o || o === me));
+    const status =
+      winner === "empate"
+        ? "Empate! 🤝"
+        : winner
+          ? `${name(winner === "X" ? x : o)} ${winner === "X" ? (x === me ? "ganhaste" : "ganhou") : o === me ? "ganhaste" : "ganhou"}! 🎉`
+          : canPlay
+            ? "É a tua vez!"
+            : `Vez de ${turn === "X" ? name(x) : o ? name(o) : "quem quiser jogar"}`;
+    return (
+      <div className="w-[216px] py-1" onClick={stop}>
+        <div className="mb-1 font-semibold">⭕ Jogo do galo</div>
+        <div className="mb-2 text-[12.5px] text-[color:var(--tk-676d55)]">
+          ✖️ {name(x)} · ⭕ {o ? name(o) : "à espera"}
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {board.map((c, i) => (
+            <button
+              key={i}
+              disabled={!canPlay || !!c}
+              onClick={() => onPlay({ cell: i })}
+              className={`flex h-[66px] items-center justify-center rounded-xl text-[34px] font-black transition ${
+                c ? "bg-[color:var(--tk-ffffff)]" : canPlay ? "bg-[color:var(--tk-ffffff)] active:scale-95" : "bg-[color:var(--tk-ffffff)] opacity-70"
+              }`}
+              style={{ color: c === "X" ? "var(--tk-647d3a)" : "#e8590c", boxShadow: "inset 0 0 0 2px var(--tk-d5dbc2)" }}
+              aria-label={`Casa ${i + 1}${c ? ` (${c})` : ""}`}
+            >
+              {c === "X" ? "✕" : c === "O" ? "◯" : ""}
+            </button>
+          ))}
+        </div>
+        <div className={`mt-2 text-[14px] ${canPlay ? "font-semibold text-[color:var(--tk-647d3a)]" : ""}`}>{status}</div>
+      </div>
+    );
+  }
+
+  const { word, hint, setter, guessed, wrong, status, winnerId } = game;
+  const playing = status === "playing";
+  const canGuess = playing && me !== setter;
+  const lives = 6 - wrong;
+  return (
+    <div className="w-[236px] max-w-full py-1" onClick={stop}>
+      <div className="mb-1 font-semibold">🔤 Forca</div>
+      <div className="text-[12.5px] text-[color:var(--tk-676d55)]">Palavra de {name(setter)}</div>
+      {hint && <div className="mt-1 text-[13px]">💡 {hint}</div>}
+      <div className="mt-1 text-[15px]" aria-label={`${lives} vidas`}>
+        {"❤️".repeat(Math.max(0, lives))}
+        {"🤍".repeat(Math.min(6, wrong))}
+      </div>
+      <div className="my-2 flex flex-wrap justify-center gap-1 font-mono text-[22px] font-bold tracking-wide">
+        {word.split("").map((c, i) =>
+          c === " " ? (
+            <span key={i} className="w-3" />
+          ) : (
+            <span key={i} className="w-5 border-b-2 border-[color:var(--tk-858a73)] text-center leading-7">
+              {c === "_" ? "" : c}
+            </span>
+          ),
+        )}
+      </div>
+      <div className="mb-2 text-center text-[14px] font-semibold">
+        {status === "won"
+          ? `${name(winnerId)} ${winnerId === me ? "acertaste" : "acertou"}! 🎉`
+          : status === "lost"
+            ? "Ninguém acertou 😢"
+            : me === setter
+              ? "Os outros estão a adivinhar…"
+              : "Adivinha a palavra!"}
+      </div>
+      {playing && (
+        <div className="grid grid-cols-7 gap-1">
+          {"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((l) => {
+            const used = guessed.includes(l);
+            const hit = used && word.includes(l);
+            return (
+              <button
+                key={l}
+                disabled={!canGuess || used}
+                onClick={() => onPlay({ letter: l })}
+                className={`h-8 rounded-md text-[13px] font-bold transition active:scale-90 ${
+                  hit
+                    ? "bg-[color:var(--tk-647d3a)] text-white"
+                    : used
+                      ? "bg-[color:var(--tk-e3e7d3)] text-[color:var(--tk-858a73)] line-through"
+                      : canGuess
+                        ? "bg-[color:var(--tk-ffffff)] text-[color:var(--tk-252a1b)]"
+                        : "bg-[color:var(--tk-ffffff)] text-[color:var(--tk-858a73)] opacity-60"
+                }`}
+                style={{ boxShadow: "inset 0 0 0 1px var(--tk-d5dbc2)" }}
+              >
+                {l}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ForcaSetup({ onClose, onStart }: { onClose: () => void; onStart: (word: string, hint: string) => void }) {
+  const [word, setWord] = useState("");
+  const [hint, setHint] = useState("");
+  const letters = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z]/g, "").length;
+  const input = "w-full rounded-xl border border-[color:var(--tk-d5dbc2)] bg-[color:var(--tk-ffffff)] px-3 py-2.5 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]";
+  return (
+    <Sheet onClose={onClose}>
+      <form
+        className="px-3 pb-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (letters >= 3) onStart(word.trim(), hint.trim());
+        }}
+      >
+        <div className="mb-1 text-lg font-bold">🔤 Forca</div>
+        <p className="mb-3 text-[14px] text-[color:var(--tk-676d55)]">Escolhe uma palavra secreta. Os outros tentam adivinhá-la letra a letra (6 vidas).</p>
+        <input autoFocus value={word} onChange={(e) => setWord(e.target.value.slice(0, 30))} placeholder="palavra secreta (ex: girafa)" autoComplete="off" autoCapitalize="none" className={input} />
+        <input value={hint} onChange={(e) => setHint(e.target.value.slice(0, 60))} placeholder="dica (opcional, ex: animal)" className={`${input} mt-2`} />
+        <button disabled={letters < 3} className="mt-3 w-full rounded-2xl py-3 font-bold text-white disabled:opacity-50" style={{ background: GREEN }}>
+          Começar
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
 function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40" onClick={onClose}>
       <div
-        className="w-full max-w-lg rounded-t-3xl bg-white p-2 pt-3 shadow-2xl"
+        className="w-full max-w-lg rounded-t-3xl bg-[color:var(--tk-ffffff)] p-2 pt-3 shadow-2xl"
         style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1988,8 +2645,8 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
           {group && <div className="text-[12.5px] text-white/80">{picked.size ? `${picked.size} escolhidos` : "Escolhe quem entra"}</div>}
         </div>
       </TopBar>
-      <div className="flex-1 overflow-y-auto bg-white">
-        <div className="sticky top-0 z-10 space-y-2 bg-white px-3 pb-2 pt-3">
+      <div className="flex-1 overflow-y-auto bg-[color:var(--tk-ffffff)]">
+        <div className="sticky top-0 z-10 space-y-2 bg-[color:var(--tk-ffffff)] px-3 pb-2 pt-3">
           {group && (
             <input
               value={name}
@@ -2119,7 +2776,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
     logout();
   }
 
-  const input = "w-full rounded-2xl border border-[color:var(--tk-d5dbc2)] bg-white px-4 py-3 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]";
+  const input = "w-full rounded-2xl border border-[color:var(--tk-d5dbc2)] bg-[color:var(--tk-ffffff)] px-4 py-3 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]";
 
   return (
     <>
@@ -2191,7 +2848,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
 
           <ThemePicker me={me} token={token} saveMe={saveMe} />
 
-          <button onClick={() => go("#/novidades")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[color:var(--tk-eff1e7)]">
+          <button onClick={() => go("#/novidades")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 text-left shadow-sm active:bg-[color:var(--tk-eff1e7)]">
             <span className="text-xl">✨</span>
             <span className="flex-1">
               <span className="block font-semibold text-[color:var(--tk-252a1b)]">Novidades</span>
@@ -2206,7 +2863,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
 
           <InstallTip />
 
-          <button onClick={doLogout} className="mt-8 w-full rounded-2xl border border-[#ffc9c9] bg-white py-3 font-semibold text-[#e03131] active:bg-[#fff0f0]">
+          <button onClick={doLogout} className="mt-8 w-full rounded-2xl border border-[#ffc9c9] bg-[color:var(--tk-ffffff)] py-3 font-semibold text-[#e03131] active:bg-[#fff0f0]">
             Sair neste telemóvel
           </button>
         </div>
@@ -2224,7 +2881,7 @@ function InstallTip() {
   }, []);
   if (standalone) return null;
   return (
-    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
+    <div className="mt-8 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
       <div className="mb-1 font-semibold text-[color:var(--tk-252a1b)]">📲 Pôr no ecrã principal</div>
       {ios ? (
         <>No Safari, toca em <b>Partilhar</b> (o quadrado com a seta) e depois em <b>Adicionar ao ecrã principal</b>.</>
@@ -2252,7 +2909,7 @@ function Releases() {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-lg px-4 pb-10 pt-5">
           {CHAT_RELEASES.map((r, i) => (
-            <section key={r.version} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
+            <section key={r.version} className="mb-4 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 shadow-sm">
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="text-[17px] font-bold text-[color:var(--tk-252a1b)]">{r.title}</h2>
                 {i === 0 && <span className="shrink-0 rounded-full bg-[color:var(--tk-e6eed3)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--tk-3b4a22)]">Atual</span>}
@@ -2282,7 +2939,7 @@ function ParentalControl({ me, token, saveMe }: { me: User; token: string; saveM
 
   if (me.isAdmin) {
     return (
-      <button onClick={() => go("#/pais")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[color:var(--tk-eff1e7)]">
+      <button onClick={() => go("#/pais")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 text-left shadow-sm active:bg-[color:var(--tk-eff1e7)]">
         <span className="text-[color:var(--tk-647d3a)]">
           <Icon d={I.shield} />
         </span>
@@ -2310,7 +2967,7 @@ function ParentalControl({ me, token, saveMe }: { me: User; token: string; saveM
   }
 
   return (
-    <div className="mt-3 rounded-2xl bg-white p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
+    <div className="mt-3 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
       <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 text-left">
         <span className="text-[color:var(--tk-647d3a)]">
           <Icon d={I.shield} />
@@ -2433,7 +3090,7 @@ function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: 
         <div className="mx-auto max-w-lg px-4 pb-10 pt-5">
           {msg && <p className={`mb-4 rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-[#e6f2d8] text-[#3b6b1f]" : "bg-[#ffe3e3] text-[#c92a2a]"}`}>{msg.text}</p>}
 
-          <section className="mb-5 rounded-2xl bg-white p-4 shadow-sm">
+          <section className="mb-5 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 shadow-sm">
             <h2 className="mb-1 font-bold text-[color:var(--tk-252a1b)]">Código de acesso</h2>
             <p className="mb-3 text-[14px] text-[color:var(--tk-676d55)]">
               É o código para criar perfil (vai também nos convites). Atual: <b className="select-all">{code || "…"}</b>
@@ -2446,7 +3103,7 @@ function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: 
             </form>
           </section>
 
-          <section className="rounded-2xl bg-white p-2 shadow-sm">
+          <section className="rounded-2xl bg-[color:var(--tk-ffffff)] p-2 shadow-sm">
             <h2 className="px-2 pb-1 pt-2 font-bold text-[color:var(--tk-252a1b)]">Pessoas {users ? `(${users.length})` : ""}</h2>
             <p className="px-2 pb-2 text-[13px] text-[color:var(--tk-858a73)]">Toca numa pessoa para repor o PIN, dar o controlo parental ou remover.</p>
             {users === null && <p className="p-4 text-center text-[color:var(--tk-858a73)]">A carregar…</p>}
@@ -2505,6 +3162,20 @@ function ThemePicker({ me, token, saveMe }: { me: User; token: string; saveMe: (
   const current = isThemeId(me.theme) ? me.theme : DEFAULT_THEME;
   const [error, setError] = useState("");
 
+  async function pickAppearance(appearance: string) {
+    if (appearance === (me.appearance || "auto")) return;
+    setError("");
+    const before = me;
+    saveMe({ ...me, appearance });
+    try {
+      const r = await api<{ user: User }>("/api/chat/me", token, { method: "PUT", body: { appearance } });
+      saveMe(r.user);
+    } catch (e) {
+      saveMe(before);
+      setError((e as Error).message);
+    }
+  }
+
   async function pick(id: string) {
     if (id === current) return;
     setError("");
@@ -2520,7 +3191,7 @@ function ThemePicker({ me, token, saveMe }: { me: User; token: string; saveMe: (
   }
 
   return (
-    <div className="mt-8 rounded-2xl bg-white p-4 shadow-sm">
+    <div className="mt-8 rounded-2xl bg-[color:var(--tk-ffffff)] p-4 shadow-sm">
       <div className="mb-1 font-semibold text-[color:var(--tk-252a1b)]">🎨 Cor da app</div>
       <p className="mb-3 text-[13px] text-[color:var(--tk-858a73)]">Só muda no que tu vês, em todos os teus telemóveis.</p>
       <div className="grid grid-cols-3 gap-2">
@@ -2543,6 +3214,29 @@ function ThemePicker({ me, token, saveMe }: { me: User; token: string; saveMe: (
           );
         })}
       </div>
+      <div className="mb-1 mt-4 font-semibold text-[color:var(--tk-252a1b)]">🌙 Modo escuro</div>
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-[color:var(--tk-f4f5ee)] p-1 text-[14px]">
+        {(
+          [
+            ["auto", "Automático"],
+            ["claro", "Claro"],
+            ["escuro", "Escuro"],
+          ] as const
+        ).map(([id, label]) => {
+          const on = (me.appearance || "auto") === id;
+          return (
+            <button
+              key={id}
+              onClick={() => pickAppearance(id)}
+              aria-pressed={on}
+              className={`rounded-lg py-2 transition ${on ? "bg-[color:var(--tk-ffffff)] font-semibold shadow-sm" : "text-[color:var(--tk-676d55)]"}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1 text-[12.5px] text-[color:var(--tk-858a73)]">Automático segue o modo do telemóvel.</p>
       {error && <p className="mt-2 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
     </div>
   );

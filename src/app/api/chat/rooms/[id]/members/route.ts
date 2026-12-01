@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { pingRoom } from "@/lib/chatRealtime";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { GENERAL_ROOM_ID, membership, requireUser } from "@/lib/chat";
@@ -31,5 +32,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     prisma.chatMessage.create({ data: { roomId: id, userId: auth.user.id, createdAt: now, text: `➕ ${auth.user.name} adicionou ${list}` } }),
     prisma.chatRoom.update({ where: { id }, data: { lastAt: now } }),
   ]);
+  after(() => pingRoom(id, { except: auth.user.id }));
   return NextResponse.json({ added: users.length });
 }

@@ -9,6 +9,22 @@ export interface ChatRelease {
 
 export const CHAT_RELEASES: ChatRelease[] = [
   {
+    version: "1.8",
+    date: "2026-12-01",
+    title: "Voz, jogos e modo escuro",
+    notes: [
+      "Mensagens de voz: com a caixa de texto vazia, toca no microfone, fala e toca em enviar (até 2 minutos).",
+      "Jogos na conversa: toca no + e escolhe Jogo do galo ou Forca.",
+      "Modo escuro no perfil: Automático (segue o telemóvel), Claro ou Escuro.",
+      "Silenciar uma conversa durante 8 horas, uma semana ou sempre (toca no nome da conversa).",
+      "Editar uma mensagem já enviada: toca nela e escolhe \"Editar\".",
+      "Procurar mensagens: escreve na pesquisa da lista de conversas; tocar num resultado leva à mensagem.",
+      "Convites individuais: cada link serve para uma pessoa e dura 7 dias.",
+      "Mensagens instantâneas e fotos e voz no Supabase Storage, quando os pais ligarem o Supabase.",
+      "A barra de cima já fica com a cor escolhida desde o início.",
+    ],
+  },
+  {
     version: "1.7",
     date: "2026-12-01",
     title: "Escolhe a tua cor 🎨",
