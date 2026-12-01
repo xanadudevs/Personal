@@ -47,6 +47,12 @@ cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessa
   "a escrever…", online / visto pela última vez, vistos (✓ enviada, ✓✓ azul lida
   por todos), mensagens por ler, apagar as próprias mensagens, sair de grupos,
   apagar grupos (só quem o criou; nos grupos antigos, qualquer membro; o "Todos" não).
+- **Foto do grupo**: qualquer membro muda ou tira (toca no nome do grupo); fica
+  um aviso na conversa.
+- **Convidar**: botão na lista (e em "Nova conversa") que gera o link
+  `/chat#/convite/CÓDIGO/NOME` para partilhar (menu do telemóvel, WhatsApp ou
+  copiar). Quem o abre vê quem o convidou e só escolhe nome, foto e PIN. O
+  código vai depois do `#` (não chega ao servidor) e sai do endereço ao abrir.
 - **Perfil**: mudar nome, foto e PIN; terminar sessão no telemóvel.
 - **Sessão guardada**: token no telemóvel + cookie `tagarela_session` (httpOnly,
   ~1 ano, renovado sempre que a app abre). Se os dados da página se perderem, a
@@ -66,7 +72,8 @@ API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
 `GET|PUT|DELETE /api/chat/me`, `GET /api/chat/users`, `GET|POST /api/chat/rooms`,
 `GET|POST /api/chat/rooms/ID/messages`, `POST /api/chat/rooms/ID/typing`,
 `POST /api/chat/rooms/ID/leave`, `DELETE /api/chat/rooms/ID`, `DELETE /api/chat/messages/ID`,
-`GET|POST|DELETE /api/chat/push`,
+`GET|POST|DELETE /api/chat/push`, `POST /api/chat/push/test`,
+`PUT /api/chat/rooms/ID` (foto do grupo), `GET /api/chat/rooms/ID/avatar`, `GET /api/chat/invite`,
 `GET /api/chat/avatar/ID`, `GET /api/chat/image/ID`.
 
 ## Estado

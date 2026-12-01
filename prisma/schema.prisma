@@ -80,6 +80,8 @@ model ChatRoom {
   isGroup   Boolean  @default(false)
   dmKey     String?  @unique // conversas a dois: ids ordenados "a:b"
   createdById String? // quem criou o grupo (pode apagá-lo); null = grupos antigos
+  avatar      String?  @db.Text // foto do grupo (data URL JPEG 256x256)
+  avatarVer   Int      @default(0) // > 0 = tem foto; negativo = foto tirada
   createdAt DateTime @default(now())
   lastAt    DateTime @default(now()) // última mensagem (para ordenar)
   members   ChatMember[]

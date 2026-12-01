@@ -8,6 +8,7 @@ interface RoomRow {
   id: string;
   name: string | null;
   isGroup: boolean;
+  avatarVer: number;
   lastAt: Date;
   unread: number;
   lastUserId: string | null;
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
   if ("error" in auth) return auth.error;
   const me = auth.user.id;
   const rows = await prisma.$queryRaw<RoomRow[]>`
-    SELECT r."id", r."name", r."isGroup", r."lastAt",
+    SELECT r."id", r."name", r."isGroup", r."avatarVer", r."lastAt",
       (SELECT COUNT(*)::int FROM "ChatMessage" x
         WHERE x."roomId" = r."id" AND x."createdAt" > m."lastReadAt" AND x."userId" <> ${me} AND x."deletedAt" IS NULL) AS "unread",
       l."userId" AS "lastUserId", l."text" AS "lastText", l."hasImage" AS "lastImage",
@@ -62,6 +63,7 @@ export async function GET(req: Request) {
     return {
       id: r.id,
       isGroup: r.isGroup,
+      avatarVer: r.avatarVer,
       name: r.name,
       lastAt: r.lastAt,
       unread: r.unread,
