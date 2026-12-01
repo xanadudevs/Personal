@@ -28,7 +28,7 @@ export async function vapidKeys() {
 // Quem teve a conversa aberta há menos disto (consulta a cada 2 s) está a vê-la: não se notifica.
 const WATCHING_MS = 6_000;
 
-export async function notifyRoom(roomId: string, senderId: string, msg: { text: string | null; image: boolean }) {
+export async function notifyRoom(roomId: string, senderId: string, msg: { text: string | null; image?: boolean; audio?: boolean; game?: string }) {
   const [room, sender] = await Promise.all([
     prisma.chatRoom.findUnique({ where: { id: roomId }, include: { members: true } }),
     prisma.chatUser.findUnique({ where: { id: senderId }, select: { name: true } }),
@@ -36,13 +36,18 @@ export async function notifyRoom(roomId: string, senderId: string, msg: { text: 
   if (!room || !sender) return;
   const now = Date.now();
   const targets = room.members
-    .filter((m) => m.userId !== senderId && (!m.viewingAt || now - m.viewingAt.getTime() > WATCHING_MS))
+    .filter(
+      (m) =>
+        m.userId !== senderId &&
+        (!m.viewingAt || now - m.viewingAt.getTime() > WATCHING_MS) &&
+        !(m.mutedUntil && m.mutedUntil.getTime() > now), // conversa silenciada
+    )
     .map((m) => m.userId);
   if (!targets.length) return;
   const subs = await prisma.chatPushSub.findMany({ where: { userId: { in: targets } } });
   if (!subs.length) return;
 
-  const preview = msg.image ? `📷 ${msg.text || "Foto"}` : msg.text || "";
+  const preview = msg.game ?? (msg.audio ? "🎤 Mensagem de voz" : msg.image ? `📷 ${msg.text || "Foto"}` : msg.text || "");
   await sendPush(subs, {
     roomId,
     title: room.isGroup ? room.name || "Grupo" : sender.name,

@@ -58,6 +58,7 @@ model ChatUser {
   avatarVer   Int      @default(0)
   pinHash     String
   theme       String   @default("verde") // cor da app escolhida no perfil (src/lib/chatThemes.ts)
+  appearance  String   @default("auto") // auto | claro | escuro (modo escuro)
   isAdmin     Boolean  @default(false) // controlo dos pais (entra com CHAT_ADMIN_CODE)
   failedPins  Int      @default(0)
   lockedUntil DateTime?
@@ -65,6 +66,7 @@ model ChatUser {
   createdAt   DateTime @default(now())
   sessions    ChatSession[]
   pushSubs    ChatPushSub[]
+  invites     ChatInvite[] @relation("invitesCreated")
   reactions   ChatReaction[]
   members     ChatMember[]
   messages    ChatMessage[]
@@ -98,6 +100,7 @@ model ChatMember {
   user       ChatUser @relation(fields: [userId], references: [id], onDelete: Cascade)
   lastReadAt DateTime @default(now())
   typingAt   DateTime?
+  mutedUntil DateTime? // conversa silenciada até (sem notificações)
   viewingAt  DateTime? // última vez que tinha esta conversa aberta (sem push)
   joinedAt   DateTime @default(now())
 
@@ -115,6 +118,12 @@ model ChatMessage {
   text      String?   @db.Text
   image     String?   @db.Text // data URL JPEG (máx. ~1280px)
   replyToId String? // mensagem a que responde (na mesma conversa)
+  audio     String?   @db.Text // mensagem de voz (data URL), se não estiver no Storage
+  audioMs   Int? // duração da mensagem de voz
+  mediaKey  String? // ficheiro no Supabase Storage (foto ou voz), em vez de image/audio
+  mediaType String? // tipo do ficheiro no Storage (ex: image/jpeg, audio/webm)
+  game      String?   @db.Text // jogo (JSON): jogo do galo ou forca
+  editedAt  DateTime?
   deletedAt DateTime?
   changedAt DateTime? // última alteração (reações, apagada): a consulta ?since apanha-a
   createdAt DateTime  @default(now())
@@ -150,4 +159,15 @@ model ChatReaction {
   createdAt DateTime    @default(now())
 
   @@id([messageId, userId])
+}
+
+// Convites individuais: um link para uma pessoa, válido 7 dias.
+model ChatInvite {
+  code        String    @id // aleatório, vai no link
+  createdById String
+  createdBy   ChatUser  @relation("invitesCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  usedById    String?
+  usedAt      DateTime?
 }

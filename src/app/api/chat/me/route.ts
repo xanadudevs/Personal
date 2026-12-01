@@ -18,7 +18,7 @@ export async function PUT(req: Request) {
   if ("error" in auth) return auth.error;
   const parsed = profileSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: firstError(parsed.error) }, { status: 400 });
-  const { name, avatar, pin, theme } = parsed.data;
+  const { name, avatar, pin, theme, appearance } = parsed.data;
   const data: Record<string, unknown> = {};
   if (name !== undefined && name !== auth.user.name) {
     const key = nameKey(name);
@@ -35,6 +35,7 @@ export async function PUT(req: Request) {
   }
   if (pin) data.pinHash = hashPin(pin);
   if (theme) data.theme = theme;
+  if (appearance) data.appearance = appearance;
   const user = await prisma.chatUser.update({ where: { id: auth.user.id }, data });
   return NextResponse.json({ user: meUser(user) });
 }

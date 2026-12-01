@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { pingRoom } from "@/lib/chatRealtime";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { membership, REACTIONS, requireUser } from "@/lib/chat";
@@ -30,5 +31,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       : prisma.chatReaction.deleteMany({ where: { messageId: id, userId: me } }),
     prisma.chatMessage.update({ where: { id }, data: { changedAt: new Date() } }),
   ]);
+  after(() => pingRoom(msg.roomId, { except: me }));
   return NextResponse.json({ ok: true });
 }

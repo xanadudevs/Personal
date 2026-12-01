@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { pingRoom } from "@/lib/chatRealtime";
 import { prisma } from "@/lib/prisma";
 import { GENERAL_ROOM_ID, membership, requireUser } from "@/lib/chat";
 
@@ -16,5 +17,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   await prisma.chatRoom.update({ where: { id }, data: { lastAt: new Date() } });
   await prisma.chatMember.delete({ where: { roomId_userId: { roomId: id, userId: auth.user.id } } });
   if ((await prisma.chatMember.count({ where: { roomId: id } })) === 0) await prisma.chatRoom.delete({ where: { id } });
+  after(() => pingRoom(id));
   return NextResponse.json({ ok: true });
 }

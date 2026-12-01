@@ -14,6 +14,9 @@ interface RoomRow {
   lastUserId: string | null;
   lastText: string | null;
   lastImage: boolean | null;
+  lastAudio: boolean | null;
+  lastGame: string | null;
+  mutedUntil: Date | null;
   lastDeletedAt: Date | null;
   lastCreatedAt: Date | null;
 }
@@ -37,12 +40,16 @@ export async function GET(req: Request) {
     SELECT r."id", r."name", r."isGroup", r."avatarVer", r."lastAt",
       (SELECT COUNT(*)::int FROM "ChatMessage" x
         WHERE x."roomId" = r."id" AND x."createdAt" > m."lastReadAt" AND x."userId" <> ${me} AND x."deletedAt" IS NULL) AS "unread",
-      l."userId" AS "lastUserId", l."text" AS "lastText", l."hasImage" AS "lastImage",
+      l."userId" AS "lastUserId", l."text" AS "lastText", l."hasImage" AS "lastImage", l."hasAudio" AS "lastAudio", l."gameType" AS "lastGame",
+      m."mutedUntil",
       l."deletedAt" AS "lastDeletedAt", l."createdAt" AS "lastCreatedAt"
     FROM "ChatMember" m
     JOIN "ChatRoom" r ON r."id" = m."roomId"
     LEFT JOIN LATERAL (
-      SELECT y."userId", y."text", (y."image" IS NOT NULL) AS "hasImage", y."deletedAt", y."createdAt"
+      SELECT y."userId", y."text", (y."image" IS NOT NULL OR y."mediaType" LIKE 'image/%') AS "hasImage",
+        (y."audio" IS NOT NULL OR y."mediaType" LIKE 'audio/%') AS "hasAudio",
+        CASE WHEN y."game" IS NULL THEN NULL WHEN y."game" LIKE '{"type":"galo"%' THEN 'galo' ELSE 'forca' END AS "gameType",
+        y."deletedAt", y."createdAt"
       FROM "ChatMessage" y WHERE y."roomId" = r."id" ORDER BY y."createdAt" DESC LIMIT 1
     ) l ON true
     WHERE m."userId" = ${me}
@@ -67,12 +74,21 @@ export async function GET(req: Request) {
       name: r.name,
       lastAt: r.lastAt,
       unread: r.unread,
+      mutedUntil: r.mutedUntil && r.mutedUntil.getTime() > now ? r.mutedUntil : null,
       // até quando os outros já leram (para os vistos azuis na lista)
       readByOthersAt: others.reduce<Date | null>((min, x) => (!min || x.lastReadAt < min ? x.lastReadAt : min), null),
       members: ms.map(publicUser),
       typing: others.filter((x) => x.typingAt && now - x.typingAt.getTime() < TYPING_MS).map((x) => x.id),
       last: r.lastCreatedAt
-        ? { userId: r.lastUserId, text: r.lastDeletedAt ? null : r.lastText, image: !r.lastDeletedAt && !!r.lastImage, deleted: !!r.lastDeletedAt, createdAt: r.lastCreatedAt }
+        ? {
+            userId: r.lastUserId,
+            text: r.lastDeletedAt ? null : r.lastText,
+            image: !r.lastDeletedAt && !!r.lastImage,
+            audio: !r.lastDeletedAt && !!r.lastAudio,
+            game: r.lastDeletedAt ? null : r.lastGame,
+            deleted: !!r.lastDeletedAt,
+            createdAt: r.lastCreatedAt,
+          }
         : null,
     };
   });

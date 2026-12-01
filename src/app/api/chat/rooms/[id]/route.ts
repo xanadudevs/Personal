@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { pingRoom } from "@/lib/chatRealtime";
 import { prisma } from "@/lib/prisma";
 import { AVATAR, canDeleteRoom, GENERAL_ROOM_ID, membership, requireUser } from "@/lib/chat";
 import { z } from "zod";
@@ -16,7 +17,9 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     const error = !room.isGroup || room.id === "geral" ? "Esta conversa não pode ser apagada" : "Só quem criou o grupo o pode apagar";
     return NextResponse.json({ error }, { status: 403 });
   }
+  const memberIds = (await prisma.chatMember.findMany({ where: { roomId: id }, select: { userId: true } })).map((m) => m.userId);
   await prisma.chatRoom.delete({ where: { id } }); // membros e mensagens vão em cascata
+  after(() => pingRoom(id, { userIds: memberIds, except: auth.user.id }));
   return NextResponse.json({ ok: true });
 }
 
@@ -56,5 +59,6 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     prisma.chatRoom.update({ where: { id }, data }),
     ...notes.map((text, i) => prisma.chatMessage.create({ data: { roomId: id, userId: auth.user.id, createdAt: new Date(t + i), text } })),
   ]);
+  after(() => pingRoom(id, { except: auth.user.id }));
   return NextResponse.json({ avatarVer: updated.avatarVer, name: updated.name, general: id === GENERAL_ROOM_ID });
 }

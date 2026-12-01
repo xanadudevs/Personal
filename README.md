@@ -65,6 +65,23 @@ cria as tabelas `ChatUser`, `ChatSession`, `ChatRoom`, `ChatMember` e `ChatMessa
 - **Cor da app**: cada pessoa escolhe no perfil (verde, azul, vermelho, amarelo,
   laranja, roxo, rosa, castanho, preto; `ChatUser.theme`). As cores do desenho
   original são variáveis CSS `--tk-xxxxxx` calculadas em `src/lib/chatThemes.ts`.
+- **Mensagens de voz**: microfone com a caixa vazia (MediaRecorder, até 2 min);
+  `ChatMessage.audio`/`audioMs`, servidas em `GET /api/chat/audio/ID`.
+- **Jogos**: jogo do galo e forca (`ChatMessage.game`, JSON; `src/lib/chatGames.ts`).
+  A palavra da forca só é enviada a quem a escolheu ou no fim do jogo.
+- **Modo escuro**: Automático/Claro/Escuro no perfil (`ChatUser.appearance`); as
+  mesmas variáveis `--tk-*` com a luminosidade invertida.
+- **Silenciar** (`ChatMember.mutedUntil`): sem notificações; 🔕 na lista.
+- **Editar** mensagens (`editedAt`, mostra "editada") e **procurar** mensagens
+  (`GET /api/chat/search?q=`).
+- **Convites individuais** (`ChatInvite`): link `/chat#/convite/CÓDIGO/NOME` de uso
+  único, válido 7 dias; já não leva o código de acesso.
+- **Supabase Storage e Realtime** (opcionais): com `SUPABASE_URL` e
+  `SUPABASE_SERVICE_ROLE_KEY`, as fotos e a voz novas vão para o bucket privado
+  `tagarela` (criado sozinho). Com também `SUPABASE_ANON_KEY`, o servidor avisa
+  cada telemóvel por Realtime (broadcast num canal secreto por pessoa, só "a
+  conversa X mudou") e as consultas periódicas abrandam. Sem estas variáveis,
+  tudo funciona como antes.
 - **Novidades** (`#/novidades`): notas de cada versão em `src/lib/chatReleases.ts`;
   aviso "Novo" no perfil até as veres. Ao publicar uma versão, acrescenta-a no início.
 - **Perfil**: mudar nome, foto e PIN; terminar sessão no telemóvel.

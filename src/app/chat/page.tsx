@@ -19,9 +19,11 @@ export const viewport: Viewport = {
 
 // Aplica a cor escolhida (guardada no telemóvel) antes de a página aparecer:
 // barra do telemóvel, fundo e manifesto já com a cor certa desde o início.
-const themeMap = Object.fromEntries(THEMES.map((t) => [t.id, themeVars(t.id)]));
+const themeMap = Object.fromEntries(THEMES.flatMap((t) => [[t.id, themeVars(t.id)], [`${t.id}:escuro`, themeVars(t.id, true)]]));
 const earlyTheme = `(function(){try{
-var m=${JSON.stringify(themeMap)};var t=localStorage.getItem("chat:theme");var v=m[t];if(!v)return;
+var m=${JSON.stringify(themeMap)};var t=localStorage.getItem("chat:theme")||"verde";var a=localStorage.getItem("chat:appearance")||"auto";
+var d=a==="escuro"||(a!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+var v=m[d?t+":escuro":t];if(!v)return;document.documentElement.style.colorScheme=d?"dark":"light";
 var r=document.documentElement;for(var k in v)r.style.setProperty(k,v[k]);
 var c=v["--tk-647d3a"];document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute("content",c)});
 var f=function(){var l=document.querySelector('link[rel="manifest"]');if(l)l.setAttribute("href","/chat/manifest.webmanifest?cor="+t);};

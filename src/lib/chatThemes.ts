@@ -24,6 +24,7 @@ export const TOKENS = [
   "647d3a", "858a73", "252a1b", "eff1e7", "676d55", "d5dbc2", "454c35", "2b3220", "3b4a22",
   "f4f5ee", "e9ecdf", "e6eed3", "21261a", "eef4df", "dfe7c6", "d3dfb6", "c6ceac", "b2bf8f",
   "5a604a", "ecefe4", "e3e7d3", "e2e6d6", "d6e2b4", "d6dcc2", "9fb26f", "6f7f52",
+  "ffffff", // superfícies brancas (cartões, balões dos outros, folhas)
 ] as const;
 
 type Hsl = [number, number, number];
@@ -50,24 +51,42 @@ function hslToHex([h, s, l]: Hsl) {
 
 const BASE = hexToHsl(THEMES[0].main);
 
-// Variáveis CSS de um tema: { "--tk-647d3a": "#1f6fb2", ... }.
-export function themeVars(id: string): Record<string, string> {
+// Variáveis CSS de um tema: { "--tk-647d3a": "#1f6fb2", ... }. Com dark, os
+// claros passam a escuros e vice-versa (a cor principal mantém-se).
+export function themeVars(id: string, dark = false): Record<string, string> {
   const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
-  const vars: Record<string, string> = {};
-  if (theme.id === "verde") {
-    for (const t of TOKENS) vars[`--tk-${t}`] = `#${t}`;
-    return vars;
-  }
   const main = hexToHsl(theme.main);
   const dh = main[0] - BASE[0];
   const ks = BASE[1] ? main[1] / BASE[1] : 0;
+  const vars: Record<string, string> = {};
   for (const t of TOKENS) {
-    const [h, s, l] = hexToHsl(t);
-    // Fundos e tons muito claros: saturação mais contida, para não cansar.
-    const k = l > 0.8 ? Math.min(ks, 1.15) : ks;
-    vars[`--tk-${t}`] = t === "647d3a" ? theme.main : hslToHex([(h + dh + 360) % 360, Math.min(1, s * k), l]);
+    let [h, s, l] = hexToHsl(t);
+    if (t === "647d3a") {
+      vars[`--tk-${t}`] = theme.main;
+      continue;
+    }
+    if (t === "ffffff") [h, s] = [BASE[0], 0.12]; // branco: um toque da cor quando escuro
+    if (theme.id !== "verde") {
+      // Fundos e tons muito claros: saturação mais contida, para não cansar.
+      const k = l > 0.8 ? Math.min(ks, 1.15) : ks;
+      h = (h + dh + 360) % 360;
+      s = Math.min(1, s * k);
+    }
+    if (dark) {
+      // Inverte a luminosidade, sem chegar ao preto nem ao branco puros.
+      l = t === "ffffff" ? 0.19 : 0.08 + (1 - l) * 0.84;
+      s = s * 0.75;
+    } else if (t === "ffffff") {
+      vars[`--tk-${t}`] = "#ffffff";
+      continue;
+    }
+    vars[`--tk-${t}`] = hslToHex([h, s, l]);
   }
   return vars;
 }
+
+export type Appearance = "auto" | "claro" | "escuro";
+export const isDark = (appearance: string | undefined, systemDark: boolean) =>
+  appearance === "escuro" || (appearance !== "claro" && systemDark);
 
 export const themeMain = (id: string) => (THEMES.find((t) => t.id === id) ?? THEMES[0]).main;
