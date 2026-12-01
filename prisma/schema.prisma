@@ -57,12 +57,14 @@ model ChatUser {
   avatar      String?  @db.Text // data URL JPEG 256x256
   avatarVer   Int      @default(0)
   pinHash     String
+  isAdmin     Boolean  @default(false) // controlo dos pais (entra com CHAT_ADMIN_CODE)
   failedPins  Int      @default(0)
   lockedUntil DateTime?
   lastSeen    DateTime @default(now())
   createdAt   DateTime @default(now())
   sessions    ChatSession[]
   pushSubs    ChatPushSub[]
+  reactions   ChatReaction[]
   members     ChatMember[]
   messages    ChatMessage[]
 }
@@ -108,9 +110,12 @@ model ChatMessage {
   userId    String
   room      ChatRoom  @relation(fields: [roomId], references: [id], onDelete: Cascade)
   user      ChatUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reactions ChatReaction[]
   text      String?   @db.Text
   image     String?   @db.Text // data URL JPEG (máx. ~1280px)
+  replyToId String? // mensagem a que responde (na mesma conversa)
   deletedAt DateTime?
+  changedAt DateTime? // última alteração (reações, apagada): a consulta ?since apanha-a
   createdAt DateTime  @default(now())
 
   @@index([roomId, createdAt])
@@ -132,4 +137,16 @@ model ChatPushSub {
 model ChatConfig {
   key   String @id
   value String @db.Text
+}
+
+// Reações às mensagens: uma por pessoa e mensagem (mudar substitui).
+model ChatReaction {
+  messageId String
+  userId    String
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      ChatUser    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String
+  createdAt DateTime    @default(now())
+
+  @@id([messageId, userId])
 }

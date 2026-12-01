@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createSession, ensureGeneralRoom, firstError, hashPin, checkPin, isValidChatCode, loginSchema, nameKey, publicUser, withSessionCookie } from "@/lib/chat";
+import { createSession, ensureGeneralRoom, firstError, hashPin, checkPin, isValidChatCode, loginSchema, meUser, nameKey, withSessionCookie } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const parsed = loginSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: firstError(parsed.error) }, { status: 400 });
   const { mode, code, name, pin, avatar } = parsed.data;
-  if (!isValidChatCode(code)) return NextResponse.json({ error: "Código de acesso errado" }, { status: 401 });
+  if (!(await isValidChatCode(code))) return NextResponse.json({ error: "Código de acesso errado" }, { status: 401 });
 
   const key = nameKey(name);
   const existing = await prisma.chatUser.findUnique({ where: { nameKey: key } });
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     });
     await ensureGeneralRoom(user.id);
     const token = await createSession(user.id);
-    return withSessionCookie(NextResponse.json({ token, user: publicUser(user) }, { status: 201 }), token);
+    return withSessionCookie(NextResponse.json({ token, user: meUser(user) }, { status: 201 }), token);
   }
 
   if (!existing) return NextResponse.json({ error: "Não há ninguém com esse nome. Cria um perfil." }, { status: 404 });
@@ -44,5 +44,5 @@ export async function POST(req: Request) {
   await prisma.chatUser.update({ where: { id: existing.id }, data: { failedPins: 0, lockedUntil: null, lastSeen: new Date() } });
   await ensureGeneralRoom(existing.id);
   const token = await createSession(existing.id);
-  return withSessionCookie(NextResponse.json({ token, user: publicUser(existing) }), token);
+  return withSessionCookie(NextResponse.json({ token, user: meUser(existing) }), token);
 }

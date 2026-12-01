@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CHAT_RELEASES, LATEST_RELEASE } from "@/lib/chatReleases";
 
 // Tagarela: conversas entre os miúdos e os amigos. Ecrãs pelo endereço (#),
 // para o botão "voltar" do telemóvel funcionar: "" lista, #/c/ID conversa,
@@ -11,6 +12,7 @@ interface User {
   name: string;
   avatarVer: number;
   lastSeen: string;
+  isAdmin?: boolean;
 }
 interface Member extends User {
   lastReadAt: string;
@@ -34,6 +36,13 @@ interface Room {
   typing: string[];
   last: Last | null;
 }
+interface Quoted {
+  id: string;
+  userId: string | null;
+  text: string | null;
+  image: boolean;
+  deleted: boolean;
+}
 interface Msg {
   id: string;
   userId: string;
@@ -45,12 +54,16 @@ interface Msg {
   pending?: boolean;
   failed?: boolean;
   localImage?: string;
+  replyToId?: string | null;
+  replyTo?: Quoted | null;
+  reactions?: { emoji: string; userIds: string[] }[];
 }
 
 const KEY_TOKEN = "chat:token";
 const KEY_CODE = "chat:code";
 const KEY_ME = "chat:me";
 const KEY_LAST_NAME = "chat:lastName";
+const KEY_SEEN_RELEASE = "chat:seenRelease"; // última versão das novidades vista
 const KEY_ROOMS = "chat:rooms"; // última lista de conversas, para abrir logo // para voltar a entrar só com o PIN
 const ONLINE_MS = 60_000;
 const GREEN = "#647d3a"; // verde tropa
@@ -261,6 +274,10 @@ const I = {
   check: "M20 6L9 17l-5-5",
   x: "M18 6L6 18M6 6l12 12",
   trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6",
+  reply: "M9 17l-5-5 5-5M4 12h11a5 5 0 015 5v2",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+  sparkle: "M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z",
+  pencil: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
   userPlus: "M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M8.5 11a4 4 0 100-8 4 4 0 000 8zM20 8v6M23 11h-6",
   group: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
 };
@@ -275,7 +292,10 @@ function Ticks({ read }: { read: boolean }) {
 }
 
 // Avisos automáticos dos grupos (mostrados ao centro, sem nome à frente).
-const SYSTEM_MSG = /^(👋 .* criou o grupo|🚪 .* saiu do grupo|📷 .* (mudou|tirou) a foto do grupo$)/;
+const SYSTEM_MSG = /^(👋 .* criou o grupo|🚪 .* saiu do grupo|📷 .* (mudou|tirou) a foto do grupo$|➕ .* adicionou |✏️ .* mudou o nome do grupo)/;
+const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+const quotedPreview = (q: { text: string | null; image: boolean; deleted: boolean }) =>
+  q.deleted ? "🚫 Mensagem apagada" : q.image ? `📷 ${q.text || "Foto"}` : q.text || "";
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|️|‍|\s)+$/u;
 function MessageText({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
@@ -283,7 +303,7 @@ function MessageText({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         /^https?:\/\//.test(p) ? (
-          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all underline">
+          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all underline" onClick={(e) => e.stopPropagation()}>
             {p}
           </a>
         ) : (
@@ -908,7 +928,7 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
         store.set(KEY_ROOMS, json);
       }
       setOffline(false);
-      if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer) saveMe(r.me);
+      if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer || !!r.me.isAdmin !== !!me.isAdmin) saveMe(r.me);
       const total = r.rooms.reduce((a, x) => a + (x.id === roomIdRef.current ? 0 : x.unread), 0);
       if (lastUnread.current !== null && total > lastUnread.current) beep();
       lastUnread.current = total;
@@ -919,11 +939,21 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
     } catch (e) {
       handleErr(e);
     }
-  }, [token, me.name, me.avatarVer, saveMe, handleErr]);
+  }, [token, me.name, me.avatarVer, me.isAdmin, saveMe, handleErr]);
 
   usePolling(loadRooms, roomId ? 6000 : 3500);
 
-  const screen = roomId ? "room" : hash === "#/nova" ? "new" : hash === "#/perfil" ? "profile" : "list";
+  const screen = roomId
+    ? "room"
+    : hash === "#/nova"
+      ? "new"
+      : hash === "#/perfil"
+        ? "profile"
+        : hash === "#/novidades"
+          ? "releases"
+          : hash === "#/pais" && me.isAdmin
+            ? "admin"
+            : "list";
 
   return (
     <Shell>
@@ -938,6 +968,8 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
       )}
       {screen === "new" && <NewChat me={me} token={token} onErr={handleErr} />}
       {screen === "profile" && <Profile me={me} token={token} saveMe={saveMe} logout={logout} onErr={handleErr} />}
+      {screen === "releases" && <Releases />}
+      {screen === "admin" && <AdminPanel me={me} token={token} onErr={handleErr} />}
     </Shell>
   );
 }
@@ -1001,8 +1033,9 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
         <button onClick={() => setInviting(true)} className="rounded-full p-2 active:bg-white/15" aria-label="Convidar pessoas">
           <Icon d={I.userPlus} />
         </button>
-        <button onClick={() => go("#/perfil")} className="rounded-full p-1 active:bg-white/15" aria-label="O meu perfil">
+        <button onClick={() => go("#/perfil")} className="relative rounded-full p-1 active:bg-white/15" aria-label="O meu perfil">
           <Avatar user={me} token={token} size={36} />
+          {hasNewRelease() && <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#f08c00]" />}
         </button>
       </TopBar>
       <div className="flex-1 overflow-y-auto bg-white">
@@ -1126,8 +1159,12 @@ function RoomView({
   const [text, setText] = useState("");
   const [viewer, setViewer] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<Msg | null>(null);
+  const [replyingTo, setReplyingTo] = useState<Msg | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
   const [info, setInfo] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const groupPhotoRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
@@ -1208,9 +1245,21 @@ function RoomView({
     if (el.scrollTop < 80 && hasMore && prependAnchor.current === null) loadOlder();
   }
 
-  async function send(body: { text?: string; image?: string }, retryId?: string) {
+  async function send(body: { text?: string; image?: string; replyToId?: string }, retryId?: string, quoted?: Quoted | null) {
     const tempId = retryId ?? `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const temp: Msg = { id: tempId, userId: me.id, text: body.text ?? null, image: !!body.image, deleted: false, createdAt: new Date().toISOString(), pending: true, localImage: body.image };
+    const temp: Msg = {
+      id: tempId,
+      userId: me.id,
+      text: body.text ?? null,
+      image: !!body.image,
+      deleted: false,
+      createdAt: new Date().toISOString(),
+      pending: true,
+      localImage: body.image,
+      replyToId: body.replyToId ?? null,
+      replyTo: quoted ?? null,
+      reactions: [],
+    };
     setMsgs((p) => [...p.filter((m) => m.id !== tempId), temp]);
     stickBottom.current = true;
     try {
@@ -1224,11 +1273,53 @@ function RoomView({
     }
   }
 
+  const replyBody = () => (replyingTo ? { replyToId: replyingTo.id } : {});
+  const replyQuote = (): Quoted | null =>
+    replyingTo ? { id: replyingTo.id, userId: replyingTo.userId, text: replyingTo.text, image: replyingTo.image, deleted: replyingTo.deleted } : null;
+
+  function startReply(m: Msg) {
+    setMenuFor(null);
+    setReplyingTo(m);
+    inputRef.current?.focus();
+  }
+
+  // Ir para a mensagem citada (se já estiver carregada) e realçá-la.
+  function jumpTo(id: string) {
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFlash(id);
+    setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600);
+  }
+
+  // Reagir: a mesma reação outra vez tira-a.
+  async function react(m: Msg, emoji: string) {
+    setMenuFor(null);
+    const current = m.reactions?.find((r) => r.userIds.includes(me.id))?.emoji ?? null;
+    const next = current === emoji ? null : emoji;
+    const apply = (list: Msg["reactions"]) => {
+      const out = (list ?? []).map((r) => ({ ...r, userIds: r.userIds.filter((u) => u !== me.id) })).filter((r) => r.userIds.length);
+      if (next) {
+        const g = out.find((r) => r.emoji === next);
+        if (g) g.userIds.push(me.id);
+        else out.push({ emoji: next, userIds: [me.id] });
+      }
+      return out;
+    };
+    setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, reactions: apply(x.reactions) } : x)));
+    try {
+      await api(`/api/chat/messages/${m.id}/react`, token, { method: "POST", body: { emoji: next } });
+    } catch (e) {
+      onErr(e);
+    }
+  }
+
   function submitText() {
     const t = text.trim();
     if (!t) return;
     setText("");
-    send({ text: t });
+    send({ text: t, ...replyBody() }, undefined, replyQuote());
+    setReplyingTo(null);
     inputRef.current?.focus();
   }
 
@@ -1246,7 +1337,8 @@ function RoomView({
       const img = await resizeImage(f, 1280, false);
       const caption = text.trim();
       setText("");
-      send({ image: img, ...(caption ? { text: caption } : {}) });
+      send({ image: img, ...(caption ? { text: caption } : {}), ...replyBody() }, undefined, replyQuote());
+      setReplyingTo(null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -1290,6 +1382,22 @@ function RoomView({
       setError((e as Error).message);
     } finally {
       setPhotoBusy(false);
+    }
+  }
+
+  async function renameGroup() {
+    const name = (renaming ?? "").trim();
+    if (!name) return;
+    try {
+      const r = await api<{ name: string }>(`/api/chat/rooms/${encodeURIComponent(roomId)}`, token, { method: "PUT", body: { name } });
+      setRoom((p) => (p ? { ...p, name: r.name } : p));
+      setRenaming(null);
+      stickBottom.current = true;
+      onChanged();
+      poll();
+    } catch (e) {
+      setInfo(false);
+      setError((e as Error).message);
     }
   }
 
@@ -1380,7 +1488,7 @@ function RoomView({
           const imgSrc = m.localImage || (m.image ? `/api/chat/image/${m.id}?t=${encodeURIComponent(token)}` : null);
           const system = shownRoom?.isGroup && !!m.text && SYSTEM_MSG.test(m.text) && !m.image;
           return (
-            <div key={m.id}>
+            <div key={m.id} id={`msg-${m.id}`}>
               {showDay && (
                 <div className="my-3 text-center">
                   <span className="rounded-lg bg-white/90 px-3 py-1 text-[12.5px] font-medium text-[#676d55] shadow-sm">{dayLabel(d)}</span>
@@ -1395,18 +1503,19 @@ function RoomView({
                   {!mine && shownRoom?.isGroup && (
                     <div className="w-7 shrink-0">{!grouped && author && <Avatar user={author} token={token} size={28} />}</div>
                   )}
+                  <div className={`flex max-w-[80%] flex-col ${mine ? "items-end" : "items-start"}`}>
                   <div
                     onContextMenu={(e) => {
-                      if (mine && !m.deleted && !m.pending) {
+                      if (!m.deleted && !m.pending) {
                         e.preventDefault();
                         setMenuFor(m);
                       }
                     }}
                     onClick={() => {
-                      if (m.failed) send({ text: m.text ?? undefined, image: m.localImage }, m.id);
-                      else if (mine && !m.deleted && !m.pending && !imgSrc) setMenuFor(m);
+                      if (m.failed) send({ text: m.text ?? undefined, image: m.localImage, ...(m.replyToId ? { replyToId: m.replyToId } : {}) }, m.id, m.replyTo);
+                      else if (!m.deleted && !m.pending) setMenuFor(m);
                     }}
-                    className={`relative max-w-[80%] ${big ? "" : "rounded-2xl px-2.5 py-1.5 shadow-sm"} ${
+                    className={`relative max-w-full transition-shadow ${flash === m.id ? "ring-4 ring-[#647d3a]/40" : ""} ${big ? "" : "rounded-2xl px-2.5 py-1.5 shadow-sm"} ${
                       big ? "" : mine ? "bg-[#d6e2b4] text-[#21261a]" : "bg-white text-[#21261a]"
                     } ${!grouped && !big ? (mine ? "rounded-br-md" : "rounded-bl-md") : ""}`}
                   >
@@ -1414,6 +1523,22 @@ function RoomView({
                       <div className="mb-0.5 text-[13px] font-semibold" style={{ color: colorFor(author.id) }}>
                         {author.name}
                       </div>
+                    )}
+                    {m.replyTo && !m.deleted && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          jumpTo(m.replyTo!.id);
+                        }}
+                        className="mb-1 block w-full min-w-[140px] rounded-lg border-l-4 bg-black/5 px-2 py-1 text-left text-[13px] leading-snug"
+                        style={{ borderColor: m.replyTo.userId ? colorFor(m.replyTo.userId) : "#858a73" }}
+                      >
+                        <span className="block font-semibold" style={{ color: m.replyTo.userId ? colorFor(m.replyTo.userId) : "#858a73" }}>
+                          {m.replyTo.userId === me.id ? "Tu" : (m.replyTo.userId && byId.get(m.replyTo.userId)?.name) || "Alguém"}
+                        </span>
+                        <span className="line-clamp-2 text-[#5a604a]">{quotedPreview(m.replyTo)}</span>
+                      </button>
                     )}
                     {m.deleted ? (
                       <span className="text-[15px] italic text-[#858a73]">🚫 Mensagem apagada</span>
@@ -1443,6 +1568,27 @@ function RoomView({
                       {mine && !m.deleted && (m.failed ? <span className="text-[#e03131]">⚠ tocar para reenviar</span> : m.pending ? <span>🕓</span> : <Ticks read={readBy(m)} />)}
                     </span>
                   </div>
+                  {!!m.reactions?.length && !m.deleted && (
+                    <div className="z-10 -mt-1.5 flex flex-wrap gap-1 px-1.5">
+                      {m.reactions.map((r) => {
+                        const minePick = r.userIds.includes(me.id);
+                        return (
+                          <button
+                            key={r.emoji}
+                            onClick={() => react(m, r.emoji)}
+                            title={r.userIds.map((u) => (u === me.id ? "Tu" : byId.get(u)?.name || "?")).join(", ")}
+                            className={`flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[13px] leading-none shadow-sm ${
+                              minePick ? "border-[#9fb26f] bg-[#e6eed3]" : "border-[#e2e6d6] bg-white"
+                            }`}
+                          >
+                            <span className="text-[15px]">{r.emoji}</span>
+                            {r.userIds.length > 1 && <span className="text-[#676d55]">{r.userIds.length}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  </div>
                 </div>
               )}
             </div>
@@ -1468,6 +1614,22 @@ function RoomView({
         </div>
       )}
 
+      {replyingTo && (
+        <div className="flex shrink-0 items-center gap-2 bg-[#e9ecdf] px-3 pt-2">
+          <div
+            className="min-w-0 flex-1 rounded-xl border-l-4 bg-white px-3 py-1.5 text-[13px] leading-snug"
+            style={{ borderColor: colorFor(replyingTo.userId) }}
+          >
+            <div className="font-semibold" style={{ color: colorFor(replyingTo.userId) }}>
+              A responder a {replyingTo.userId === me.id ? "ti próprio" : byId.get(replyingTo.userId)?.name || "Alguém"}
+            </div>
+            <div className="truncate text-[#5a604a]">{quotedPreview(replyingTo)}</div>
+          </div>
+          <button onClick={() => setReplyingTo(null)} className="rounded-full p-1.5 text-[#676d55]" aria-label="Cancelar resposta">
+            <Icon d={I.x} size={18} />
+          </button>
+        </div>
+      )}
       <div className="flex shrink-0 items-end gap-2 bg-[#e9ecdf] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
         <div className="flex min-h-[48px] flex-1 items-end rounded-3xl bg-white pl-1 shadow-sm">
           <button onClick={() => fileRef.current?.click()} className="p-3 text-[#858a73] active:text-[#647d3a]" aria-label="Enviar foto">
@@ -1514,8 +1676,23 @@ function RoomView({
 
       {menuFor && (
         <Sheet onClose={() => setMenuFor(null)}>
-          <button onClick={() => del(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#e03131] active:bg-[#fff0f0]">
-            <Icon d={I.trash} /> Apagar para todos
+          <div className="flex justify-around px-2 pb-2">
+            {REACTIONS.map((e) => {
+              const picked = menuFor.reactions?.some((r) => r.emoji === e && r.userIds.includes(me.id));
+              return (
+                <button
+                  key={e}
+                  onClick={() => react(menuFor, e)}
+                  className={`flex h-12 w-12 items-center justify-center rounded-full text-[28px] transition active:scale-90 ${picked ? "bg-[#dfe7c6]" : "bg-[#f4f5ee]"}`}
+                  aria-label={`Reagir com ${e}`}
+                >
+                  {e}
+                </button>
+              );
+            })}
+          </div>
+          <button onClick={() => startReply(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#2b3220] active:bg-[#eff1e7]">
+            <Icon d={I.reply} /> Responder
           </button>
           {menuFor.text && typeof navigator.clipboard?.writeText === "function" && (
             <button
@@ -1528,11 +1705,31 @@ function RoomView({
               <Icon d={I.check} /> Copiar texto
             </button>
           )}
+          {(menuFor.userId === me.id || me.isAdmin) && (
+            <button onClick={() => del(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#e03131] active:bg-[#fff0f0]">
+              <Icon d={I.trash} /> Apagar para todos{menuFor.userId !== me.id ? " (pais)" : ""}
+            </button>
+          )}
         </Sheet>
       )}
 
+      {adding && (
+        <AddMembers
+          roomId={roomId}
+          token={token}
+          memberIds={shownMembers.map((m) => m.id)}
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            setAdding(false);
+            stickBottom.current = true;
+            onChanged();
+            poll();
+          }}
+        />
+      )}
+
       {info && shownRoom && (
-        <Sheet onClose={() => setInfo(false)}>
+        <Sheet onClose={() => { setInfo(false); setRenaming(null); }}>
           <div className="flex flex-col items-center px-4 pb-3 pt-1">
             {shownRoom.isGroup ? (
               <>
@@ -1553,9 +1750,45 @@ function RoomView({
             ) : (
               <RoomAvatar room={{ id: roomId, isGroup: false, members: shownMembers }} me={me.id} token={token} size={80} />
             )}
-            <div className="mt-2 text-xl font-bold text-[#252a1b]">{title}</div>
+            {shownRoom.isGroup && renaming !== null ? (
+              <form
+                className="mt-2 flex w-full max-w-xs gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  renameGroup();
+                }}
+              >
+                <input
+                  autoFocus
+                  value={renaming}
+                  onChange={(e) => setRenaming(e.target.value)}
+                  maxLength={30}
+                  className="min-w-0 flex-1 rounded-xl border border-[#d5dbc2] px-3 py-2 text-[16px] outline-none focus:border-[#647d3a]"
+                />
+                <button disabled={!renaming.trim()} className="rounded-xl px-3 font-semibold text-white disabled:opacity-50" style={{ background: GREEN }}>
+                  Guardar
+                </button>
+              </form>
+            ) : shownRoom.isGroup ? (
+              <button onClick={() => setRenaming(shownRoom.name || "")} className="mt-2 flex items-center gap-1.5 text-xl font-bold text-[#252a1b]" aria-label="Mudar o nome do grupo">
+                {title}
+                <span className="text-[#858a73]">
+                  <Icon d={I.pencil} size={16} />
+                </span>
+              </button>
+            ) : (
+              <div className="mt-2 text-xl font-bold text-[#252a1b]">{title}</div>
+            )}
             <div className="text-sm text-[#676d55]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
           </div>
+          {shownRoom.isGroup && roomId !== "geral" && (
+            <button onClick={() => { setInfo(false); setAdding(true); }} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left active:bg-[#eff1e7]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
+                <Icon d={I.userPlus} size={20} />
+              </span>
+              <span className="font-semibold text-[#252a1b]">Adicionar pessoas</span>
+            </button>
+          )}
           {shownRoom.isGroup && (
             <ul className="max-h-[40vh] overflow-y-auto">
               {[...shownMembers]
@@ -1598,6 +1831,89 @@ function RoomView({
         </Sheet>
       )}
     </>
+  );
+}
+
+function AddMembers({
+  roomId,
+  token,
+  memberIds,
+  onClose,
+  onAdded,
+}: {
+  roomId: string;
+  token: string;
+  memberIds: string[];
+  onClose: () => void;
+  onAdded: () => void;
+}) {
+  const [users, setUsers] = useState<User[] | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ users: User[] }>("/api/chat/users", token)
+      .then((r) => setUsers(r.users.filter((u) => !memberIds.includes(u.id))))
+      .catch((e) => setError((e as Error).message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  async function add() {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/chat/rooms/${encodeURIComponent(roomId)}/members`, token, { method: "POST", body: { userIds: [...picked] } });
+      onAdded();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet onClose={onClose}>
+      <div className="px-3 pb-1 text-lg font-bold text-[#252a1b]">Adicionar pessoas</div>
+      {error && <p className="mx-3 mb-2 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
+      {users === null && !error && <p className="p-4 text-center text-[#858a73]">A carregar…</p>}
+      {users && !users.length && <p className="p-4 text-center text-[#858a73]">Já estão todos neste grupo.</p>}
+      <ul className="max-h-[45vh] overflow-y-auto">
+        {users?.map((u) => {
+          const on = picked.has(u.id);
+          return (
+            <li key={u.id}>
+              <button
+                onClick={() => {
+                  const n = new Set(picked);
+                  if (on) n.delete(u.id);
+                  else n.add(u.id);
+                  setPicked(n);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left active:bg-[#eff1e7]"
+              >
+                <Avatar user={u} token={token} size={40} online={isOnline(u)} />
+                <span className="flex-1 truncate font-semibold text-[#252a1b]">{u.name}</span>
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[#c6ceac]"}`}
+                  style={on ? { background: GREEN } : undefined}
+                >
+                  {on && <Icon d={I.check} size={14} />}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="px-3 pt-2">
+        <button
+          disabled={busy || !picked.size}
+          onClick={add}
+          className="w-full rounded-2xl py-3 font-bold text-white disabled:opacity-50"
+          style={{ background: GREEN }}
+        >
+          {busy ? "A adicionar…" : picked.size ? `Adicionar ${picked.size}` : "Escolhe quem adicionar"}
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -1746,6 +2062,8 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
 
 // ---------- perfil ----------
 function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string; saveMe: (u: User) => void; logout: () => void; onErr: (e: unknown) => void }) {
+  const [newRelease, setNewRelease] = useState(false);
+  useEffect(() => setNewRelease(hasNewRelease()), []);
   const [name, setName] = useState(me.name);
   const [pin, setPin] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -1854,6 +2172,17 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
             </label>
           </form>
 
+          <button onClick={() => go("#/novidades")} className="mt-8 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[#eff1e7]">
+            <span className="text-xl">✨</span>
+            <span className="flex-1">
+              <span className="block font-semibold text-[#252a1b]">Novidades</span>
+              <span className="block text-[13px] text-[#858a73]">O que mudou em cada versão · versão {LATEST_RELEASE}</span>
+            </span>
+            {newRelease && <span className="rounded-full bg-[#f08c00] px-2 py-0.5 text-[12px] font-bold text-white">Novo</span>}
+          </button>
+
+          <ParentalControl me={me} token={token} saveMe={saveMe} />
+
           <PushSettings token={token} />
 
           <InstallTip />
@@ -1884,5 +2213,270 @@ function InstallTip() {
         <>No Chrome, abre o menu <b>⋮</b> e escolhe <b>Adicionar ao ecrã principal</b> (ou <b>Instalar app</b>).</>
       )}
     </div>
+  );
+}
+
+// ---------- novidades ----------
+const hasNewRelease = () => typeof window !== "undefined" && store.get(KEY_SEEN_RELEASE) !== LATEST_RELEASE;
+
+function Releases() {
+  useEffect(() => store.set(KEY_SEEN_RELEASE, LATEST_RELEASE), []);
+  const fmt = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${d} ${MONTHS[m - 1]} ${y}`;
+  };
+  return (
+    <>
+      <TopBar onBack={goBack}>
+        <span className="text-[17px] font-semibold">Novidades</span>
+      </TopBar>
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-lg px-4 pb-10 pt-5">
+          {CHAT_RELEASES.map((r, i) => (
+            <section key={r.version} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-[17px] font-bold text-[#252a1b]">{r.title}</h2>
+                {i === 0 && <span className="shrink-0 rounded-full bg-[#e6eed3] px-2 py-0.5 text-[12px] font-semibold text-[#3b4a22]">Atual</span>}
+              </div>
+              <div className="mb-2 text-[13px] text-[#858a73]">
+                Versão {r.version} · {fmt(r.date)}
+              </div>
+              <ul className="list-disc space-y-1 pl-5 text-[14.5px] leading-snug text-[#454c35]">
+                {r.notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ---------- controlo parental ----------
+function ParentalControl({ me, token, saveMe }: { me: User; token: string; saveMe: (u: User) => void }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  if (me.isAdmin) {
+    return (
+      <button onClick={() => go("#/pais")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[#eff1e7]">
+        <span className="text-[#647d3a]">
+          <Icon d={I.shield} />
+        </span>
+        <span className="flex-1">
+          <span className="block font-semibold text-[#252a1b]">Painel dos pais</span>
+          <span className="block text-[13px] text-[#858a73]">Pessoas, PINs, código de acesso</span>
+        </span>
+      </button>
+    );
+  }
+
+  async function claim(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<{ user: User }>("/api/chat/admin/claim", token, { method: "POST", body: { code } });
+      saveMe({ ...me, ...r.user });
+      go("#/pais");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-2xl bg-white p-4 text-[14px] text-[#454c35] shadow-sm">
+      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 text-left">
+        <span className="text-[#647d3a]">
+          <Icon d={I.shield} />
+        </span>
+        <span className="flex-1 font-semibold text-[#252a1b]">Controlo parental</span>
+        <span className="text-[13px] text-[#858a73]">{open ? "fechar" : "só para pais"}</span>
+      </button>
+      {open && (
+        <form onSubmit={claim} className="mt-3">
+          <p className="mb-2">Escreve o código dos pais para gerires a Tagarela.</p>
+          <div className="flex gap-2">
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              type="password"
+              autoComplete="off"
+              placeholder="código dos pais"
+              className="min-w-0 flex-1 rounded-xl border border-[#d5dbc2] px-3 py-2 text-[16px] outline-none focus:border-[#647d3a]"
+            />
+            <button disabled={busy || !code.trim()} className="rounded-xl px-4 font-semibold text-white disabled:opacity-50" style={{ background: GREEN }}>
+              Ativar
+            </button>
+          </div>
+          {error && <p className="mt-2 rounded-xl bg-[#ffe3e3] px-3 py-2 text-[#c92a2a]">{error}</p>}
+        </form>
+      )}
+    </div>
+  );
+}
+
+interface AdminUser {
+  id: string;
+  name: string;
+  avatarVer: number;
+  lastSeen: string;
+  createdAt: string;
+  isAdmin: boolean;
+  messages: number;
+}
+
+function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: unknown) => void }) {
+  const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [code, setCode] = useState("");
+  const [newCode, setNewCode] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<AdminUser | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [u, c] = await Promise.all([
+        api<{ users: AdminUser[] }>("/api/chat/admin/users", token),
+        api<{ code: string }>("/api/chat/admin/code", token),
+      ]);
+      setUsers(u.users);
+      setCode(c.code);
+    } catch (e) {
+      onErr(e);
+      setMsg({ ok: false, text: (e as Error).message });
+    }
+  }, [token, onErr]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function run(fn: () => Promise<unknown>, okText: string) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await fn();
+      setMsg({ ok: true, text: okText });
+      await load();
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+      setSelected(null);
+    }
+  }
+
+  const changeCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const c = newCode.trim();
+    run(async () => {
+      await api("/api/chat/admin/code", token, { method: "PUT", body: { code: c } });
+      setNewCode("");
+    }, `Código de acesso mudado para "${c}". Quem já entrou continua, mas precisa do código novo se tiver de voltar a entrar; os convites antigos deixam de servir.`);
+  };
+
+  const resetPin = (u: AdminUser) => {
+    const pin = window.prompt(`Novo PIN para ${u.name} (4 números):`);
+    if (pin === null) return;
+    if (!/^\d{4}$/.test(pin)) return setMsg({ ok: false, text: "O PIN tem de ter 4 números." });
+    run(
+      () => api(`/api/chat/admin/users/${u.id}`, token, { method: "PUT", body: { pin } }),
+      `PIN de ${u.name} mudado para ${pin}. Diz-lhe o novo PIN (e o código de acesso, se o mudaste): terá de voltar a entrar.`,
+    );
+  };
+  const toggleAdmin = (u: AdminUser) =>
+    run(
+      () => api(`/api/chat/admin/users/${u.id}`, token, { method: "PUT", body: { isAdmin: !u.isAdmin } }),
+      u.isAdmin ? `${u.name} deixou de ter o controlo parental.` : `${u.name} passou a ter o controlo parental.`,
+    );
+  const remove = (u: AdminUser) => {
+    if (!window.confirm(`Remover ${u.name} da Tagarela? Sai de todos os grupos e as mensagens dele/dela são apagadas. Não dá para desfazer.`)) return;
+    run(() => api(`/api/chat/admin/users/${u.id}`, token, { method: "DELETE" }), `${u.name} foi removido(a).`);
+  };
+
+  const input = "min-w-0 flex-1 rounded-xl border border-[#d5dbc2] px-3 py-2 text-[16px] outline-none focus:border-[#647d3a]";
+  const action = "flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium active:bg-[#eff1e7]";
+
+  return (
+    <>
+      <TopBar onBack={goBack}>
+        <span className="flex items-center gap-2 text-[17px] font-semibold">
+          <Icon d={I.shield} size={20} /> Painel dos pais
+        </span>
+      </TopBar>
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-lg px-4 pb-10 pt-5">
+          {msg && <p className={`mb-4 rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-[#e6f2d8] text-[#3b6b1f]" : "bg-[#ffe3e3] text-[#c92a2a]"}`}>{msg.text}</p>}
+
+          <section className="mb-5 rounded-2xl bg-white p-4 shadow-sm">
+            <h2 className="mb-1 font-bold text-[#252a1b]">Código de acesso</h2>
+            <p className="mb-3 text-[14px] text-[#676d55]">
+              É o código para criar perfil (vai também nos convites). Atual: <b className="select-all">{code || "…"}</b>
+            </p>
+            <form onSubmit={changeCode} className="flex gap-2">
+              <input value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="novo código" autoCapitalize="none" className={input} />
+              <button disabled={busy || newCode.trim().length < 4} className="rounded-xl px-4 font-semibold text-white disabled:opacity-50" style={{ background: GREEN }}>
+                Mudar
+              </button>
+            </form>
+          </section>
+
+          <section className="rounded-2xl bg-white p-2 shadow-sm">
+            <h2 className="px-2 pb-1 pt-2 font-bold text-[#252a1b]">Pessoas {users ? `(${users.length})` : ""}</h2>
+            <p className="px-2 pb-2 text-[13px] text-[#858a73]">Toca numa pessoa para repor o PIN, dar o controlo parental ou remover.</p>
+            {users === null && <p className="p-4 text-center text-[#858a73]">A carregar…</p>}
+            <ul>
+              {users?.map((u) => (
+                <li key={u.id}>
+                  <button onClick={() => setSelected(u)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left active:bg-[#eff1e7]">
+                    <Avatar user={{ ...u }} token={token} size={42} online={isOnline(u)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 truncate font-semibold text-[#252a1b]">
+                        {u.name}
+                        {u.id === me.id && <span className="text-[12px] font-normal text-[#858a73]">(tu)</span>}
+                        {u.isAdmin && (
+                          <span className="rounded-full bg-[#e6eed3] px-1.5 text-[11px] font-semibold text-[#3b4a22]">pais</span>
+                        )}
+                      </span>
+                      <span className="block text-[12.5px] text-[#858a73]">
+                        {seenLabel(u)} · {u.messages} {u.messages === 1 ? "mensagem" : "mensagens"} · desde {new Date(u.createdAt).toLocaleDateString("pt-PT")}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      {selected && (
+        <Sheet onClose={() => setSelected(null)}>
+          <div className="flex items-center gap-3 px-4 pb-2">
+            <Avatar user={selected} token={token} size={48} />
+            <div className="text-lg font-bold text-[#252a1b]">{selected.name}</div>
+          </div>
+          <button disabled={busy} onClick={() => resetPin(selected)} className={`${action} text-[#2b3220]`}>
+            <Icon d={I.pencil} /> Repor o PIN
+          </button>
+          {selected.id !== me.id && (
+            <button disabled={busy} onClick={() => toggleAdmin(selected)} className={`${action} text-[#2b3220]`}>
+              <Icon d={I.shield} /> {selected.isAdmin ? "Tirar o controlo parental" : "Dar o controlo parental"}
+            </button>
+          )}
+          {selected.id !== me.id && (
+            <button disabled={busy} onClick={() => remove(selected)} className={`${action} text-[#e03131] active:bg-[#fff0f0]`}>
+              <Icon d={I.trash} /> Remover da Tagarela
+            </button>
+          )}
+        </Sheet>
+      )}
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { firstError, newRoomSchema, publicUser, requireUser, TYPING_MS } from "@/lib/chat";
+import { firstError, meUser, newRoomSchema, publicUser, requireUser, TYPING_MS } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +76,7 @@ export async function GET(req: Request) {
         : null,
     };
   });
-  return NextResponse.json({ rooms, me: publicUser(auth.user) });
+  return NextResponse.json({ rooms, me: meUser(auth.user) });
 }
 
 // Abrir conversa a dois (reaproveita a que já existir) ou criar grupo.
