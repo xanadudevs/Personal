@@ -75,6 +75,7 @@ function applyTheme(id: string | undefined) {
   const root = document.documentElement;
   for (const [k, v] of Object.entries(themeVars(theme))) root.style.setProperty(k, v);
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", themeMain(theme)));
+  document.querySelector('link[rel="manifest"]')?.setAttribute("href", `/chat/manifest.webmanifest?cor=${theme}`);
   store.set(KEY_THEME, theme);
 } // última lista de conversas, para abrir logo // para voltar a entrar só com o PIN
 const ONLINE_MS = 60_000;

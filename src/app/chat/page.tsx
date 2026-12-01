@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import ChatApp from "@/components/ChatApp";
+import { THEMES, themeVars } from "@/lib/chatThemes";
 
 export const metadata: Metadata = {
   title: "Tagarela",
@@ -16,10 +17,22 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// Aplica a cor escolhida (guardada no telemóvel) antes de a página aparecer:
+// barra do telemóvel, fundo e manifesto já com a cor certa desde o início.
+const themeMap = Object.fromEntries(THEMES.map((t) => [t.id, themeVars(t.id)]));
+const earlyTheme = `(function(){try{
+var m=${JSON.stringify(themeMap)};var t=localStorage.getItem("chat:theme");var v=m[t];if(!v)return;
+var r=document.documentElement;for(var k in v)r.style.setProperty(k,v[k]);
+var c=v["--tk-647d3a"];document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute("content",c)});
+var f=function(){var l=document.querySelector('link[rel="manifest"]');if(l)l.setAttribute("href","/chat/manifest.webmanifest?cor="+t);};
+f();document.addEventListener("DOMContentLoaded",f);
+}catch(e){}})();`;
+
 export default function ChatPage() {
   // Ecrã inteiro: tira o espaçamento do layout partilhado com a app Miúdos.
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: earlyTheme }} />
       <style>{"html,body{padding:0 !important;margin:0;background:var(--tk-647d3a,#647d3a) !important;overscroll-behavior:none}"}</style>
       <ChatApp />
     </>
