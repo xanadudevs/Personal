@@ -9,6 +9,15 @@ export interface ChatRelease {
 
 export const CHAT_RELEASES: ChatRelease[] = [
   {
+    version: "1.7",
+    date: "2026-12-01",
+    title: "Escolhe a tua cor 🎨",
+    notes: [
+      "No perfil, em \"Cor da app\", escolhe entre verde, azul, vermelho, amarelo, laranja, roxo, rosa, castanho e preto.",
+      "A cor é só tua: muda no que tu vês e acompanha-te em todos os teus telemóveis.",
+    ],
+  },
+  {
     version: "1.6",
     date: "2026-12-01",
     title: "Grupos, pais e reações",

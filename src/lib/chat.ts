@@ -2,6 +2,7 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { THEMES, type ThemeId } from "@/lib/chatThemes";
 
 // Tagarela (/chat). Entrar: código de acesso partilhado (CHAT_CODE) + nome +
 // PIN pessoal. Depois o telemóvel guarda um token de sessão, enviado no
@@ -111,6 +112,7 @@ export interface SessionUser {
   avatarVer: number;
   lastSeen: Date;
   isAdmin: boolean;
+  theme: string;
 }
 
 // Uma só consulta, sem a foto (que pode ter centenas de KB).
@@ -120,7 +122,7 @@ export async function requireUser(req: Request) {
   }
   const token = tokenOf(req);
   const rows = token
-    ? await prisma.$queryRaw<SessionUser[]>`SELECT u."id", u."name", u."avatarVer", u."lastSeen", u."isAdmin"
+    ? await prisma.$queryRaw<SessionUser[]>`SELECT u."id", u."name", u."avatarVer", u."lastSeen", u."isAdmin", u."theme"
         FROM "ChatSession" s JOIN "ChatUser" u ON u."id" = s."userId" WHERE s."tokenHash" = ${sha256(token)}`
     : [];
   const user = rows[0];
@@ -141,9 +143,10 @@ export async function requireAdmin(req: Request) {
 }
 
 // Os meus dados (inclui se sou administrador).
-export const meUser = (u: { id: string; name: string; avatarVer: number; lastSeen: Date; isAdmin: boolean }) => ({
+export const meUser = (u: { id: string; name: string; avatarVer: number; lastSeen: Date; isAdmin: boolean; theme: string }) => ({
   ...publicUser(u),
   isAdmin: u.isAdmin,
+  theme: u.theme,
 });
 
 // avatarVer > 0 = tem foto em /api/chat/avatar/ID?v=avatarVer.
@@ -192,6 +195,7 @@ export const loginSchema = z.object({
 });
 
 export const profileSchema = z.object({
+  theme: z.enum(THEMES.map((t) => t.id) as [ThemeId, ...ThemeId[]]).optional(),
   name: NAME.optional(),
   avatar: AVATAR.nullable().optional(),
   pin: PIN.optional(),

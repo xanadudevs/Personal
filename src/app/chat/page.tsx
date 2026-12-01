@@ -20,7 +20,7 @@ export default function ChatPage() {
   // Ecrã inteiro: tira o espaçamento do layout partilhado com a app Miúdos.
   return (
     <>
-      <style>{"html,body{padding:0 !important;margin:0;background:#647d3a !important;overscroll-behavior:none}"}</style>
+      <style>{"html,body{padding:0 !important;margin:0;background:var(--tk-647d3a,#647d3a) !important;overscroll-behavior:none}"}</style>
       <ChatApp />
     </>
   );

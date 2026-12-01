@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CHAT_RELEASES, LATEST_RELEASE } from "@/lib/chatReleases";
+import { DEFAULT_THEME, THEMES, isThemeId, themeMain, themeVars } from "@/lib/chatThemes";
 
 // Tagarela: conversas entre os miúdos e os amigos. Ecrãs pelo endereço (#),
 // para o botão "voltar" do telemóvel funcionar: "" lista, #/c/ID conversa,
@@ -13,6 +14,7 @@ interface User {
   avatarVer: number;
   lastSeen: string;
   isAdmin?: boolean;
+  theme?: string;
 }
 interface Member extends User {
   lastReadAt: string;
@@ -64,9 +66,19 @@ const KEY_CODE = "chat:code";
 const KEY_ME = "chat:me";
 const KEY_LAST_NAME = "chat:lastName";
 const KEY_SEEN_RELEASE = "chat:seenRelease"; // última versão das novidades vista
-const KEY_ROOMS = "chat:rooms"; // última lista de conversas, para abrir logo // para voltar a entrar só com o PIN
+const KEY_ROOMS = "chat:rooms";
+const KEY_THEME = "chat:theme"; // cor escolhida (para a app abrir logo com ela)
+
+// Aplica a cor escolhida: variáveis CSS na página e cor da barra do telemóvel.
+function applyTheme(id: string | undefined) {
+  const theme = isThemeId(id) ? id : DEFAULT_THEME;
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(themeVars(theme))) root.style.setProperty(k, v);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", themeMain(theme)));
+  store.set(KEY_THEME, theme);
+} // última lista de conversas, para abrir logo // para voltar a entrar só com o PIN
 const ONLINE_MS = 60_000;
-const GREEN = "#647d3a"; // verde tropa
+const GREEN = "var(--tk-647d3a)"; // cor principal do tema escolhido
 
 const store = {
   get(k: string) {
@@ -244,7 +256,7 @@ function RoomAvatar({
     return (
       <div
         className="flex shrink-0 items-center justify-center rounded-full"
-        style={{ width: size, height: size, background: room.id === "geral" ? "#ffe8a3" : "#dfe7c6", fontSize: size * 0.48 }}
+        style={{ width: size, height: size, background: room.id === "geral" ? "#ffe8a3" : "var(--tk-dfe7c6)", fontSize: size * 0.48 }}
       >
         {room.id === "geral" ? "🏠" : "👥"}
       </div>
@@ -285,7 +297,7 @@ const I = {
 function Ticks({ read }: { read: boolean }) {
   return (
     <svg width="18" height="12" viewBox="0 0 18 12" aria-label={read ? "lida" : "enviada"} className="inline-block">
-      <path d="M1 6.5l3.2 3.2L11 2.5" fill="none" stroke={read ? "#1c9bef" : "#858a73"} strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M1 6.5l3.2 3.2L11 2.5" fill="none" stroke={read ? "#1c9bef" : "var(--tk-858a73)"} strokeWidth="1.8" strokeLinecap="round" />
       {read && <path d="M7 9.2l.5.5L14.5 2.5" fill="none" stroke="#1c9bef" strokeWidth="1.8" strokeLinecap="round" />}
     </svg>
   );
@@ -440,7 +452,7 @@ function PushBanner({ token }: { token: string }) {
     setHidden(true);
   };
   return (
-    <div className="mx-3 mb-2 flex items-start gap-3 rounded-2xl border border-[#d3dfb6] bg-[#eef4df] p-3 text-[14px] text-[#3b4a22]">
+    <div className="mx-3 mb-2 flex items-start gap-3 rounded-2xl border border-[color:var(--tk-d3dfb6)] bg-[color:var(--tk-eef4df)] p-3 text-[14px] text-[color:var(--tk-3b4a22)]">
       <span className="text-xl">🔔</span>
       <div className="flex-1">
         {state === "off" ? (
@@ -461,7 +473,7 @@ function PushBanner({ token }: { token: string }) {
           </>
         )}
       </div>
-      <button onClick={close} className="p-1 text-[#6f7f52]" aria-label="Fechar">
+      <button onClick={close} className="p-1 text-[color:var(--tk-6f7f52)]" aria-label="Fechar">
         <Icon d={I.x} size={18} />
       </button>
     </div>
@@ -504,8 +516,8 @@ function PushSettings({ token }: { token: string }) {
     on: "Ligadas neste telemóvel.",
   };
   return (
-    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#454c35] shadow-sm">
-      <div className="mb-1 font-semibold text-[#252a1b]">🔔 Notificações</div>
+    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
+      <div className="mb-1 font-semibold text-[color:var(--tk-252a1b)]">🔔 Notificações</div>
       <p>{text[state]}</p>
       {error && <p className="mt-1 text-[#c92a2a]">{error}</p>}
       {state === "off" && (
@@ -518,7 +530,7 @@ function PushSettings({ token }: { token: string }) {
           <button disabled={testing} onClick={sendTest} className="rounded-xl px-4 py-2 font-semibold text-white disabled:opacity-50" style={{ background: GREEN }}>
             {testing ? "A enviar…" : "Enviar notificação de teste"}
           </button>
-          <button onClick={disable} className="rounded-xl border border-[#d5dbc2] px-4 py-2 font-semibold text-[#647d3a]">
+          <button onClick={disable} className="rounded-xl border border-[color:var(--tk-d5dbc2)] px-4 py-2 font-semibold text-[color:var(--tk-647d3a)]">
             Desligar
           </button>
         </div>
@@ -564,14 +576,14 @@ function InviteSheet({ token, onClose }: { token: string; onClose: () => void })
   return (
     <Sheet onClose={onClose}>
       <div className="px-3 pb-2">
-        <div className="mb-1 flex items-center gap-2 text-lg font-bold text-[#252a1b]">
+        <div className="mb-1 flex items-center gap-2 text-lg font-bold text-[color:var(--tk-252a1b)]">
           <Icon d={I.userPlus} /> Convidar para a Tagarela
         </div>
-        <p className="mb-3 text-[14px] text-[#676d55]">
+        <p className="mb-3 text-[14px] text-[color:var(--tk-676d55)]">
           Envia este link a quem quiseres convidar. Quem o abrir só tem de escolher o nome, uma foto e um PIN.
         </p>
         {error && <p className="mb-3 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
-        <div className="mb-3 select-all break-all rounded-xl bg-[#eff1e7] px-3 py-2 text-[13px] text-[#454c35]">{link || "A preparar o link…"}</div>
+        <div className="mb-3 select-all break-all rounded-xl bg-[color:var(--tk-eff1e7)] px-3 py-2 text-[13px] text-[color:var(--tk-454c35)]">{link || "A preparar o link…"}</div>
         <div className="flex flex-col gap-2">
           {canShare && (
             <button disabled={!link} onClick={share} className={`${btn} text-white disabled:opacity-50`} style={{ background: GREEN }}>
@@ -582,16 +594,16 @@ function InviteSheet({ token, onClose }: { token: string; onClose: () => void })
             href={link ? `https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}` : undefined}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${btn} ${canShare ? "border border-[#d5dbc2] text-[#3b4a22]" : "text-white"} ${link ? "" : "pointer-events-none opacity-50"}`}
+            className={`${btn} ${canShare ? "border border-[color:var(--tk-d5dbc2)] text-[color:var(--tk-3b4a22)]" : "text-white"} ${link ? "" : "pointer-events-none opacity-50"}`}
             style={canShare ? undefined : { background: GREEN }}
           >
             Enviar pelo WhatsApp
           </a>
-          <button disabled={!link} onClick={copy} className={`${btn} border border-[#d5dbc2] text-[#3b4a22] disabled:opacity-50`}>
+          <button disabled={!link} onClick={copy} className={`${btn} border border-[color:var(--tk-d5dbc2)] text-[color:var(--tk-3b4a22)] disabled:opacity-50`}>
             {copied ? "✓ Link copiado" : "Copiar link"}
           </button>
         </div>
-        <p className="mt-3 text-[12.5px] text-[#858a73]">O link leva o código de acesso: envia-o só a pessoas de confiança.</p>
+        <p className="mt-3 text-[12.5px] text-[color:var(--tk-858a73)]">O link leva o código de acesso: envia-o só a pessoas de confiança.</p>
       </div>
     </Sheet>
   );
@@ -622,6 +634,10 @@ export default function ChatApp() {
   const [me, setMe] = useState<User | null>(null);
   const hash = useHash();
 
+  useEffect(() => {
+    if (me?.theme) applyTheme(me.theme);
+  }, [me?.theme]);
+
   const saveMe = useCallback((u: User) => {
     setMe(u);
     store.set(KEY_ME, JSON.stringify(u));
@@ -629,6 +645,7 @@ export default function ChatApp() {
   }, []);
 
   useEffect(() => {
+    applyTheme(store.get(KEY_THEME));
     // Link de convite: /chat#/convite/CÓDIGO/NOME. Guarda-se e tira-se do endereço.
     const inv = /^#\/convite\/([^/]+)(?:\/([^/]*))?/.exec(window.location.hash);
     if (inv) {
@@ -699,7 +716,7 @@ export default function ChatApp() {
 
 function Shell({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 flex flex-col bg-[#f4f5ee]" style={{ height: "100dvh" }}>
+    <div className="fixed inset-0 flex flex-col bg-[color:var(--tk-f4f5ee)]" style={{ height: "100dvh" }}>
       {children}
     </div>
   );
@@ -767,7 +784,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
     }
   }
 
-  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#647d3a] focus:ring-2 focus:ring-[#647d3a]/20";
+  const input = "w-full rounded-2xl border border-[color:var(--tk-d5dbc2)] bg-white px-4 py-3 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)] focus:ring-2 focus:ring-[color:var(--tk-d6e2b4)]";
 
   return (
     <Shell>
@@ -777,10 +794,10 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
             <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-[28px] text-4xl shadow-lg" style={{ background: GREEN }}>
               💬
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#2b3220]">Tagarela</h1>
-            <p className="mt-1 text-[15px] text-[#676d55]">Conversas com a família e os amigos</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-[color:var(--tk-2b3220)]">Tagarela</h1>
+            <p className="mt-1 text-[15px] text-[color:var(--tk-676d55)]">Conversas com a família e os amigos</p>
             {invitedBy !== null && mode === "register" && (
-              <p className="mt-4 rounded-2xl border border-[#d3dfb6] bg-[#eef4df] px-4 py-3 text-[15px] text-[#3b4a22]">
+              <p className="mt-4 rounded-2xl border border-[color:var(--tk-d3dfb6)] bg-[color:var(--tk-eef4df)] px-4 py-3 text-[15px] text-[color:var(--tk-3b4a22)]">
                 🎉 {invitedBy ? <><b>{invitedBy}</b> convidou-te!</> : "Foste convidado!"} Escolhe o teu nome, uma foto e um PIN.
               </p>
             )}
@@ -791,11 +808,11 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
               <div className="flex h-20 w-20 items-center justify-center rounded-full text-3xl font-bold text-white shadow-md" style={{ background: GREEN }}>
                 {initials(name)}
               </div>
-              <p className="mt-3 text-xl font-bold text-[#2b3220]">Olá de novo, {name}! 👋</p>
-              <p className="mt-1 text-[14px] text-[#676d55]">{hasCode ? "Escreve o teu PIN para entrar." : "Escreve o código de acesso e o teu PIN."}</p>
+              <p className="mt-3 text-xl font-bold text-[color:var(--tk-2b3220)]">Olá de novo, {name}! 👋</p>
+              <p className="mt-1 text-[14px] text-[color:var(--tk-676d55)]">{hasCode ? "Escreve o teu PIN para entrar." : "Escreve o código de acesso e o teu PIN."}</p>
             </div>
           ) : (
-          <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[#e3e7d3] p-1 text-[15px] font-semibold">
+          <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[color:var(--tk-e3e7d3)] p-1 text-[15px] font-semibold">
             {(["login", "register"] as const).map((m) => (
               <button
                 key={m}
@@ -804,7 +821,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                   setMode(m);
                   setError("");
                 }}
-                className={`rounded-xl py-2.5 transition ${mode === m ? "bg-white text-[#2b3220] shadow-sm" : "text-[#676d55]"}`}
+                className={`rounded-xl py-2.5 transition ${mode === m ? "bg-white text-[color:var(--tk-2b3220)] shadow-sm" : "text-[color:var(--tk-676d55)]"}`}
               >
                 {m === "login" ? "Entrar" : "Criar perfil"}
               </button>
@@ -818,7 +835,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#b2bf8f] bg-white text-[#647d3a]"
+                  className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[color:var(--tk-b2bf8f)] bg-white text-[color:var(--tk-647d3a)]"
                   aria-label="Escolher foto"
                 >
                   {avatar ? (
@@ -828,25 +845,25 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                     <Icon d={I.camera} size={34} />
                   )}
                 </button>
-                <span className="mt-2 text-sm text-[#676d55]">{avatar ? "Toca para mudar a foto" : "Escolhe uma foto (opcional)"}</span>
+                <span className="mt-2 text-sm text-[color:var(--tk-676d55)]">{avatar ? "Toca para mudar a foto" : "Escolhe uma foto (opcional)"}</span>
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
               </div>
             )}
             {(!quick || !hasCode) && !(invitedBy !== null && hasCode) && (
-            <label className="text-sm font-semibold text-[#454c35]">
+            <label className="text-sm font-semibold text-[color:var(--tk-454c35)]">
               Código de acesso
               <input className={`${input} mt-1`} value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" autoCorrect="off" placeholder="o código que te deram" required />
             </label>
             )}
             {!quick && (
             <>
-            <label className="text-sm font-semibold text-[#454c35]">
+            <label className="text-sm font-semibold text-[color:var(--tk-454c35)]">
               {mode === "register" ? "O teu nome" : "Nome"}
               <input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" placeholder="ex: Maria" required />
             </label>
             </>
             )}
-            <label className="text-sm font-semibold text-[#454c35]">
+            <label className="text-sm font-semibold text-[color:var(--tk-454c35)]">
               {mode === "register" ? "Inventa um PIN de 4 números" : "PIN"}
               <input
                 className={`${input} mt-1 tracking-[0.5em]`}
@@ -860,7 +877,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                 required
               />
             </label>
-            {mode === "register" && <p className="text-[13px] text-[#676d55]">Guarda bem o PIN: precisas dele para entrar noutro telemóvel.</p>}
+            {mode === "register" && <p className="text-[13px] text-[color:var(--tk-676d55)]">Guarda bem o PIN: precisas dele para entrar noutro telemóvel.</p>}
             {error && <p className="rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
             <button
               disabled={busy || pin.length !== 4}
@@ -878,7 +895,7 @@ function Login({ onDone }: { onDone: (token: string, user: User) => void }) {
                   setPin("");
                   setError("");
                 }}
-                className="mt-1 py-2 text-[14px] text-[#647d3a] underline"
+                className="mt-1 py-2 text-[14px] text-[color:var(--tk-647d3a)] underline"
               >
                 Não és {name}? Entrar com outra conta
               </button>
@@ -928,7 +945,7 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
         store.set(KEY_ROOMS, json);
       }
       setOffline(false);
-      if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer || !!r.me.isAdmin !== !!me.isAdmin) saveMe(r.me);
+      if (r.me.name !== me.name || r.me.avatarVer !== me.avatarVer || !!r.me.isAdmin !== !!me.isAdmin || r.me.theme !== me.theme) saveMe(r.me);
       const total = r.rooms.reduce((a, x) => a + (x.id === roomIdRef.current ? 0 : x.unread), 0);
       if (lastUnread.current !== null && total > lastUnread.current) beep();
       lastUnread.current = total;
@@ -939,7 +956,7 @@ function Main({ token, me, hash, saveMe, logout }: { token: string; me: User; ha
     } catch (e) {
       handleErr(e);
     }
-  }, [token, me.name, me.avatarVer, me.isAdmin, saveMe, handleErr]);
+  }, [token, me.name, me.avatarVer, me.isAdmin, me.theme, saveMe, handleErr]);
 
   usePolling(loadRooms, roomId ? 6000 : 3500);
 
@@ -1040,14 +1057,14 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
       </TopBar>
       <div className="flex-1 overflow-y-auto bg-white">
         <div className="sticky top-0 z-10 bg-white px-3 pb-2 pt-3">
-          <div className="flex items-center gap-2 rounded-full bg-[#eff1e7] px-4 py-2 text-[#858a73]">
+          <div className="flex items-center gap-2 rounded-full bg-[color:var(--tk-eff1e7)] px-4 py-2 text-[color:var(--tk-858a73)]">
             <Icon d={I.search} size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar" className="w-full bg-transparent text-[16px] text-[#2b3220] outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar" className="w-full bg-transparent text-[16px] text-[color:var(--tk-2b3220)] outline-none" />
           </div>
         </div>
         <PushBanner token={token} />
-        {rooms === null && <p className="p-8 text-center text-[#858a73]">A carregar…</p>}
-        {rooms && !shown.length && <p className="p-8 text-center text-[#858a73]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>}
+        {rooms === null && <p className="p-8 text-center text-[color:var(--tk-858a73)]">A carregar…</p>}
+        {rooms && !shown.length && <p className="p-8 text-center text-[color:var(--tk-858a73)]">{q ? "Nada encontrado" : "Ainda não há conversas. Toca no + para começar!"}</p>}
         <ul>
           {shown.map((r) => {
             const title = roomTitle(r, me.id);
@@ -1062,17 +1079,17 @@ function RoomList({ rooms, me, token }: { rooms: Room[] | null; me: User; token:
                   : r.last.text || "";
             return (
               <li key={r.id}>
-                <button onClick={() => go(`#/c/${encodeURIComponent(r.id)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#eff1e7]">
+                <button onClick={() => go(`#/c/${encodeURIComponent(r.id)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[color:var(--tk-eff1e7)]">
                   <RoomAvatar room={r} me={me.id} token={token} size={52} />
-                  <div className="min-w-0 flex-1 border-b border-[#ecefe4] pb-2.5 pt-1">
+                  <div className="min-w-0 flex-1 border-b border-[color:var(--tk-ecefe4)] pb-2.5 pt-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[16px] font-semibold text-[#252a1b]">{title}</span>
+                      <span className="truncate text-[16px] font-semibold text-[color:var(--tk-252a1b)]">{title}</span>
                       {r.last && (
-                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[#647d3a]" : "text-[#858a73]"}`}>{listTime(r.last.createdAt)}</span>
+                        <span className={`shrink-0 text-[12px] ${r.unread ? "font-semibold text-[color:var(--tk-647d3a)]" : "text-[color:var(--tk-858a73)]"}`}>{listTime(r.last.createdAt)}</span>
                       )}
                     </div>
                     <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className={`truncate text-[14px] ${typing ? "font-medium text-[#2fb344]" : "text-[#676d55]"}`}>
+                      <span className={`truncate text-[14px] ${typing ? "font-medium text-[#2fb344]" : "text-[color:var(--tk-676d55)]"}`}>
                         {typing ? "a escrever…" : (
                           <>
                             {r.last && !r.isGroup && r.last.userId === me.id && !r.last.deleted && (
@@ -1432,7 +1449,7 @@ function RoomView({
         <TopBar onBack={() => go("")}>
           <span className="font-semibold">Conversa</span>
         </TopBar>
-        <p className="p-8 text-center text-[#676d55]">Esta conversa já não existe.</p>
+        <p className="p-8 text-center text-[color:var(--tk-676d55)]">Esta conversa já não existe.</p>
       </>
     );
 
@@ -1457,20 +1474,20 @@ function RoomView({
         onScroll={onScroll}
         className="flex-1 overflow-y-auto px-2.5 py-3"
         style={{
-          background: "#e9ecdf",
-          backgroundImage: "radial-gradient(#d6dcc2 1.2px, transparent 1.2px)",
+          background: "var(--tk-e9ecdf)",
+          backgroundImage: "radial-gradient(var(--tk-d6dcc2) 1.2px, transparent 1.2px)",
           backgroundSize: "22px 22px",
         }}
       >
         {hasMore && (
           <div className="py-2 text-center">
-            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[#647d3a] shadow-sm">
+            <button onClick={loadOlder} className="rounded-full bg-white/80 px-3 py-1 text-[13px] text-[color:var(--tk-647d3a)] shadow-sm">
               Ver mensagens antigas
             </button>
           </div>
         )}
         {loaded && !msgs.length && (
-          <div className="mx-auto mt-10 max-w-[260px] rounded-2xl bg-white/90 p-4 text-center text-[14px] text-[#676d55] shadow-sm">
+          <div className="mx-auto mt-10 max-w-[260px] rounded-2xl bg-white/90 p-4 text-center text-[14px] text-[color:var(--tk-676d55)] shadow-sm">
             Ainda não há mensagens. Escreve a primeira! ✨
           </div>
         )}
@@ -1491,7 +1508,7 @@ function RoomView({
             <div key={m.id} id={`msg-${m.id}`}>
               {showDay && (
                 <div className="my-3 text-center">
-                  <span className="rounded-lg bg-white/90 px-3 py-1 text-[12.5px] font-medium text-[#676d55] shadow-sm">{dayLabel(d)}</span>
+                  <span className="rounded-lg bg-white/90 px-3 py-1 text-[12.5px] font-medium text-[color:var(--tk-676d55)] shadow-sm">{dayLabel(d)}</span>
                 </div>
               )}
               {system ? (
@@ -1515,8 +1532,8 @@ function RoomView({
                       if (m.failed) send({ text: m.text ?? undefined, image: m.localImage, ...(m.replyToId ? { replyToId: m.replyToId } : {}) }, m.id, m.replyTo);
                       else if (!m.deleted && !m.pending) setMenuFor(m);
                     }}
-                    className={`relative max-w-full transition-shadow ${flash === m.id ? "ring-4 ring-[#647d3a]/40" : ""} ${big ? "" : "rounded-2xl px-2.5 py-1.5 shadow-sm"} ${
-                      big ? "" : mine ? "bg-[#d6e2b4] text-[#21261a]" : "bg-white text-[#21261a]"
+                    className={`relative max-w-full transition-shadow ${flash === m.id ? "ring-4 ring-[color:var(--tk-b2bf8f)]" : ""} ${big ? "" : "rounded-2xl px-2.5 py-1.5 shadow-sm"} ${
+                      big ? "" : mine ? "bg-[color:var(--tk-d6e2b4)] text-[color:var(--tk-21261a)]" : "bg-white text-[color:var(--tk-21261a)]"
                     } ${!grouped && !big ? (mine ? "rounded-br-md" : "rounded-bl-md") : ""}`}
                   >
                     {!mine && shownRoom?.isGroup && !grouped && author && !big && (
@@ -1532,16 +1549,16 @@ function RoomView({
                           jumpTo(m.replyTo!.id);
                         }}
                         className="mb-1 block w-full min-w-[140px] rounded-lg border-l-4 bg-black/5 px-2 py-1 text-left text-[13px] leading-snug"
-                        style={{ borderColor: m.replyTo.userId ? colorFor(m.replyTo.userId) : "#858a73" }}
+                        style={{ borderColor: m.replyTo.userId ? colorFor(m.replyTo.userId) : "var(--tk-858a73)" }}
                       >
-                        <span className="block font-semibold" style={{ color: m.replyTo.userId ? colorFor(m.replyTo.userId) : "#858a73" }}>
+                        <span className="block font-semibold" style={{ color: m.replyTo.userId ? colorFor(m.replyTo.userId) : "var(--tk-858a73)" }}>
                           {m.replyTo.userId === me.id ? "Tu" : (m.replyTo.userId && byId.get(m.replyTo.userId)?.name) || "Alguém"}
                         </span>
-                        <span className="line-clamp-2 text-[#5a604a]">{quotedPreview(m.replyTo)}</span>
+                        <span className="line-clamp-2 text-[color:var(--tk-5a604a)]">{quotedPreview(m.replyTo)}</span>
                       </button>
                     )}
                     {m.deleted ? (
-                      <span className="text-[15px] italic text-[#858a73]">🚫 Mensagem apagada</span>
+                      <span className="text-[15px] italic text-[color:var(--tk-858a73)]">🚫 Mensagem apagada</span>
                     ) : (
                       <>
                         {imgSrc && (
@@ -1563,7 +1580,7 @@ function RoomView({
                         )}
                       </>
                     )}
-                    <span className={`float-right ml-2 mt-1.5 flex items-center gap-1 text-[11px] leading-none text-[#858a73] ${big ? "rounded-full bg-white/80 px-1.5 py-1" : ""}`}>
+                    <span className={`float-right ml-2 mt-1.5 flex items-center gap-1 text-[11px] leading-none text-[color:var(--tk-858a73)] ${big ? "rounded-full bg-white/80 px-1.5 py-1" : ""}`}>
                       {hhmm(d)}
                       {mine && !m.deleted && (m.failed ? <span className="text-[#e03131]">⚠ tocar para reenviar</span> : m.pending ? <span>🕓</span> : <Ticks read={readBy(m)} />)}
                     </span>
@@ -1578,11 +1595,11 @@ function RoomView({
                             onClick={() => react(m, r.emoji)}
                             title={r.userIds.map((u) => (u === me.id ? "Tu" : byId.get(u)?.name || "?")).join(", ")}
                             className={`flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[13px] leading-none shadow-sm ${
-                              minePick ? "border-[#9fb26f] bg-[#e6eed3]" : "border-[#e2e6d6] bg-white"
+                              minePick ? "border-[color:var(--tk-9fb26f)] bg-[color:var(--tk-e6eed3)]" : "border-[color:var(--tk-e2e6d6)] bg-white"
                             }`}
                           >
                             <span className="text-[15px]">{r.emoji}</span>
-                            {r.userIds.length > 1 && <span className="text-[#676d55]">{r.userIds.length}</span>}
+                            {r.userIds.length > 1 && <span className="text-[color:var(--tk-676d55)]">{r.userIds.length}</span>}
                           </button>
                         );
                       })}
@@ -1598,7 +1615,7 @@ function RoomView({
           <div className="mt-2 flex">
             <div className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-3 shadow-sm">
               {[0, 1, 2].map((i) => (
-                <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-[#b2bf8f]" style={{ animationDelay: `${i * 0.15}s` }} />
+                <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--tk-b2bf8f)]" style={{ animationDelay: `${i * 0.15}s` }} />
               ))}
             </div>
           </div>
@@ -1615,7 +1632,7 @@ function RoomView({
       )}
 
       {replyingTo && (
-        <div className="flex shrink-0 items-center gap-2 bg-[#e9ecdf] px-3 pt-2">
+        <div className="flex shrink-0 items-center gap-2 bg-[color:var(--tk-e9ecdf)] px-3 pt-2">
           <div
             className="min-w-0 flex-1 rounded-xl border-l-4 bg-white px-3 py-1.5 text-[13px] leading-snug"
             style={{ borderColor: colorFor(replyingTo.userId) }}
@@ -1623,16 +1640,16 @@ function RoomView({
             <div className="font-semibold" style={{ color: colorFor(replyingTo.userId) }}>
               A responder a {replyingTo.userId === me.id ? "ti próprio" : byId.get(replyingTo.userId)?.name || "Alguém"}
             </div>
-            <div className="truncate text-[#5a604a]">{quotedPreview(replyingTo)}</div>
+            <div className="truncate text-[color:var(--tk-5a604a)]">{quotedPreview(replyingTo)}</div>
           </div>
-          <button onClick={() => setReplyingTo(null)} className="rounded-full p-1.5 text-[#676d55]" aria-label="Cancelar resposta">
+          <button onClick={() => setReplyingTo(null)} className="rounded-full p-1.5 text-[color:var(--tk-676d55)]" aria-label="Cancelar resposta">
             <Icon d={I.x} size={18} />
           </button>
         </div>
       )}
-      <div className="flex shrink-0 items-end gap-2 bg-[#e9ecdf] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
+      <div className="flex shrink-0 items-end gap-2 bg-[color:var(--tk-e9ecdf)] px-2 pt-1.5" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
         <div className="flex min-h-[48px] flex-1 items-end rounded-3xl bg-white pl-1 shadow-sm">
-          <button onClick={() => fileRef.current?.click()} className="p-3 text-[#858a73] active:text-[#647d3a]" aria-label="Enviar foto">
+          <button onClick={() => fileRef.current?.click()} className="p-3 text-[color:var(--tk-858a73)] active:text-[color:var(--tk-647d3a)]" aria-label="Enviar foto">
             <Icon d={I.image} />
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
@@ -1649,7 +1666,7 @@ function RoomView({
             }}
             rows={1}
             placeholder="Mensagem"
-            className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent py-3 pr-3 text-[16px] leading-6 text-[#21261a] outline-none"
+            className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent py-3 pr-3 text-[16px] leading-6 text-[color:var(--tk-21261a)] outline-none"
             style={{ fieldSizing: "content" } as React.CSSProperties}
           />
         </div>
@@ -1683,7 +1700,7 @@ function RoomView({
                 <button
                   key={e}
                   onClick={() => react(menuFor, e)}
-                  className={`flex h-12 w-12 items-center justify-center rounded-full text-[28px] transition active:scale-90 ${picked ? "bg-[#dfe7c6]" : "bg-[#f4f5ee]"}`}
+                  className={`flex h-12 w-12 items-center justify-center rounded-full text-[28px] transition active:scale-90 ${picked ? "bg-[color:var(--tk-dfe7c6)]" : "bg-[color:var(--tk-f4f5ee)]"}`}
                   aria-label={`Reagir com ${e}`}
                 >
                   {e}
@@ -1691,7 +1708,7 @@ function RoomView({
               );
             })}
           </div>
-          <button onClick={() => startReply(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#2b3220] active:bg-[#eff1e7]">
+          <button onClick={() => startReply(menuFor)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[color:var(--tk-2b3220)] active:bg-[color:var(--tk-eff1e7)]">
             <Icon d={I.reply} /> Responder
           </button>
           {menuFor.text && typeof navigator.clipboard?.writeText === "function" && (
@@ -1700,7 +1717,7 @@ function RoomView({
                 navigator.clipboard.writeText(menuFor.text!).catch(() => {});
                 setMenuFor(null);
               }}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[#2b3220] active:bg-[#eff1e7]"
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium text-[color:var(--tk-2b3220)] active:bg-[color:var(--tk-eff1e7)]"
             >
               <Icon d={I.check} /> Copiar texto
             </button>
@@ -1740,9 +1757,9 @@ function RoomView({
                   </span>
                 </button>
                 <input ref={groupPhotoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { setGroupPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-                {photoBusy && <div className="mt-1 text-[13px] text-[#858a73]">A guardar a foto…</div>}
+                {photoBusy && <div className="mt-1 text-[13px] text-[color:var(--tk-858a73)]">A guardar a foto…</div>}
                 {!photoBusy && (shownRoom.avatarVer ?? 0) > 0 && (
-                  <button onClick={() => setGroupPhoto(null)} className="mt-1 text-[13px] text-[#858a73] underline">
+                  <button onClick={() => setGroupPhoto(null)} className="mt-1 text-[13px] text-[color:var(--tk-858a73)] underline">
                     Tirar a foto
                   </button>
                 )}
@@ -1763,30 +1780,30 @@ function RoomView({
                   value={renaming}
                   onChange={(e) => setRenaming(e.target.value)}
                   maxLength={30}
-                  className="min-w-0 flex-1 rounded-xl border border-[#d5dbc2] px-3 py-2 text-[16px] outline-none focus:border-[#647d3a]"
+                  className="min-w-0 flex-1 rounded-xl border border-[color:var(--tk-d5dbc2)] px-3 py-2 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]"
                 />
                 <button disabled={!renaming.trim()} className="rounded-xl px-3 font-semibold text-white disabled:opacity-50" style={{ background: GREEN }}>
                   Guardar
                 </button>
               </form>
             ) : shownRoom.isGroup ? (
-              <button onClick={() => setRenaming(shownRoom.name || "")} className="mt-2 flex items-center gap-1.5 text-xl font-bold text-[#252a1b]" aria-label="Mudar o nome do grupo">
+              <button onClick={() => setRenaming(shownRoom.name || "")} className="mt-2 flex items-center gap-1.5 text-xl font-bold text-[color:var(--tk-252a1b)]" aria-label="Mudar o nome do grupo">
                 {title}
-                <span className="text-[#858a73]">
+                <span className="text-[color:var(--tk-858a73)]">
                   <Icon d={I.pencil} size={16} />
                 </span>
               </button>
             ) : (
-              <div className="mt-2 text-xl font-bold text-[#252a1b]">{title}</div>
+              <div className="mt-2 text-xl font-bold text-[color:var(--tk-252a1b)]">{title}</div>
             )}
-            <div className="text-sm text-[#676d55]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
+            <div className="text-sm text-[color:var(--tk-676d55)]">{shownRoom.isGroup ? `${shownMembers.length} pessoas` : others[0] ? seenLabel(others[0]) : ""}</div>
           </div>
           {shownRoom.isGroup && roomId !== "geral" && (
-            <button onClick={() => { setInfo(false); setAdding(true); }} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left active:bg-[#eff1e7]">
+            <button onClick={() => { setInfo(false); setAdding(true); }} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left active:bg-[color:var(--tk-eff1e7)]">
               <span className="flex h-10 w-10 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
                 <Icon d={I.userPlus} size={20} />
               </span>
-              <span className="font-semibold text-[#252a1b]">Adicionar pessoas</span>
+              <span className="font-semibold text-[color:var(--tk-252a1b)]">Adicionar pessoas</span>
             </button>
           )}
           {shownRoom.isGroup && (
@@ -1806,12 +1823,12 @@ function RoomView({
                           onErr(e);
                         }
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-4 py-2 text-left active:bg-[#eff1e7]"
+                      className="flex w-full items-center gap-3 rounded-xl px-4 py-2 text-left active:bg-[color:var(--tk-eff1e7)]"
                     >
                       <Avatar user={u} token={token} size={40} online={isOnline(u)} />
                       <div className="min-w-0">
-                        <div className="truncate font-semibold text-[#252a1b]">{u.id === me.id ? "Tu" : u.name}</div>
-                        <div className="text-[13px] text-[#858a73]">{seenLabel(u)}</div>
+                        <div className="truncate font-semibold text-[color:var(--tk-252a1b)]">{u.id === me.id ? "Tu" : u.name}</div>
+                        <div className="text-[13px] text-[color:var(--tk-858a73)]">{seenLabel(u)}</div>
                       </div>
                     </button>
                   </li>
@@ -1872,10 +1889,10 @@ function AddMembers({
 
   return (
     <Sheet onClose={onClose}>
-      <div className="px-3 pb-1 text-lg font-bold text-[#252a1b]">Adicionar pessoas</div>
+      <div className="px-3 pb-1 text-lg font-bold text-[color:var(--tk-252a1b)]">Adicionar pessoas</div>
       {error && <p className="mx-3 mb-2 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
-      {users === null && !error && <p className="p-4 text-center text-[#858a73]">A carregar…</p>}
-      {users && !users.length && <p className="p-4 text-center text-[#858a73]">Já estão todos neste grupo.</p>}
+      {users === null && !error && <p className="p-4 text-center text-[color:var(--tk-858a73)]">A carregar…</p>}
+      {users && !users.length && <p className="p-4 text-center text-[color:var(--tk-858a73)]">Já estão todos neste grupo.</p>}
       <ul className="max-h-[45vh] overflow-y-auto">
         {users?.map((u) => {
           const on = picked.has(u.id);
@@ -1888,12 +1905,12 @@ function AddMembers({
                   else n.add(u.id);
                   setPicked(n);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left active:bg-[#eff1e7]"
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left active:bg-[color:var(--tk-eff1e7)]"
               >
                 <Avatar user={u} token={token} size={40} online={isOnline(u)} />
-                <span className="flex-1 truncate font-semibold text-[#252a1b]">{u.name}</span>
+                <span className="flex-1 truncate font-semibold text-[color:var(--tk-252a1b)]">{u.name}</span>
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[#c6ceac]"}`}
+                  className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[color:var(--tk-c6ceac)]"}`}
                   style={on ? { background: GREEN } : undefined}
                 >
                   {on && <Icon d={I.check} size={14} />}
@@ -1925,7 +1942,7 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
         style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-[#d5dbc2]" />
+        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-[color:var(--tk-d5dbc2)]" />
         {children}
       </div>
     </div>
@@ -1979,35 +1996,35 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
               onChange={(e) => setName(e.target.value)}
               maxLength={30}
               placeholder="Nome do grupo (ex: Futebol ⚽)"
-              className="w-full rounded-2xl border border-[#d5dbc2] px-4 py-3 text-[16px] outline-none focus:border-[#647d3a]"
+              className="w-full rounded-2xl border border-[color:var(--tk-d5dbc2)] px-4 py-3 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]"
             />
           )}
-          <div className="flex items-center gap-2 rounded-full bg-[#eff1e7] px-4 py-2 text-[#858a73]">
+          <div className="flex items-center gap-2 rounded-full bg-[color:var(--tk-eff1e7)] px-4 py-2 text-[color:var(--tk-858a73)]">
             <Icon d={I.search} size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar pessoas" className="w-full bg-transparent text-[16px] text-[#2b3220] outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar pessoas" className="w-full bg-transparent text-[16px] text-[color:var(--tk-2b3220)] outline-none" />
           </div>
         </div>
         {error && <p className="mx-3 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
         {!group && (
-          <button onClick={() => setGroup(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[#eff1e7]">
+          <button onClick={() => setGroup(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[color:var(--tk-eff1e7)]">
             <div className="flex h-11 w-11 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
               <Icon d={I.group} size={22} />
             </div>
-            <span className="text-[16px] font-semibold text-[#252a1b]">Novo grupo</span>
+            <span className="text-[16px] font-semibold text-[color:var(--tk-252a1b)]">Novo grupo</span>
           </button>
         )}
         {!group && (
-          <button onClick={() => setInviting(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[#eff1e7]">
+          <button onClick={() => setInviting(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[color:var(--tk-eff1e7)]">
             <div className="flex h-11 w-11 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
               <Icon d={I.userPlus} size={22} />
             </div>
-            <span className="text-[16px] font-semibold text-[#252a1b]">Convidar pessoas para a Tagarela</span>
+            <span className="text-[16px] font-semibold text-[color:var(--tk-252a1b)]">Convidar pessoas para a Tagarela</span>
           </button>
         )}
-        <div className="px-4 pb-1 pt-3 text-[13px] font-semibold uppercase tracking-wide text-[#858a73]">Pessoas</div>
-        {users === null && <p className="p-6 text-center text-[#858a73]">A carregar…</p>}
+        <div className="px-4 pb-1 pt-3 text-[13px] font-semibold uppercase tracking-wide text-[color:var(--tk-858a73)]">Pessoas</div>
+        {users === null && <p className="p-6 text-center text-[color:var(--tk-858a73)]">A carregar…</p>}
         {users && !users.length && (
-          <p className="p-6 text-center text-[#858a73]">Ainda não há mais ninguém. Toca em “Convidar pessoas” para enviares um convite aos teus amigos!</p>
+          <p className="p-6 text-center text-[color:var(--tk-858a73)]">Ainda não há mais ninguém. Toca em “Convidar pessoas” para enviares um convite aos teus amigos!</p>
         )}
         <ul>
           {shown.map((u) => {
@@ -2023,16 +2040,16 @@ function NewChat({ me, token, onErr }: { me: User; token: string; onErr: (e: unk
                     else n.add(u.id);
                     setPicked(n);
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-2 text-left active:bg-[#eff1e7]"
+                  className="flex w-full items-center gap-3 px-4 py-2 text-left active:bg-[color:var(--tk-eff1e7)]"
                 >
                   <Avatar user={u} token={token} size={44} online={isOnline(u)} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] font-semibold text-[#252a1b]">{u.name}</div>
-                    <div className="text-[13px] text-[#858a73]">{seenLabel(u)}</div>
+                    <div className="truncate text-[16px] font-semibold text-[color:var(--tk-252a1b)]">{u.name}</div>
+                    <div className="text-[13px] text-[color:var(--tk-858a73)]">{seenLabel(u)}</div>
                   </div>
                   {group && (
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[#c6ceac]"}`}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-transparent text-white" : "border-[color:var(--tk-c6ceac)]"}`}
                       style={on ? { background: GREEN } : undefined}
                     >
                       {on && <Icon d={I.check} size={14} />}
@@ -2102,7 +2119,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
     logout();
   }
 
-  const input = "w-full rounded-2xl border border-[#d5dbc2] bg-white px-4 py-3 text-[16px] outline-none focus:border-[#647d3a]";
+  const input = "w-full rounded-2xl border border-[color:var(--tk-d5dbc2)] bg-white px-4 py-3 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]";
 
   return (
     <>
@@ -2114,13 +2131,13 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
           <div className="flex flex-col items-center">
             <button onClick={() => fileRef.current?.click()} className="relative" aria-label="Mudar foto">
               <Avatar user={me} token={token} size={128} />
-              <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-4 border-[#f4f5ee] text-white" style={{ background: GREEN }}>
+              <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-4 border-[color:var(--tk-f4f5ee)] text-white" style={{ background: GREEN }}>
                 <Icon d={I.camera} size={18} />
               </span>
             </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
             {me.avatarVer > 0 && (
-              <button disabled={busy} onClick={() => save({ avatar: null }, "Foto removida")} className="mt-2 text-sm text-[#858a73] underline">
+              <button disabled={busy} onClick={() => save({ avatar: null }, "Foto removida")} className="mt-2 text-sm text-[color:var(--tk-858a73)] underline">
                 Tirar a foto
               </button>
             )}
@@ -2135,7 +2152,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
               save({ name }, "Nome atualizado");
             }}
           >
-            <label className="text-sm font-semibold text-[#454c35]">
+            <label className="text-sm font-semibold text-[color:var(--tk-454c35)]">
               Nome
               <div className="mt-1 flex gap-2">
                 <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
@@ -2153,7 +2170,7 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
               save({ pin }, "PIN mudado");
             }}
           >
-            <label className="text-sm font-semibold text-[#454c35]">
+            <label className="text-sm font-semibold text-[color:var(--tk-454c35)]">
               Novo PIN
               <div className="mt-1 flex gap-2">
                 <input
@@ -2172,11 +2189,13 @@ function Profile({ me, token, saveMe, logout, onErr }: { me: User; token: string
             </label>
           </form>
 
-          <button onClick={() => go("#/novidades")} className="mt-8 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[#eff1e7]">
+          <ThemePicker me={me} token={token} saveMe={saveMe} />
+
+          <button onClick={() => go("#/novidades")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[color:var(--tk-eff1e7)]">
             <span className="text-xl">✨</span>
             <span className="flex-1">
-              <span className="block font-semibold text-[#252a1b]">Novidades</span>
-              <span className="block text-[13px] text-[#858a73]">O que mudou em cada versão · versão {LATEST_RELEASE}</span>
+              <span className="block font-semibold text-[color:var(--tk-252a1b)]">Novidades</span>
+              <span className="block text-[13px] text-[color:var(--tk-858a73)]">O que mudou em cada versão · versão {LATEST_RELEASE}</span>
             </span>
             {newRelease && <span className="rounded-full bg-[#f08c00] px-2 py-0.5 text-[12px] font-bold text-white">Novo</span>}
           </button>
@@ -2205,8 +2224,8 @@ function InstallTip() {
   }, []);
   if (standalone) return null;
   return (
-    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[#454c35] shadow-sm">
-      <div className="mb-1 font-semibold text-[#252a1b]">📲 Pôr no ecrã principal</div>
+    <div className="mt-8 rounded-2xl bg-white p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
+      <div className="mb-1 font-semibold text-[color:var(--tk-252a1b)]">📲 Pôr no ecrã principal</div>
       {ios ? (
         <>No Safari, toca em <b>Partilhar</b> (o quadrado com a seta) e depois em <b>Adicionar ao ecrã principal</b>.</>
       ) : (
@@ -2235,13 +2254,13 @@ function Releases() {
           {CHAT_RELEASES.map((r, i) => (
             <section key={r.version} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-[17px] font-bold text-[#252a1b]">{r.title}</h2>
-                {i === 0 && <span className="shrink-0 rounded-full bg-[#e6eed3] px-2 py-0.5 text-[12px] font-semibold text-[#3b4a22]">Atual</span>}
+                <h2 className="text-[17px] font-bold text-[color:var(--tk-252a1b)]">{r.title}</h2>
+                {i === 0 && <span className="shrink-0 rounded-full bg-[color:var(--tk-e6eed3)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--tk-3b4a22)]">Atual</span>}
               </div>
-              <div className="mb-2 text-[13px] text-[#858a73]">
+              <div className="mb-2 text-[13px] text-[color:var(--tk-858a73)]">
                 Versão {r.version} · {fmt(r.date)}
               </div>
-              <ul className="list-disc space-y-1 pl-5 text-[14.5px] leading-snug text-[#454c35]">
+              <ul className="list-disc space-y-1 pl-5 text-[14.5px] leading-snug text-[color:var(--tk-454c35)]">
                 {r.notes.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
@@ -2263,13 +2282,13 @@ function ParentalControl({ me, token, saveMe }: { me: User; token: string; saveM
 
   if (me.isAdmin) {
     return (
-      <button onClick={() => go("#/pais")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[#eff1e7]">
-        <span className="text-[#647d3a]">
+      <button onClick={() => go("#/pais")} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm active:bg-[color:var(--tk-eff1e7)]">
+        <span className="text-[color:var(--tk-647d3a)]">
           <Icon d={I.shield} />
         </span>
         <span className="flex-1">
-          <span className="block font-semibold text-[#252a1b]">Painel dos pais</span>
-          <span className="block text-[13px] text-[#858a73]">Pessoas, PINs, código de acesso</span>
+          <span className="block font-semibold text-[color:var(--tk-252a1b)]">Painel dos pais</span>
+          <span className="block text-[13px] text-[color:var(--tk-858a73)]">Pessoas, PINs, código de acesso</span>
         </span>
       </button>
     );
@@ -2291,13 +2310,13 @@ function ParentalControl({ me, token, saveMe }: { me: User; token: string; saveM
   }
 
   return (
-    <div className="mt-3 rounded-2xl bg-white p-4 text-[14px] text-[#454c35] shadow-sm">
+    <div className="mt-3 rounded-2xl bg-white p-4 text-[14px] text-[color:var(--tk-454c35)] shadow-sm">
       <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 text-left">
-        <span className="text-[#647d3a]">
+        <span className="text-[color:var(--tk-647d3a)]">
           <Icon d={I.shield} />
         </span>
-        <span className="flex-1 font-semibold text-[#252a1b]">Controlo parental</span>
-        <span className="text-[13px] text-[#858a73]">{open ? "fechar" : "só para pais"}</span>
+        <span className="flex-1 font-semibold text-[color:var(--tk-252a1b)]">Controlo parental</span>
+        <span className="text-[13px] text-[color:var(--tk-858a73)]">{open ? "fechar" : "só para pais"}</span>
       </button>
       {open && (
         <form onSubmit={claim} className="mt-3">
@@ -2309,7 +2328,7 @@ function ParentalControl({ me, token, saveMe }: { me: User; token: string; saveM
               type="password"
               autoComplete="off"
               placeholder="código dos pais"
-              className="min-w-0 flex-1 rounded-xl border border-[#d5dbc2] px-3 py-2 text-[16px] outline-none focus:border-[#647d3a]"
+              className="min-w-0 flex-1 rounded-xl border border-[color:var(--tk-d5dbc2)] px-3 py-2 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]"
             />
             <button disabled={busy || !code.trim()} className="rounded-xl px-4 font-semibold text-white disabled:opacity-50" style={{ background: GREEN }}>
               Ativar
@@ -2400,8 +2419,8 @@ function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: 
     run(() => api(`/api/chat/admin/users/${u.id}`, token, { method: "DELETE" }), `${u.name} foi removido(a).`);
   };
 
-  const input = "min-w-0 flex-1 rounded-xl border border-[#d5dbc2] px-3 py-2 text-[16px] outline-none focus:border-[#647d3a]";
-  const action = "flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium active:bg-[#eff1e7]";
+  const input = "min-w-0 flex-1 rounded-xl border border-[color:var(--tk-d5dbc2)] px-3 py-2 text-[16px] outline-none focus:border-[color:var(--tk-647d3a)]";
+  const action = "flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[16px] font-medium active:bg-[color:var(--tk-eff1e7)]";
 
   return (
     <>
@@ -2415,8 +2434,8 @@ function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: 
           {msg && <p className={`mb-4 rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-[#e6f2d8] text-[#3b6b1f]" : "bg-[#ffe3e3] text-[#c92a2a]"}`}>{msg.text}</p>}
 
           <section className="mb-5 rounded-2xl bg-white p-4 shadow-sm">
-            <h2 className="mb-1 font-bold text-[#252a1b]">Código de acesso</h2>
-            <p className="mb-3 text-[14px] text-[#676d55]">
+            <h2 className="mb-1 font-bold text-[color:var(--tk-252a1b)]">Código de acesso</h2>
+            <p className="mb-3 text-[14px] text-[color:var(--tk-676d55)]">
               É o código para criar perfil (vai também nos convites). Atual: <b className="select-all">{code || "…"}</b>
             </p>
             <form onSubmit={changeCode} className="flex gap-2">
@@ -2428,23 +2447,23 @@ function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: 
           </section>
 
           <section className="rounded-2xl bg-white p-2 shadow-sm">
-            <h2 className="px-2 pb-1 pt-2 font-bold text-[#252a1b]">Pessoas {users ? `(${users.length})` : ""}</h2>
-            <p className="px-2 pb-2 text-[13px] text-[#858a73]">Toca numa pessoa para repor o PIN, dar o controlo parental ou remover.</p>
-            {users === null && <p className="p-4 text-center text-[#858a73]">A carregar…</p>}
+            <h2 className="px-2 pb-1 pt-2 font-bold text-[color:var(--tk-252a1b)]">Pessoas {users ? `(${users.length})` : ""}</h2>
+            <p className="px-2 pb-2 text-[13px] text-[color:var(--tk-858a73)]">Toca numa pessoa para repor o PIN, dar o controlo parental ou remover.</p>
+            {users === null && <p className="p-4 text-center text-[color:var(--tk-858a73)]">A carregar…</p>}
             <ul>
               {users?.map((u) => (
                 <li key={u.id}>
-                  <button onClick={() => setSelected(u)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left active:bg-[#eff1e7]">
+                  <button onClick={() => setSelected(u)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left active:bg-[color:var(--tk-eff1e7)]">
                     <Avatar user={{ ...u }} token={token} size={42} online={isOnline(u)} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 truncate font-semibold text-[#252a1b]">
+                      <span className="flex items-center gap-1.5 truncate font-semibold text-[color:var(--tk-252a1b)]">
                         {u.name}
-                        {u.id === me.id && <span className="text-[12px] font-normal text-[#858a73]">(tu)</span>}
+                        {u.id === me.id && <span className="text-[12px] font-normal text-[color:var(--tk-858a73)]">(tu)</span>}
                         {u.isAdmin && (
-                          <span className="rounded-full bg-[#e6eed3] px-1.5 text-[11px] font-semibold text-[#3b4a22]">pais</span>
+                          <span className="rounded-full bg-[color:var(--tk-e6eed3)] px-1.5 text-[11px] font-semibold text-[color:var(--tk-3b4a22)]">pais</span>
                         )}
                       </span>
-                      <span className="block text-[12.5px] text-[#858a73]">
+                      <span className="block text-[12.5px] text-[color:var(--tk-858a73)]">
                         {seenLabel(u)} · {u.messages} {u.messages === 1 ? "mensagem" : "mensagens"} · desde {new Date(u.createdAt).toLocaleDateString("pt-PT")}
                       </span>
                     </span>
@@ -2460,13 +2479,13 @@ function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: 
         <Sheet onClose={() => setSelected(null)}>
           <div className="flex items-center gap-3 px-4 pb-2">
             <Avatar user={selected} token={token} size={48} />
-            <div className="text-lg font-bold text-[#252a1b]">{selected.name}</div>
+            <div className="text-lg font-bold text-[color:var(--tk-252a1b)]">{selected.name}</div>
           </div>
-          <button disabled={busy} onClick={() => resetPin(selected)} className={`${action} text-[#2b3220]`}>
+          <button disabled={busy} onClick={() => resetPin(selected)} className={`${action} text-[color:var(--tk-2b3220)]`}>
             <Icon d={I.pencil} /> Repor o PIN
           </button>
           {selected.id !== me.id && (
-            <button disabled={busy} onClick={() => toggleAdmin(selected)} className={`${action} text-[#2b3220]`}>
+            <button disabled={busy} onClick={() => toggleAdmin(selected)} className={`${action} text-[color:var(--tk-2b3220)]`}>
               <Icon d={I.shield} /> {selected.isAdmin ? "Tirar o controlo parental" : "Dar o controlo parental"}
             </button>
           )}
@@ -2478,5 +2497,53 @@ function AdminPanel({ me, token, onErr }: { me: User; token: string; onErr: (e: 
         </Sheet>
       )}
     </>
+  );
+}
+
+// ---------- cor da app ----------
+function ThemePicker({ me, token, saveMe }: { me: User; token: string; saveMe: (u: User) => void }) {
+  const current = isThemeId(me.theme) ? me.theme : DEFAULT_THEME;
+  const [error, setError] = useState("");
+
+  async function pick(id: string) {
+    if (id === current) return;
+    setError("");
+    const before = me;
+    saveMe({ ...me, theme: id }); // muda logo; volta atrás se falhar
+    try {
+      const r = await api<{ user: User }>("/api/chat/me", token, { method: "PUT", body: { theme: id } });
+      saveMe(r.user);
+    } catch (e) {
+      saveMe(before);
+      setError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="mt-8 rounded-2xl bg-white p-4 shadow-sm">
+      <div className="mb-1 font-semibold text-[color:var(--tk-252a1b)]">🎨 Cor da app</div>
+      <p className="mb-3 text-[13px] text-[color:var(--tk-858a73)]">Só muda no que tu vês, em todos os teus telemóveis.</p>
+      <div className="grid grid-cols-3 gap-2">
+        {THEMES.map((t) => {
+          const on = t.id === current;
+          return (
+            <button
+              key={t.id}
+              onClick={() => pick(t.id)}
+              aria-pressed={on}
+              className={`flex flex-col items-center gap-1 rounded-xl border-2 px-1 py-2 text-[13.5px] transition active:scale-95 ${
+                on ? "border-[color:var(--tk-647d3a)] bg-[color:var(--tk-eff1e7)] font-semibold" : "border-transparent bg-[color:var(--tk-f4f5ee)]"
+              }`}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white shadow-sm" style={{ background: t.main }}>
+                {on && <Icon d={I.check} size={14} />}
+              </span>
+              <span className="text-[color:var(--tk-252a1b)]">{t.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {error && <p className="mt-2 rounded-xl bg-[#ffe3e3] px-3 py-2 text-sm text-[#c92a2a]">{error}</p>}
+    </div>
   );
 }
