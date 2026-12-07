@@ -363,7 +363,15 @@ const fmtMs = (ms: number) => {
   const t = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 };
-const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|️|‍|\s)+$/u;
+// Mensagem só com emojis (mostra-se em grande). Criada com cuidado: navegadores
+// antigos (Chrome < 64) não conhecem \p{...} e a app não pode deixar de arrancar.
+const EMOJI_ONLY: { test: (t: string) => boolean } = (() => {
+  try {
+    return new RegExp("^(?:\\p{Extended_Pictographic}|\\p{Emoji_Modifier}|\\uFE0F|\\u200D|\\s)+$", "u");
+  } catch {
+    return { test: () => false };
+  }
+})();
 function MessageText({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
   return (
@@ -718,6 +726,9 @@ export default function ChatApp() {
 
   useEffect(() => {
     applyTheme(store.get(KEY_THEME));
+    // A app arrancou: o aviso de "navegador antigo" (em page.tsx) já não aparece.
+    document.documentElement.setAttribute("data-tagarela", "ok");
+    document.getElementById("tg-old")?.remove(); // se o aviso apareceu num telemóvel lento
     // Link de convite: /chat#/convite/CÓDIGO/NOME. Guarda-se e tira-se do endereço.
     const inv = /^#\/convite\/([^/]+)(?:\/([^/]*))?/.exec(window.location.hash);
     if (inv) {
