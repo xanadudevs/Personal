@@ -50,7 +50,8 @@ export const BASE_NOTES: Record<string, string> = {
   "2026-12-22": "Alteração: ficam com a Rita (era a terça alternada com o Bruno)",
   "2026-12-24": "Passam a Consoada com o Bruno",
   "2026-12-25": "Passam o Natal com a Rita",
-  "2026-12-28": "Alteração: ficam contigo de dia",
+  "2026-12-28": "Alteração: ficam contigo",
+  "2026-12-29": "Vão para a Rita",
 };
 
 export const HOLIDAYS: Record<string, string> = {
