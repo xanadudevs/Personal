@@ -2,20 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-// App web-mobile "Miúdos 2026": sem login, protegida por uma chave guardada
+// App web-mobile "Miúdos" (2026 e 2027 provisório): sem login, protegida por uma chave guardada
 // neste dispositivo (localStorage). Qualquer pessoa com a chave vê e altera os dias.
 
 interface Data {
   year: number;
+  years: number[];
+  provisionalFrom: string;
   S: string;
   notes: Record<string, string>;
   holidays: Record<string, string>;
   manual: string[];
 }
 
-const Y = 2026;
+const Y0 = 2026; // o índice de um dia conta desde 1 de janeiro de 2026
+const NDAYS = 730; // 2026 + 2027
 const MS = 86400000;
-const D0 = Date.UTC(Y, 0, 1);
+const D0 = Date.UTC(Y0, 0, 1);
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const WDL = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -102,7 +105,7 @@ export default function MiudosApp() {
     }
     setToken(fromUrl || readToken());
     const i = idx(localToday());
-    setSel(i >= 0 && i < 365 ? i : 0);
+    setSel(i >= 0 && i < NDAYS ? i : 0);
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/miudos-sw.js").catch(() => {});
   }, []);
 
@@ -125,7 +128,7 @@ function Gate({ error, loading, offline, onSubmit }: { error: string; loading: b
   const [v, setV] = useState("");
   return (
     <div className="mx-auto mt-10 max-w-sm space-y-4 rounded-2xl border border-[#e0e4ea] bg-white p-5">
-      <h1 className="text-2xl font-extrabold">Miúdos 2026</h1>
+      <h1 className="text-2xl font-extrabold">Miúdos</h1>
       {loading ? (
         <p className="text-sm text-[#5d6977]">{offline ? "Sem ligação. Tenta outra vez quando houver rede." : "A carregar…"}</p>
       ) : (
@@ -153,6 +156,9 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
   const manual = useMemo(() => new Set(data.manual), [data.manual]);
   const iso = isoOf(sel);
   const c = S[sel];
+  const [yv, setYv] = useState(dt(sel).getUTCFullYear());
+  const selYearNow = dt(sel).getUTCFullYear();
+  useEffect(() => setYv(selYearNow), [selYearNow]);
 
   const run = (i: number): [number, number] => {
     let a = i, b = i;
@@ -186,23 +192,29 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
   }
 
   const m = dt(sel).getUTCMonth();
-  let nb = 0, nr = 0;
-  for (let k = 0; k < S.length; k++) if (dt(k).getUTCMonth() === m) { if (S[k] === "B") nb++; else if (S[k] === "R") nr++; }
-  const yb = [...S].filter((x) => x === "B").length;
-  const yr = [...S].filter((x) => x === "R").length;
+  const selYear = dt(sel).getUTCFullYear();
+  let nb = 0, nr = 0, yb = 0, yr = 0;
+  for (let k = 0; k < S.length; k++) {
+    if (dt(k).getUTCFullYear() !== selYear) continue;
+    if (S[k] === "B") yb++; else if (S[k] === "R") yr++;
+    if (dt(k).getUTCMonth() === m) { if (S[k] === "B") nb++; else if (S[k] === "R") nr++; }
+  }
+  const prov = (d: string) => d >= data.provisionalFrom;
+  const isProv = prov(iso);
 
-  const go = (i: number) => i >= 0 && i < 365 && setSel(i);
+  const go = (i: number) => i >= 0 && i < NDAYS && setSel(i);
   const swapDay = swap ? "Dia de troca: ver a lista para a troca, mais abaixo" : "";
   const statusBg = c === "B" ? "bg-[#e2f2d8] text-[#2c5716]" : c === "R" ? "bg-[#dcecf8] text-[#12466d]" : "bg-[#eceff2]";
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h1 className="text-2xl font-extrabold">Miúdos 2026</h1>
+        <h1 className="text-2xl font-extrabold">Miúdos</h1>
         <div className="flex gap-3 text-sm text-[#5d6977]">
           <span><i className="mr-1 inline-block h-3 w-3 rounded bg-[#5fa83a] align-middle" />Bruno</span>
           <span><i className="mr-1 inline-block h-3 w-3 rounded bg-[#2f86c4] align-middle" />Rita</span>
           <span><i className="mr-1 inline-block h-3 w-3 rounded align-middle ring-2 ring-inset ring-[#e8a100]" />Feriado</span>
+          <span><i className="mr-1 inline-block h-3 w-3 rounded border border-dashed border-[#5d6977] align-middle opacity-60" />Provisório</span>
         </div>
       </div>
       {offline && <p className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">Sem ligação: a mostrar a última versão. Só consegues alterar dias com rede.</p>}
@@ -212,17 +224,17 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
           <div className="flex gap-2">
             <button className={btn} aria-label="Dia anterior" onClick={() => go(sel - 1)}>‹</button>
             <input
-              type="date" min="2026-01-01" max="2026-12-31" value={iso}
+              type="date" min="2026-01-01" max="2027-12-31" value={iso}
               onChange={(e) => e.target.value && go(idx(e.target.value))}
               className="min-w-0 flex-1 rounded-xl border border-[#e0e4ea] bg-[#f3f5f7] px-2 py-2 text-base font-semibold"
             />
             <button className={btn} aria-label="Dia seguinte" onClick={() => go(sel + 1)}>›</button>
-            <button className={btn} onClick={() => { const i = idx(today); go(i < 0 ? 0 : i > 364 ? 364 : i); }}>Hoje</button>
+            <button className={btn} onClick={() => { const i = idx(today); go(i < 0 ? 0 : i > NDAYS - 1 ? NDAYS - 1 : i); }}>Hoje</button>
           </div>
 
           <div className={`flex flex-col gap-1 rounded-xl p-4 ${statusBg}`} aria-live="polite">
             <div className="text-sm font-semibold opacity-85">
-              {fmtLong(sel).replace(/^./, (x) => x.toUpperCase())}{iso === today ? " · hoje" : ""}{manual.has(iso) ? " · alterado" : ""}
+              {fmtLong(sel).replace(/^./, (x) => x.toUpperCase())}{iso === today ? " · hoje" : ""}{manual.has(iso) ? " · alterado" : ""}{isProv ? " · provisório" : ""}
             </div>
             {c === "?" ? (
               <>
@@ -243,6 +255,7 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
                 )}
               </>
             )}
+            {isProv && <div className="mt-1 text-sm font-semibold">Calendário provisório: ainda pode mudar</div>}
             {swapDay && <div className="mt-1 text-sm font-bold">{swapDay}</div>}
             {HOL[iso] && <div className="mt-1 text-sm">Feriado: {HOL[iso]}</div>}
             {dayNotes.map((t, i) => <div key={i} className="mt-1 text-sm">• {t}</div>)}
@@ -254,7 +267,7 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
             <div className="text-sm font-semibold text-[#5d6977]">Semana de {fmt(Math.max(mon, 0))}</div>
             <div className="grid grid-cols-7 gap-1">
               {Array.from({ length: 7 }, (_, k) => mon + k).map((i) =>
-                i < 0 || i > 364 ? <div key={i} /> : (
+                i < 0 || i > NDAYS - 1 ? <div key={i} /> : (
                   <button key={i} onClick={() => setSel(i)} aria-label={fmtLong(i)}
                     className={`flex flex-col rounded-lg py-1.5 text-white ${bg(S[i])} ${i === sel ? "ring-2 ring-[#1d2530] ring-offset-2" : ""}`}>
                     <small className="text-[11px] uppercase opacity-90">{WD[dt(i).getUTCDay()]}</small>
@@ -281,7 +294,7 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
           <div className="flex flex-wrap gap-2">
             <Stat n={nb} t={`dias contigo em ${MONTHS[m]}`} cls="text-[#5fa83a]" />
             <Stat n={nr} t={`dias com a Rita em ${MONTHS[m]}`} cls="text-[#2f86c4]" />
-            <Stat n={`${yb} / ${yr}`} t="no ano (tu / Rita)" cls="" />
+            <Stat n={`${yb} / ${yr}`} t={`em ${selYear} (tu / Rita)`} cls="" />
           </div>
         </div>
       </section>
@@ -289,11 +302,19 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
       <Checklist today={today} S={S} />
 
       <section className="rounded-2xl border border-[#e0e4ea] bg-white p-4">
-        <h2 className="mb-3 font-bold">Ano completo</h2>
+        <h2 className="mb-2 font-bold">Ano completo</h2>
+        <div className="mb-3 flex flex-wrap gap-2">
+          {data.years.map((yy) => (
+            <button key={yy} type="button" aria-pressed={yv === yy} onClick={() => setYv(yy)}
+              className={`min-h-[40px] rounded-xl border px-3 text-sm font-semibold ${yv === yy ? "border-[#1d2530] bg-[#1d2530] text-white" : "border-[#e0e4ea] bg-white"}`}>
+              {yy}{prov(`${yy}-12-31`) ? " · provisório" : ""}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
           {MONTHS.map((name, mi) => {
-            const days = new Date(Date.UTC(Y, mi + 1, 0)).getUTCDate();
-            const off = (new Date(Date.UTC(Y, mi, 1)).getUTCDay() + 6) % 7;
+            const days = new Date(Date.UTC(yv, mi + 1, 0)).getUTCDate();
+            const off = (new Date(Date.UTC(yv, mi, 1)).getUTCDay() + 6) % 7;
             return (
               <div key={name}>
                 <h3 className="mb-1 text-sm font-bold capitalize">{name}</h3>
@@ -301,12 +322,12 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
                   {["s", "t", "q", "q", "s", "s", "d"].map((w, k) => <div key={k} className="text-center text-[10px] font-semibold uppercase text-[#5d6977]">{w}</div>)}
                   {Array.from({ length: off }, (_, k) => <div key={"o" + k} />)}
                   {Array.from({ length: days }, (_, k) => {
-                    const i = idx(`${Y}-${String(mi + 1).padStart(2, "0")}-${String(k + 1).padStart(2, "0")}`);
+                    const i = idx(`${yv}-${String(mi + 1).padStart(2, "0")}-${String(k + 1).padStart(2, "0")}`);
                     const di = isoOf(i);
                     return (
                       <button key={k} onClick={() => { setSel(i); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                         aria-label={`${fmtLong(i)}: ${S[i] === "B" ? "Bruno" : S[i] === "R" ? "Rita" : "sem indicação"}`}
-                        className={`relative aspect-square rounded text-[11px] font-semibold text-white ${bg(S[i])} ${HOL[di] ? "ring-2 ring-inset ring-[#e8a100]" : ""} ${i === sel ? "outline outline-2 outline-offset-1 outline-[#1d2530]" : ""} ${di === today ? "underline underline-offset-2" : ""}`}>
+                        className={`relative aspect-square rounded text-[11px] font-semibold text-white ${bg(S[i])} ${prov(di) ? "opacity-70" : ""} ${HOL[di] ? "ring-2 ring-inset ring-[#e8a100]" : ""} ${i === sel ? "outline outline-2 outline-offset-1 outline-[#1d2530]" : ""} ${di === today ? "underline underline-offset-2" : ""}`}>
                         {k + 1}
                         {(NOTES[di] || manual.has(di)) && <span className="absolute right-[2px] top-[2px] h-[5px] w-[5px] rounded-full bg-white" />}
                       </button>
@@ -318,7 +339,7 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
           })}
         </div>
       </section>
-      <p className="max-w-prose text-xs text-[#5d6977]">Os pontos brancos marcam dias com nota ou alteração. As alterações ficam guardadas para todos os que têm a chave.</p>
+      <p className="max-w-prose text-xs text-[#5d6977]">Os pontos brancos marcam dias com nota ou alteração. Os dias mais claros (2027) são provisórios (2027, da folha v1). As alterações ficam guardadas para todos os que têm a chave.</p>
     </div>
   );
 }
@@ -395,7 +416,7 @@ function EditDay({ iso, current, notes, isManual, token, onSaved }: { iso: strin
 
 // lista da troca: marcações guardadas neste dispositivo, por troca
 function Checklist({ today, S }: { today: string; S: string }) {
-  const t = Math.min(Math.max(idx(today), 0), 364);
+  const t = Math.min(Math.max(idx(today), 0), NDAYS - 1);
   let k = t;
   while (k > 0 && !(S[k - 1] !== S[k] && S[k - 1] !== "?" && S[k] !== "?")) k--;
   const KEY = "troca:" + isoOf(k);

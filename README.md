@@ -110,3 +110,11 @@ API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
 
 ## Estado
 Primeiro deploy na Vercel.
+
+## 2027 (provisório)
+
+O calendário de 2027 vem da folha "Miudos - Rita e Bruno 2027 v1" e aparece
+marcado como **provisório** (separador "2027 · provisório", dias mais claros e
+aviso no cartão do dia). Está em `src/lib/miudosData.ts` (`BASE_S_2027`,
+`BASE_NOTES_2027`, `HOLIDAYS_2027`). Quando for confirmado, muda
+`PROVISIONAL_FROM` para uma data futura (ex.: `"9999-01-01"`) para tirar a marca.

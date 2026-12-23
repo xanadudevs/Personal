@@ -66,3 +66,66 @@ export const HOLIDAYS: Record<string, string> = {
   "2026-12-24": "Véspera de Natal",
   "2026-12-25": "Natal",
 };
+
+// --- 2027 (PROVISÓRIO), da folha "Miudos - Rita e Bruno 2027 v1" ---
+// Mesmo formato que 2026. Quando o calendário for confirmado, põe
+// PROVISIONAL_FROM a "9999-01-01" (ou apaga-o) e a marca "provisório" desaparece.
+export const PROVISIONAL_FROM = "2027-01-01";
+
+export const BASE_S_2027 =
+  "RRRRBBBRRRRRRRRRRRBBBBBBRRRBBBBRRBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBRRRRRRRRRRRRRRRRRBBBBBBBBBBBBRRRRRRRRBBBBB?RRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRRRRRRRRRRRRBBBBBBBBBBBBBBRRRRRRBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRBBBBBBBRRRRRRRBBBBBRRRRRRRRRBBBBBBRRRRRRRRBBBBBBRRRRRRRRRRRRBBBBBBR";
+
+export const BASE_NOTES_2027: Record<string, string> = {
+  "2027-01-08": "Estes dias são os de 29, 30 e 31 jan | O Bruno deixa-os na escola",
+  "2027-01-09": "Estes dias são os de 29, 30 e 31 jan",
+  "2027-01-10": "Estes dias são os de 29, 30 e 31 jan",
+  "2027-01-29": "Estes dias são os de 8, 9 e 10 jan",
+  "2027-01-30": "Estes dias são os de 8, 9 e 10 jan",
+  "2027-01-31": "Estes dias são os de 8, 9 e 10 jan",
+  "2027-02-03": "Francisco sem aulas",
+  "2027-02-04": "Francisco sem aulas",
+  "2027-02-05": "Francisco sem aulas",
+  "2027-02-08": "Francisco e Manuel sem aulas",
+  "2027-02-10": "Francisco e Manuel sem aulas",
+  "2027-03-19": "Dia do Pai",
+  "2027-03-23": "Francisco e Manuel sem aulas",
+  "2027-03-24": "Francisco e Manuel sem aulas",
+  "2027-03-25": "Francisco e Manuel sem aulas",
+  "2027-03-29": "Francisco e Manuel sem aulas",
+  "2027-03-30": "Francisco e Manuel sem aulas",
+  "2027-03-31": "Francisco e Manuel sem aulas",
+  "2027-04-01": "Francisco e Manuel sem aulas",
+  "2027-04-02": "Francisco e Manuel sem aulas",
+  "2027-05-02": "Dia da Mãe: ficam com a Rita. A Rita vai buscá-los de manhã",
+  "2027-05-19": "Anos da mãe da Rita a 21. A Rita viaja no fim de semana, de 19 a 23: dias ajustados",
+  "2027-06-13": "Santo António: a folha não indica com quem ficam",
+  "2027-12-20": "Férias dos miúdos",
+  "2027-12-21": "Férias dos miúdos",
+  "2027-12-22": "Férias dos miúdos",
+  "2027-12-23": "Férias dos miúdos",
+  "2027-12-24": "Passam a Consoada com a Rita",
+  "2027-12-25": "Passam o Natal com o Bruno, ao almoço",
+  "2027-12-27": "Férias dos miúdos",
+  "2027-12-28": "Férias dos miúdos",
+  "2027-12-29": "Férias dos miúdos",
+  "2027-12-30": "Férias dos miúdos",
+  "2027-12-31": "Férias dos miúdos",
+};
+
+export const HOLIDAYS_2027: Record<string, string> = {
+  "2027-01-01": "Ano Novo",
+  "2027-02-09": "Carnaval",
+  "2027-03-26": "Sexta-feira Santa",
+  "2027-03-28": "Páscoa",
+  "2027-04-25": "Dia da Liberdade",
+  "2027-05-01": "Dia do Trabalhador",
+  "2027-05-27": "Corpo de Deus",
+  "2027-06-10": "Dia de Portugal",
+  "2027-06-13": "Santo António",
+  "2027-08-15": "Assunção de Nossa Senhora",
+  "2027-10-05": "Implantação da República",
+  "2027-11-01": "Todos os Santos",
+  "2027-12-01": "Restauração da Independência",
+  "2027-12-08": "Imaculada Conceição",
+  "2027-12-25": "Natal",
+};
