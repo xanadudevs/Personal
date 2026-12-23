@@ -1,5 +1,5 @@
 // Service worker da app: abre mesmo sem rede com a última versão vista.
-const CACHE = "miudos-v1";
+const CACHE = "miudos-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
