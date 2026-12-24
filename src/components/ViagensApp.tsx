@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import NovaIorqueNeve from "@/components/NovaIorqueNeve";
 import { CATEGORIES, TRIP_TYPES, type Idea, type TripItemView, type TripView, type ViagensData } from "@/lib/viagens";
 
 // O que levar em cada viagem. O dono entra com a chave das outras apps; os
@@ -38,12 +39,24 @@ function dates(t: TripView) {
   if (!t.startDate) return t.whenLabel;
   return `${day(t.startDate)}${t.endDate ? ` a ${day(t.endDate)}` : ""} de ${(t.endDate ?? t.startDate).slice(0, 4)}`;
 }
-function countdown(t: TripView) {
-  if (!t.startDate) return "";
+const FULL_MONTHS = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+// Sem datas, conta até ao início do mês escrito na viagem ("Janeiro de 2027").
+function countdown(t: TripView): { days: number; text: string } | null {
+  let start = t.startDate;
+  let month = "";
+  if (!start) {
+    const [, name, year] = norm(t.whenLabel).match(/^([a-z]+) (?:de )?(\d{4})$/) ?? [];
+    const m = FULL_MONTHS.indexOf(name);
+    if (m < 0) return null;
+    month = t.whenLabel.trim().split(" ")[0].toLowerCase();
+    start = `${year}-${String(m + 1).padStart(2, "0")}-01`;
+  }
   const n = new Date();
-  const [y, m, d] = t.startDate.split("-").map(Number);
-  const left = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
-  return left > 1 ? `Faltam ${left} dias` : left === 1 ? "É amanhã" : left === 0 ? "É hoje" : "";
+  const [y, m, d] = start.split("-").map(Number);
+  const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+  if (days < 0) return null;
+  if (month) return { days, text: days > 1 ? `Faltam ${days} dias para ${month}` : days === 1 ? `Amanhã já é ${month}` : `Já é ${month}` };
+  return { days, text: days > 1 ? `Faltam ${days} dias` : days === 1 ? "É amanhã" : "É hoje" };
 }
 
 const field = "w-full rounded-lg border border-[#b9b9b4] bg-white px-3 py-2.5 text-base";
@@ -265,16 +278,18 @@ function Trip({
 
   const tabs = [...trip.people.map((p) => ({ id: p.id, name: p.name })), { id: EVERYONE, name: trip.people.length > 1 ? "Em conjunto" : "Geral" }];
   const left = countdown(trip);
+  const snowy = left !== null && /nova (iorque|york)|new york/.test(norm(trip.name));
 
   return (
     <>
-      <header className="bg-[#f7b900] pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto max-w-2xl px-4 pb-4 pt-4">
+      <header className={`relative pt-[env(safe-area-inset-top)] ${snowy ? "bg-[#14284b] text-white" : "bg-[#f7b900]"}`}>
+        {snowy && <NovaIorqueNeve daysLeft={left.days} />}
+        <div className={`relative mx-auto max-w-2xl px-4 pt-4 ${snowy ? "pb-[150px]" : "pb-4"}`}>
           {data.isOwner && (
             <div className="mb-4 flex items-center gap-2">
               <select
                 aria-label="Viagem"
-                className="min-h-11 min-w-0 flex-1 truncate rounded-lg border border-[#191919]/40 bg-transparent px-2 text-base font-semibold"
+                className={`min-h-11 min-w-0 flex-1 truncate rounded-lg border px-2 text-base font-semibold ${snowy ? "border-white/50 bg-[#14284b] [color-scheme:dark]" : "border-[#191919]/40 bg-transparent"}`}
                 value={trip.id}
                 onChange={(e) => (e.target.value === "nova" ? onNew() : onSelect(e.target.value))}
               >
@@ -286,7 +301,7 @@ function Trip({
                 <option value="nova">+ Nova viagem…</option>
               </select>
               {trip.people.some((p) => p.key) && (
-                <button className="min-h-11 rounded-lg bg-[#191919] px-4 font-semibold text-white" onClick={() => setSheet("partilhar")}>
+                <button className={`min-h-11 rounded-lg px-4 font-semibold ${snowy ? "bg-[#f7b900] text-[#191919]" : "bg-[#191919] text-white"}`} onClick={() => setSheet("partilhar")}>
                   Partilhar
                 </button>
               )}
@@ -294,7 +309,7 @@ function Trip({
           )}
           <h1 className="break-words text-[40px] font-extrabold leading-none tracking-tight">{trip.name}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 font-medium">
-            {[dates(trip), left].filter(Boolean).join(" · ")}
+            {[dates(trip), left?.text].filter(Boolean).join(" · ")}
             {data.isOwner && (
               <button className="min-h-11 font-semibold underline underline-offset-4" onClick={() => setSheet("viagem")}>
                 {trip.startDate ? "Editar" : "Pôr as datas"}
@@ -304,7 +319,7 @@ function Trip({
         </div>
         <div
           aria-hidden
-          className="h-3 bg-white"
+          className="relative h-3 bg-white"
           style={{ backgroundImage: "conic-gradient(#191919 25%,transparent 0 50%,#191919 0 75%,transparent 0)", backgroundSize: "12px 12px" }}
         />
       </header>

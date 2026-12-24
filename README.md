@@ -43,6 +43,9 @@ mesma base de dados; o build cria `Trip`, `TripPerson` e `TripItem`.
 - **Acompanhantes**: link pessoal `/viagens?v=CHAVE`, que só dá acesso a essa
   viagem (não ao calendário nem aos pagamentos). Marcam, acrescentam e tiram coisas.
 - **Só eu vejo**: coisas privadas da própria lista; o servidor nunca as envia aos outros.
+- **Nova Iorque com neve** (`src/components/NovaIorqueNeve.tsx`): antes da partida, o
+  cabeçalho mostra a cidade com neve, que aumenta quando faltam menos dias; árvore de
+  Natal em dezembro e até 6 de janeiro, fogo de artifício a 31/12 e 1/1.
 - **Lista base** em `src/lib/viagensCatalogo.ts` (só no servidor): cada coisa diz de
   quem é e em que tipos de viagem entra logo; o resto fica em "Outras ideias".
 - API (cabeçalho `x-miudos-token` ou `x-viagem-chave`): `GET|POST /api/viagens`,
