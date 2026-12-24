@@ -193,6 +193,7 @@ export default function ViagensApp() {
       )}
       {creating && (
         <NewTrip
+          known={Array.from(new Set(["Mariana", ...data.trips.flatMap((t) => t.people.filter((p) => p.kind === "adulto").map((p) => p.name))]))}
           onClose={() => setCreating(false)}
           onSave={(body) =>
             run(async () => {
@@ -760,9 +761,13 @@ function EditTrip({
   );
 }
 
-function NewTrip({ onClose, onSave }: { onClose: () => void; onSave: (body: unknown) => Promise<boolean> }) {
+// Primeiro pergunta quem vai (cada um fica com a sua lista), depois o resto.
+function NewTrip({ known, onClose, onSave }: { known: string[]; onClose: () => void; onSave: (body: unknown) => Promise<boolean> }) {
   const [f, setF] = useState<TripFields>({ name: "", whenLabel: "", startDate: "", endDate: "" });
-  const [companions, setCompanions] = useState("");
+  const [step, setStep] = useState<"quem" | "viagem">("quem");
+  const [names, setNames] = useState(known);
+  const [going, setGoing] = useState<string[]>([]);
+  const [other, setOther] = useState("");
   const [kids, setKids] = useState(false);
   const [types, setTypes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -773,25 +778,84 @@ function NewTrip({ onClose, onSave }: { onClose: () => void; onSave: (body: unkn
       {label}
     </label>
   );
+  const everyone = ["Tu", ...going, ...(kids ? ["os gordos"] : [])];
+  const summary = everyone.length > 1 ? `${everyone.slice(0, -1).join(", ")} e ${everyone[everyone.length - 1]}` : "Só tu";
+  const flip = (n: string) => setGoing(going.includes(n) ? going.filter((x) => x !== n) : [...going, n]);
+  const addOther = () => {
+    const n = other.trim();
+    if (!n) return;
+    const same = names.find((x) => norm(x) === norm(n)) ?? n;
+    if (!names.includes(same)) setNames([...names, same]);
+    if (!going.includes(same)) setGoing([...going, same]);
+    setOther("");
+  };
+
+  if (step === "quem") {
+    const choice = (label: string, on: boolean, toggle: () => void) => (
+      <button
+        key={label}
+        type="button"
+        aria-pressed={on}
+        onClick={toggle}
+        className={`min-h-12 rounded-lg border-2 px-4 text-[17px] font-semibold ${on ? "border-[#191919] bg-[#f7b900]" : "border-[#b9b9b4] bg-white"}`}
+      >
+        {on && "✓ "}
+        {label}
+      </button>
+    );
+    return (
+      <Sheet key="quem" title="Quem vai?" onClose={onClose}>
+        <p>Além de ti. Cada pessoa fica com a sua lista.</p>
+        <div className="flex flex-wrap gap-2">
+          {names.map((n) => choice(n, going.includes(n), () => flip(n)))}
+          {choice("Os gordos", kids, () => setKids(!kids))}
+        </div>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addOther();
+          }}
+        >
+          <input aria-label="Outra pessoa" className={`${field} min-w-0 flex-1`} maxLength={80} value={other} onChange={(e) => setOther(e.target.value)} placeholder="Outra pessoa" />
+          <button className={secondary} disabled={!other.trim()}>
+            Juntar
+          </button>
+        </form>
+        <button
+          type="button"
+          className={`${primary} w-full`}
+          onClick={() => {
+            addOther(); // nome escrito mas ainda não junto
+            setStep("viagem");
+          }}
+        >
+          {everyone.length > 1 || other.trim() ? "Continuar" : "Vou só eu"}
+        </button>
+      </Sheet>
+    );
+  }
+
   return (
-    <Sheet title="Nova viagem" onClose={onClose}>
+    <Sheet key="viagem" title="Nova viagem" onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
           setBusy(true);
-          const people = companions.split(",").map((s) => s.trim()).filter(Boolean);
-          const ok = await onSave({ ...tripBody(f), companions: people, kids, types });
+          const ok = await onSave({ ...tripBody(f), companions: going, kids, types });
           setBusy(false);
           setFailed(!ok);
         }}
       >
+        <p className="flex flex-wrap items-center gap-x-3">
+          Vão: {summary}
+          <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={() => setStep("quem")}>
+            Mudar
+          </button>
+        </p>
         <TripInputs value={f} onChange={setF} />
-        <Label text="Quem vai contigo (separa com vírgulas)">
-          <input className={field} value={companions} onChange={(e) => setCompanions(e.target.value)} placeholder="Mariana" />
-        </Label>
-        {check("Vão os gordos", kids, () => setKids(!kids))}
         <fieldset>
           <legend className="font-medium">Como é a viagem</legend>
           <div className="grid grid-cols-2 gap-x-3">
