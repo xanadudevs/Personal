@@ -307,7 +307,7 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
           {data.years.map((yy) => (
             <button key={yy} type="button" aria-pressed={yv === yy} onClick={() => setYv(yy)}
               className={`min-h-[40px] rounded-xl border px-3 text-sm font-semibold ${yv === yy ? "border-[#1d2530] bg-[#1d2530] text-white" : "border-[#e0e4ea] bg-white"}`}>
-              {yy}{prov(`${yy}-12-31`) ? " · provisório" : ""}
+              {yy}{prov(`${yy}-01-01`) ? " · provisório" : prov(`${yy}-12-31`) ? ` · provisório desde ${MONTHS[+data.provisionalFrom.slice(5, 7) - 1]}` : ""}
             </button>
           ))}
         </div>
@@ -339,7 +339,7 @@ function Calendar({ data, token, sel, setSel, today, reload, offline }: { data: 
           })}
         </div>
       </section>
-      <p className="max-w-prose text-xs text-[#5d6977]">Os pontos brancos marcam dias com nota ou alteração. Os dias mais claros (2027) são provisórios (2027, da folha v1). As alterações ficam guardadas para todos os que têm a chave.</p>
+      <p className="max-w-prose text-xs text-[#5d6977]">Os pontos brancos marcam dias com nota ou alteração. Os dias mais claros são provisórios (calendário de 2027, da folha v1). As alterações ficam guardadas para todos os que têm a chave.</p>
     </div>
   );
 }
