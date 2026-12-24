@@ -171,3 +171,49 @@ model ChatInvite {
   usedById    String?
   usedAt      DateTime?
 }
+
+// ---------------------------------------------------------------------------
+// Viagens (/viagens): o que levar, por pessoa. O dono entra com MIUDOS_TOKEN;
+// cada acompanhante com o link pessoal (TripPerson.key), só para essa viagem.
+
+model Trip {
+  id        String    @id @default(cuid())
+  name      String
+  whenLabel String    @default("") // "Janeiro de 2027", enquanto não há datas
+  startDate String? // AAAA-MM-DD
+  endDate   String?
+  types     String[] // tipos de viagem (src/lib/viagens.ts): frio, praia...
+  createdAt DateTime  @default(now())
+  deletedAt DateTime? // apagada (fica guardada, deixa de aparecer)
+  people    TripPerson[]
+  items     TripItem[]
+}
+
+model TripPerson {
+  id       String     @id @default(cuid())
+  tripId   String
+  trip     Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name     String
+  kind     String     @default("adulto") // dono | adulto | miudos (lista sem link)
+  key      String     @unique // segredo do link pessoal
+  position Int        @default(0)
+  items    TripItem[]
+
+  @@index([tripId])
+}
+
+model TripItem {
+  id        String      @id @default(cuid())
+  tripId    String
+  trip      Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  personId  String? // null = lista de todos
+  person    TripPerson? @relation(fields: [personId], references: [id], onDelete: Cascade)
+  name      String
+  category  String
+  done      Boolean     @default(false)
+  private   Boolean     @default(false) // só a própria pessoa vê
+  position  Int         @default(0)
+  createdAt DateTime    @default(now())
+
+  @@index([tripId])
+}
