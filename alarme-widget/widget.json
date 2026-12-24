@@ -1,8 +1,8 @@
 {
- "skill": "e73a1e9e.50875fe5",
+ "skill": "e73a1e9e.4d91312f",
  "harness": "1.1",
  "name": "Alarme de Hora a Hora",
- "prompt": "Faz me um widget para iphone que seja um alarme que toca a todas as horas e 15minutos",
+ "prompt": "Faz me um widget para iphone que seja um alarme que toca a todas as horas e 15minutos. Quero que resolvas tu no widget e quero uma notificação para o telemóvel, aos 15 minutos de cada hora",
  "look": {
   "level": 3,
   "style": "Day of dots",
@@ -12,7 +12,9 @@
   "palette": "black and orange",
   "type": "default, time 34"
  },
- "hosts": [],
+ "hosts": [
+  "ntfy.sh"
+ ],
  "location": false,
  "settings": [],
  "connector": null,
