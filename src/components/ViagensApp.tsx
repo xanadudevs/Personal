@@ -181,6 +181,7 @@ export default function ViagensApp() {
         />
       ) : (
         <main className="mx-auto max-w-2xl space-y-4 p-6">
+          {data.isOwner && <AppTabs />}
           <h1 className="text-3xl font-extrabold">Viagens</h1>
           <p>Ainda não há viagens.</p>
           {data.isOwner && (
@@ -203,6 +204,21 @@ export default function ViagensApp() {
         />
       )}
     </div>
+  );
+}
+
+// Só para o dono: os links pessoais não dão acesso às outras apps.
+function AppTabs() {
+  const tab = "flex min-h-11 items-center border-b-4 px-1 font-semibold";
+  return (
+    <nav aria-label="Apps" className="mb-3 flex gap-5">
+      <a href="/viagens" aria-current="page" className={`${tab} border-current`}>
+        Viagens
+      </a>
+      <a href="/" className={`${tab} border-transparent`}>
+        Miúdos
+      </a>
+    </nav>
   );
 }
 
@@ -284,7 +300,8 @@ function Trip({
     <>
       <header className={`relative pt-[env(safe-area-inset-top)] ${snowy ? "bg-[#14284b] text-white" : "bg-[#f7b900]"}`}>
         {snowy && <NovaIorqueNeve daysLeft={left.days} />}
-        <div className={`relative mx-auto max-w-2xl px-4 pt-4 ${snowy ? "pb-[150px]" : "pb-4"}`}>
+        <div className={`relative mx-auto max-w-2xl px-4 pt-2 ${snowy ? "pb-[150px]" : "pb-4"}`}>
+          {data.isOwner && <AppTabs />}
           {data.isOwner && (
             <div className="mb-4 flex items-center gap-2">
               <select
