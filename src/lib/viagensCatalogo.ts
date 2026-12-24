@@ -107,11 +107,9 @@ export const CATALOG: Entry[] = [
   e("Praia e piscina", "Bolinha piscina", "todos", ["praia"]),
 
   e("Miúdos", "Roupa gordos viagem", "gordos", "sempre"),
-  e("Miúdos", "Fraldas", "gordos", "sempre"),
   e("Miúdos", "Toalhitas", "gordos", "sempre"),
   e("Miúdos", "Brinquedos", "gordos", "sempre"),
   e("Miúdos", "Cadeirinhas", "gordos", ["carro"]),
-  e("Miúdos", "Boias", "gordos", ["praia"]),
   e("Miúdos", "Bisnagas", "gordos", ["praia"]),
 
   e("Comida e bebida", "Água e cantis", "todos", "sempre"),
