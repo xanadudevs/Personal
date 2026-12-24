@@ -1,0 +1,32 @@
+{
+ "skill": "e73a1e9e.50875fe5",
+ "harness": "1.1",
+ "name": "Alarme de Hora a Hora",
+ "prompt": "Faz me um widget para iphone que seja um alarme que toca a todas as horas e 15minutos",
+ "look": {
+  "level": 3,
+  "style": "Day of dots",
+  "idea": "Quanto falta para o próximo alarme",
+  "hero": "Contagem ao vivo até ao próximo alarme",
+  "archetype": "dots",
+  "palette": "black and orange",
+  "type": "default, time 34"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": "second"
+  },
+  {
+   "kind": "clock",
+   "origin": "asked",
+   "words": "todas as horas e 15minutos",
+   "every": 60
+  }
+ ]
+}
