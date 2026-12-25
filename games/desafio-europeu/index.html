@@ -59,6 +59,7 @@ tr.me td{background:light-dark(#fff1e6,#2a1a0c);font-weight:600}
 .modal .panel{max-width:600px;width:100%;max-height:90vh;overflow:auto}
 .clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .clubs button{display:flex;gap:8px;align-items:center;text-align:left}
+.effb{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.effb h3{margin:0 0 4px;display:flex;justify-content:space-between}.effb h3 b{font-size:28px}
 .meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
 .meter b{display:block;font-size:13px;color:var(--mute);font-weight:600}.meter .bar{width:100%;height:10px}
 .toto{display:grid;grid-template-columns:28px minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
@@ -159,8 +160,8 @@ const MENT=[['Muito defensiva',.88,1.1],['Defensiva',.94,1.05],['Equilibrada',1,
 const PRESS=[['Baixa',1.05,.8],['Média',1,1],['Alta',.94,1.3]];
 const TEMPO=[['Lento',.92],['Normal',1],['Rápido',1.08]];
 const DEFTAC={m:2,p:1,t:1};
-const FOCUS={equilibrado:['Equilibrado','Um pouco de tudo.'],ataque:['Ataque','Finalização, drible, passe e cabeceamento.'],defesa:['Defesa','Desarme, posicionamento, cabeceamento e força.'],fisico:['Físico','Velocidade, resistência e força.'],tatica:['Tática','Decisões e trabalho de equipa; a familiaridade tática sobe depressa.'],recup:['Recuperação','Treino leve: a condição física recupera mais depressa, sem evolução.']};
-const FPOOL={equilibrado:['fin','pas','dri','des','cab','dec','psc','tra','det','vel','res','for'],ataque:['fin','dri','pas','cab'],defesa:['des','psc','cab','for'],fisico:['vel','res','for'],tatica:['dec','tra','psc'],recup:[]};
+const FOCUS={equilibrado:['Equilibrado','Um pouco de tudo.'],ataque:['Ataque','Finalização, drible, passe e cabeceamento.'],defesa:['Defesa','Desarme, posicionamento, cabeceamento e força.'],fisico:['Físico','Velocidade, resistência e força.'],tatica:['Tática','Decisões e trabalho de equipa; o sistema e as instruções que usas ficam muito mais trabalhados.'],bolas:['Bolas paradas','Cantos e livres ensaiados: mais golos de bola parada e mais efetividade tática.'],recup:['Recuperação','Treino leve: a condição física recupera mais depressa, sem evolução.']};
+const FPOOL={equilibrado:['fin','pas','dri','des','cab','dec','psc','tra','det','vel','res','for'],ataque:['fin','dri','pas','cab'],defesa:['des','psc','cab','for'],fisico:['vel','res','for'],tatica:['dec','tra','psc'],bolas:['cab','pas','fin'],recup:[]};
 const INTENS=[['Leve',.6,1.25,0],['Normal',1,1,.006],['Intensa',1.5,.75,.018]];
 function objective(club){const rank=CLUBS.map((c,i)=>[c[4],i]).sort((a,b)=>b[0]-a[0]).findIndex(x=>x[1]===club)+1;
   return rank<=3?[2,'Lutar pelo título (top 2)']:rank<=6?[4,'Entrar no top 4']:rank<=10?[8,'Lugar europeu (top 8)']:rank<=15?[12,'Meio da tabela (top 12)']:[17,'Evitar a descida']}
@@ -192,6 +193,25 @@ function ensureP(p){if(!p.a)p.a=genAttrs(p.pos,p.sk||65);p.sk=ovr(p);if(p.pot==n
 function mkSquad(base){const p=[];[['GR',2],['DF',7],['MC',7],['AV',4]].forEach(([pos,n])=>{for(let i=0;i<n;i++)p.push(mkPlayer(pos,base-(i>=n-2?5:0)))});return p}
 function defRole(s,i){const g=roleOf(s,i);if(g==='GR')return 'gr';if(g==='DF')return s.u<.2||s.u>.8?'lat':'cd';if(g==='MC')return s.v<.28?'md':(s.u>.4&&s.u<.6&&s.v>=.33?'org':'b2b');return s.u<.25||s.u>.75?'ext':'pl'}
 const roleKey=(s,i)=>{const g=roleOf(s,i);return ROLES[g][s.r]?s.r:defRole(s,i)};
+const STY={posse:{n:'Posse e paciência',m:3,p:1,t:0,f:'4-3-3'},pressao:{n:'Pressão alta e ritmo rápido',m:3,p:2,t:2,f:'4-3-3'},contra:{n:'Bloco baixo e contra-ataque',m:1,p:0,t:2,f:'5-3-2'},direto:{n:'Jogo direto e intenso',m:2,p:2,t:2,f:'4-4-2'},equil:{n:'Equilíbrio e organização',m:2,p:1,t:1,f:'4-2-3-1'}};
+/* club identity, in CLUBS order */
+const CSTY=['posse','equil','pressao','direto','posse','contra',['posse','4-2-3-1'],['contra','3-5-2'],'direto','equil','pressao','pressao','posse','equil','pressao','contra','contra','pressao','direto',['contra','3-5-2']].map(x=>{const[k,f]=Array.isArray(x)?x:[x];return {...STY[k],f:f||STY[k].f}});
+const tKey=t=>`${t.m},${t.p},${t.t}`;
+function ensureTac(o){if(!o.fam){o.fam={[o.form||'4-4-2']:o.coh??70}}if(!o.famI)o.famI={[tKey(o.tac||DEFTAC)]:60};if(o.sp==null)o.sp=40;return o}
+/* Efetividade tática: how well the tactic suits the players, the club and what has been trained and played */
+function tacEff(o){
+  const tac=o.tac||DEFTAC,sty=CSTY[o.me??o.club]||STY.equil,xi=[];
+  (o.lineup||[]).forEach((s,i)=>{const p=s.id&&o.squad.find(q=>q.id===s.id);if(p&&!p.inj)xi.push([p,roleOf(s,i),roleKey(s,i)])});
+  const fitAvg=xi.length?xi.reduce((a,[p,g,rk])=>a+roleRt(p,g,rk)/Math.max(40,p.sk),0)/xi.length:.6,out=xi.filter(x=>x[1]!=='GR').map(x=>x[0]);
+  const av=ks=>out.length?out.reduce((a,p)=>a+ks.reduce((b,k)=>b+(p.a[k]||10),0)/ks.length,0)/out.length/20:.5,dem=[];
+  if(tac.p===2)dem.push(av(['res','tra','vel']));else if(tac.p===0)dem.push(av(['psc','des']));
+  if(tac.t===2)dem.push(av(['vel','pas','dec']));else if(tac.t===0)dem.push(av(['pas','dec','tra']));
+  if(tac.m>=3)dem.push(av(['fin','dri','pas']));else if(tac.m<=1)dem.push(av(['des','psc','for']));
+  const roleS=clamp((fitAvg-.72)/.3,0,1)*100,instS=dem.length?clamp((dem.reduce((a,b)=>a+b,0)/dem.length-.4)/.35,0,1)*100:70,J=.6*roleS+.4*instS;
+  const dist=Math.abs(tac.m-sty.m)*.5+Math.abs(tac.p-sty.p)*.6+Math.abs(tac.t-sty.t)*.6+(o.form===sty.f?0:.7),C=clamp(100-dist*24,0,100);
+  const famF=(o.fam||{})[o.form]??30,famI=(o.famI||{})[tKey(tac)]??40,sp=o.sp??40,T=.55*famF+.3*famI+.15*sp;
+  return {v:Math.round(clamp(.3*J+.2*C+.5*T,0,100)),J,C,T,roleS,instS,famF,famI,sp,sty};
+}
 const roleRt=(p,g,rk)=>ovrW(p,ROLES[g][rk].w)*(p.pos===g?1:(POSF[p.pos][g]+1)/2);
 function coverXI(squad,lineup){const used=new Set(lineup.map(s=>s.id)),out=[];
   lineup.forEach((s,i)=>{const p=s.id&&squad.find(q=>q.id===s.id);if(p&&!p.inj)return;const g=roleOf(s,i),rk=roleKey(s,i),c=squad.filter(q=>!q.inj&&!used.has(q.id)).sort((a,b)=>roleRt(b,g,rk)*fitF(b.fit)-roleRt(a,g,rk)*fitF(a.fit))[0];
@@ -205,7 +225,7 @@ function teamStr(squad,lineup,moral,tac,coh,cond){
   lineup.forEach((s,i)=>{const p=s.id&&squad.find(q=>q.id===s.id);if(!p||p.inj)return;n++;
     const g=roleOf(s,i),rk=roleKey(s,i),ro=ROLES[g][rk],r=roleRt(p,g,rk)*fitF(cond?cond(p):p.fit);
     if(g==='GR')gk=r;else{dS+=r*ro.d;dW+=ro.d}aS+=r*ro.a;aW+=ro.a});
-  const mf=(1+((moral??60)-60)/800)*(.95+(coh??70)/100*.07),miss=(11-n)*5,M=MENT[tac.m]||MENT[2];
+  const mf=(1+((moral??60)-60)/800)*(.94+(coh??65)/100*.1),miss=(11-n)*5,M=MENT[tac.m]||MENT[2];
   return {att:(aW?aS/aW:40)*clamp((aW/5.3)**.35,.8,1.15)*mf*M[1]-miss,def:(dW?dS/dW:40)*clamp((dW/5.7)**.35,.8,1.15)*mf*M[2]-miss,gk:gk*mf,rate:TEMPO[tac.t]?.[1]||1,orate:(PRESS[tac.p]?.[1]||1)*(tac.t===2?1.03:1)};
 }
 const ai=r=>({att:r+R(-3,3),def:r+R(-3,3),gk:r,rate:1,orate:1});
@@ -274,6 +294,7 @@ function newGame(club,len,keep){
   const o=objective(club);
   if(keep){seasonRoll();mail('ti','Direção',`Balanço da época ${keep.season}`,prev.pos<=prev.obj?`Terminaste em ${prev.pos}.º e cumpriste o objetivo. A direção está satisfeita.`:`Terminaste em ${prev.pos}.º, abaixo do objetivo (${prev.obj}.º). Esperamos melhor esta época.`);S.board=prev.pos<=prev.obj?70:45}
   S.wageB=Math.round(wageBill()*1.15/1e5)*1e5;
+  if(keep){S.fam=keep.fam;S.famI=keep.famI;S.sp=keep.sp}ensureTac(S);
   S.lineup=autoLineup(S.squad,S.form);refreshMarket();
   mail('ti','Direção',keep?`Época ${S.season}: objetivos`:'Bem-vindo ao clube',`${keep?'Começa uma nova época.':`A direção do ${CLUBS[club][0]} dá-te as boas-vindas.`} O objetivo é: ${o[1]}. Orçamento salarial: ${fmt(S.wageB)} por semana. Saldo para transferências: ${fmt(S.money)}.`);
   if(!keep)mail('ti','Treinador adjunto','Plano de treino','Define o foco e a intensidade do treino semanal no separador Treino, ou escolhe já aqui o foco desta semana.',{t:'train'});
@@ -294,7 +315,7 @@ function mkTarget(){const p=mkPlayer(pick(['GR','DF','DF','MC','MC','AV','AV']),
   Object.assign(p,{from:c,sc:false,ask:Math.round(value(p)*R(1.05,1.3)/1e5)*1e5,min:Math.round(value(p)*R(.85,1.05)/1e5)*1e5,talks:0});return p}
 function refreshMarket(part){if(!S.market||!S.market.length||!part){S.market=Array.from({length:10},mkTarget);return}for(let i=0;i<3;i++){const k=S.market.findIndex(p=>!p.sc);if(k>=0)S.market.splice(k,1)}while(S.market.length<10)S.market.push(mkTarget())}
 function save(){if(!S)return;if(S.mode==='online'){onlineSave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===3&&s.mode==='solo'){S=s;S.squad.forEach(ensureP)}}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===3&&s.mode==='solo'){S=s;S.squad.forEach(ensureP);ensureTac(S)}}catch(e){}}
 function nextEvent(){
   if(S.week>=S.fx.length||S.me==null)return null;
   if(S.mode==='solo'){const er=euroWeeks(S.len).indexOf(S.week);if(er>=0&&S.euro.alive&&S.euro.round===er&&!(S.euro.played||[]).includes(S.week))return {type:'euro',round:er}}
@@ -334,7 +355,10 @@ function training(){
     if(p.age>=31&&Math.random()<.05*(p.age-29)){const k=pick(['vel','res','for']);if(p.a[k]>1){p.a[k]--;S.prog.unshift({w:S.week+1,name:p.name,k,d:-1})}}
     p.sk=ovr(p)});
   S.prog.length=Math.min(S.prog.length,14);
-  S.coh=clamp((S.coh??70)+(T.f==='tatica'?5:1.5),0,100);
+  ensureTac(S);const F=S.fam,FI=S.famI,key=tKey(S.tac||DEFTAC),tat=T.f==='tatica',k=I[1];
+  for(const f in F)if(f!==S.form)F[f]=Math.max(25,F[f]-1);for(const q in FI)if(q!==key)FI[q]=Math.max(30,FI[q]-1.5);
+  F[S.form]=clamp((F[S.form]??30)+(tat?3.5:1)*k+1,0,100);FI[key]=clamp((FI[key]??40)+(tat?4:1)*k+1,0,100);
+  S.sp=clamp((S.sp??40)+(T.f==='bolas'?5*k:-.4),20,100);S.coh=F[S.form];S.eff=tacEff(S).v;
 }
 function aiBid(){
   const c=S.squad.filter(p=>!p.inj).sort((a,b)=>b.sk-a.sk).slice(0,9);if(!c.length)return;
@@ -357,7 +381,7 @@ function weekly(home,out,w){
   if(Math.random()<.22)aiBid();
   news(out,w);
   if(S.week===S.fx.length-3){const ex=S.squad.filter(p=>p.yrs<=1);if(ex.length)mail('ti','Secretaria técnica','Contratos a terminar',`Terminam contrato no fim da época: ${ex.map(p=>p.name).join(', ')}. Abre o perfil de cada um no plantel para renovar.`)}
-  if((S.week+1)%5===0)mail('ti','Treinador adjunto','Relatório de treino',`Foco atual: ${FOCUS[S.train.f][0]}, intensidade ${INTENS[S.train.i][0].toLowerCase()}. Familiaridade tática: ${Math.round(S.coh)}%. Queres mudar o foco desta semana?`,{t:'train'});
+  if((S.week+1)%5===0)mail('ti','Treinador adjunto','Relatório de treino',`Foco atual: ${FOCUS[S.train.f][0]}, intensidade ${INTENS[S.train.i][0].toLowerCase()}. Efetividade tática: ${tacEff(S).v} de 100. Queres mudar o foco desta semana?`,{t:'train'});
   if(Math.random()<.35)refreshMarket(true);
 }
 const boardShift=(gf,ga,exp)=>gf>ga?(exp<0?6:3):gf<ga?(exp>3?-4:-2):(exp>3?-1:1);
@@ -715,6 +739,7 @@ function drawTactics(){
   showModal(`<p class="mute">${Math.floor(m)}' · ${esc(M.meta.names[0])} ${M.score[0]}–${M.score[1]} ${esc(M.meta.names[1])}</p><h2>Táticas</h2>
   <p>No banco adversário: mentalidade <b>${esc(opN.toLowerCase())}</b>.</p>
   ${grp('Mentalidade',MENT,'m',L.tac.m)}${grp('Pressão',PRESS,'p',L.tac.p)}${grp('Ritmo',TEMPO,'t',L.tac.t)}
+  ${(()=>{const e=tacEff({...S,lineup:ctx.lineup,tac:L.tac});return `<p style="margin-top:10px">Efetividade tática com estas instruções: <b>${e.v}</b> <span class="mute">(instruções treinadas ${Math.round(e.famI)}%)</span></p>`})()}
   <h3>Substituições · ${L.subs} de 5</h3><p class="mute">Toca no titular que sai e depois no suplente que entra. A barra mostra a condição física neste momento.</p><div class="bench">${xi}</div>
   <h3>Suplentes</h3><div class="bench">${bench||'<span class="mute">Sem suplentes disponíveis.</span>'}</div>
   <div class="row" style="margin-top:14px"><button class="go" id="tres">Retomar o jogo</button></div>`);
@@ -732,7 +757,7 @@ function startSolo(ev){
   const lineup=S.lineup.map(s=>({...s})),cov=coverXI(S.squad,lineup),ctx={squad:S.squad,lineup,off:[]},base=ai(o.rt);
   const L={subs:0,enter:{},tac:{...(S.tac||DEFTAC)},moral:S.moral,mySide,ctx};
   const str=(s,m,sc)=>{let x;
-    if(s===mySide)x=teamStr(S.squad,lineup,L.moral,L.tac,S.coh,p=>liveCond(L,p,m));
+    if(s===mySide)x=teamStr(S.squad,lineup,L.moral,L.tac,tacEff({...S,lineup,tac:L.tac}).v,p=>liveCond(L,p,m));
     else{const d=sc[s]-sc[1-s];let k=2;if(m>=60&&d<0)k=d<-1?4:3;else if(m>=70&&d>0)k=1;x={att:base.att*MENT[k][1],def:base.def*MENT[k][2],gk:base.gk,rate:1,orate:1,note:MENT[k][0]}}
     return s===0?homeAdv(x):x};
   const st={str,ctx:home?[ctx,null]:[null,ctx],evs:[]};runSim(st,1);L.st=st;
@@ -1128,6 +1153,12 @@ function render(){
   $('tabs').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-t="${k}">${l}</button>`).join('');
   bind();
 }
+const effBox=e=>`<div class="effb"><h3>Efetividade tática <b style="color:${e.v<45?'var(--bad)':e.v<65?'var(--acc)':'var(--ok)'}">${e.v}</b></h3>
+  <p class="mute">Quanto a tática serve estes jogadores, este clube e o que a equipa treinou e jogou. Pode valer de −6% a +4% no ataque e na defesa.</p>
+  <div class="meters" style="grid-template-columns:repeat(3,minmax(0,1fr))">${meter('Jogadores',e.J)}${meter('Clube',e.C)}${meter('Treino e jogos',e.T)}</div>
+  <p class="mute" style="margin-top:8px"><b>Jogadores:</b> encaixe nas funções ${Math.round(e.roleS)}, atributos para as instruções ${Math.round(e.instS)}.<br>
+  <b>Clube:</b> a identidade do clube é «${e.sty.n}» (${e.sty.f}, ${MENT[e.sty.m][0].toLowerCase()}, pressão ${PRESS[e.sty.p][0].toLowerCase()}, ritmo ${TEMPO[e.sty.t][0].toLowerCase()}).<br>
+  <b>Treino e jogos:</b> sistema ${Math.round(e.famF)}%, estas instruções ${Math.round(e.famI)}%, jogadas de bola parada ${Math.round(e.sp)}%. Treina com foco «Tática» ou «Bolas paradas» para subir mais depressa.</p></div>`;
 const meter=(n,v)=>`<div class="meter"><b>${n} · ${Math.round(v)}</b><span class="bar"><i style="width:${clamp(v,0,100)}%;background:${v<30?'var(--bad)':v<55?'var(--acc)':'var(--ok)'}"></i></span></div>`;
 const formStr=fm=>(fm||'').split('').map(c=>`<span class="fm ${c}">${c}</span>`).join('')||'<span class="mute">—</span>';
 function vToto(){
@@ -1140,7 +1171,7 @@ function vToto(){
 }
 function vHub(){
   const ev=nextEvent();if(!ev)return vEnd();
-  const o=oppInfo(ev),st=teamStr(S.squad,S.lineup,S.moral,S.tac,S.coh),xiN=S.lineup.filter(s=>s.id).length,on=S.mode==='online',ready=on&&O.me&&O.me.ready===S.week,tc=S.tac||DEFTAC,ob=objective(S.me);
+  const o=oppInfo(ev),st=teamStr(S.squad,S.lineup,S.moral,S.tac,tacEff(S).v),xiN=S.lineup.filter(s=>s.id).length,on=S.mode==='online',ready=on&&O.me&&O.me.ready===S.week,tc=S.tac||DEFTAC,ob=objective(S.me);
   let rep='';
   if(ev.type==='liga'){const ot=S.teams[ev.opp],op=table().findIndex(t=>t.i===ev.opp)+1;rep=`<p class="mute">Relatório do adversário: ${op}.º lugar, ${ot.pts} pontos, ${ot.F} golos marcados e ${ot.A} sofridos. Últimos jogos: ${formStr(ot.fm)}</p>`}
   const nx=[];for(let w=S.week+1;w<Math.min(S.fx.length,S.week+5);w++){const m=S.fx[w].find(f=>f.includes(S.me));nx.push(`<tr><td class="mute">J${w+1}</td><td>${m[0]===S.me?'Casa':'Fora'}</td><td><i class="crest" style="${crestCss(m[0]===S.me?m[1]:m[0])}"></i> ${esc(CLUBS[m[0]===S.me?m[1]:m[0]][0])}</td></tr>`)}
@@ -1148,7 +1179,7 @@ function vHub(){
   return `<div class="grid2"><div>
     <h2>${ev.type==='euro'?'Noite europeia':'Jornada '+(S.week+1)}</h2>
     <p><b>${ev.type==='euro'?(S.euro.round%2===0?'Em casa':'Fora'):(ev.home?'Em casa':'Fora')}</b> contra <b>${esc(o.name)}</b> <span class="tag">força ${o.rt}</span>${ev.type==='euro'?` <span class="tag">${ROUNDS[ev.round]}</span>`:''}${on&&humanAt(ev.opp)?' <span class="tag">treinador humano</span>':''}</p>${rep}
-    <p>A tua equipa: ataque <b>${Math.round(st.att)}</b> · defesa <b>${Math.round(st.def)}</b> · guarda-redes <b>${Math.round(st.gk)}</b> · ${S.form}, mentalidade ${MENT[tc.m][0].toLowerCase()}, pressão ${PRESS[tc.p][0].toLowerCase()}</p>
+    <p>A tua equipa: ataque <b>${Math.round(st.att)}</b> · defesa <b>${Math.round(st.def)}</b> · guarda-redes <b>${Math.round(st.gk)}</b> · ${S.form}, mentalidade ${MENT[tc.m][0].toLowerCase()}, pressão ${PRESS[tc.p][0].toLowerCase()} · efetividade tática <b>${tacEff(S).v}</b></p>
     <div class="meters">${meter('Moral',S.moral)}${meter('Adeptos',S.fans)}${meter('Direção',S.board)}</div>
     <p class="mute">Objetivo da direção: ${ob[1]} · estás em ${myPos()}.º</p>
     ${unread?`<p><button class="sm" id="gomail">Tens ${unread} mensage${unread>1?'ns':'m'} por ler</button></p>`:''}
@@ -1189,9 +1220,9 @@ function vSquad(){
   const roles=S.lineup.map((s,i)=>{const p=s.id&&S.squad.find(q=>q.id===s.id),g=roleOf(s,i),rk=roleKey(s,i);
     return `<tr><td><span class="pos ${g}">${g}</span></td><td>${p?`<button class="lnk" data-pf="${p.id}">${esc(p.name)}</button>`:'<span class="mute">vazio</span>'}</td><td><select data-role="${i}" aria-label="Função na posição ${i+1}">${Object.entries(ROLES[g]).map(([rk2,r])=>`<option value="${rk2}" ${rk2===rk?'selected':''}>${r.n}</option>`).join('')}</select></td><td class="n">${p?`<span class="av" style="background:${attrCol(roleRt(p,g,rk)/5)}">${Math.round(roleRt(p,g,rk))}</span>`:''}</td></tr>`}).join('');
   const grp=(t,arr,key,cur,help)=>`<div><b class="mute">${t}</b><div class="row" style="gap:6px;margin-top:4px">${arr.map((x,j)=>`<button class="sm ${cur===j?'on':''}" data-tx="${key}" data-v="${j}">${x[0]}</button>`).join('')}</div><p class="mute" style="margin:4px 0 10px">${help}</p></div>`;
-  const st=teamStr(S.squad,S.lineup,S.moral,tc,S.coh);
-  return `<h2>Plantel e tática</h2><div class="row">${Object.keys(FORMS).map(f=>`<button class="sm ${S.form===f?'on':''}" data-f="${f}">${f}</button>`).join('')}<button class="sm" id="auto">Onze automático</button></div>
-  <p class="mute">Arrasta os jogadores no campo para os pores onde quiseres: a zona onde ficam define a função. Para trocar, arrasta um suplente para cima de um titular, ou toca num e depois no outro. ⚠ quer dizer fora da posição natural. Mudar de sistema baixa a familiaridade tática.</p>
+  const te=tacEff(S),st=teamStr(S.squad,S.lineup,S.moral,tc,te.v);
+  return `<h2>Plantel e tática</h2><div class="row">${Object.keys(FORMS).map(f=>`<button class="sm ${S.form===f?'on':''}" data-f="${f}">${f} · ${Math.round((S.fam||{})[f]??30)}%</button>`).join('')}<button class="sm" id="auto">Onze automático</button></div>
+  <p class="mute">Arrasta os jogadores no campo para os pores onde quiseres: a zona onde ficam define a função. Para trocar, arrasta um suplente para cima de um titular, ou toca num e depois no outro. ⚠ quer dizer fora da posição natural. A percentagem em cada sistema é a familiaridade da equipa com ele: sobe quando o treinas e jogas com ele, e desce aos poucos quando o deixas de usar.</p>
   <div class="lineup"><div class="lp" id="lp"><i style="left:20.35%;right:20.35%;bottom:0;height:26.2%;border-bottom:0"></i><i style="left:36.5%;right:36.5%;bottom:0;height:8.7%;border-bottom:0"></i><i style="left:0;right:0;top:16.7%;height:0;border-width:2px 0 0"></i><i style="left:36.5%;width:26.9%;top:2.2%;height:29%;border-radius:50%"></i>
     <span class="zone" style="top:${(1-.39/.6)*100}%">↑ ataque · meio-campo ↓</span><span class="zone" style="top:${(1-.22/.6)*100}%">↑ meio-campo · defesa ↓</span>${chips}</div>
    <div><h3 style="margin-top:0">Suplentes</h3><div class="bench">${bench.map(p=>`<div class="card ${selBench===p.id?'sel':''} ${p.inj?'inj':''}" data-bench="${p.id}"><span class="pos ${p.pos}">${p.pos}</span><span>${esc(p.name)}</span><b>${p.sk}</b></div>`).join('')}</div>
@@ -1200,7 +1231,7 @@ function vSquad(){
    ${grp('Pressão',PRESS,'p',tc.p,'Pressão alta tira oportunidades ao adversário, mas cansa mais.')}
    ${grp('Ritmo',TEMPO,'t',tc.t,'Ritmo rápido dá mais lances nas duas balizas.')}
    <p>Ataque <b>${Math.round(st.att)}</b> · defesa <b>${Math.round(st.def)}</b> · guarda-redes <b>${Math.round(st.gk)}</b></p>
-   ${meter('Familiaridade tática',S.coh??70)}</div></div>
+   ${effBox(te)}</div></div>
   <h3>Funções</h3><p class="mute">Cada posição tem funções diferentes; o número mostra quanto o jogador rende nessa função (0–100), calculado a partir dos atributos.</p>
   <div class="scroll"><table><thead><tr><th>Zona</th><th>Jogador</th><th>Função</th><th class="n">Rende</th></tr></thead><tbody>${roles}</tbody></table></div>
   <h3>Plantel</h3><p class="mute">Toca no nome para ver os atributos, renovar ou vender.</p><div class="scroll"><table><thead><tr><th>Pos</th><th>Jogador</th><th class="n">Hab.</th><th class="hide-s">Potencial</th><th>Condição</th><th class="n hide-s">Idade</th><th class="n hide-s">Salário</th><th class="n">Contrato</th><th class="n">J</th><th class="n">G</th><th class="n">Média</th></tr></thead><tbody>
@@ -1293,7 +1324,7 @@ function vTrain(){
   <h3>Foco</h3><div class="focus">${Object.entries(FOCUS).map(([k,f])=>`<button class="${T.f===k?'on':''}" data-tf="${k}"><b>${f[0]}</b><span>${f[1]}</span></button>`).join('')}</div>
   <h3>Intensidade</h3><div class="row">${INTENS.map((x,k)=>`<button class="sm ${T.i===k?'on':''}" data-tint="${k}">${x[0]}</button>`).join('')}</div>
   <p class="mute">${['Leve: evolução mais lenta, recuperação física rápida e quase sem lesões.','Normal: equilíbrio entre evolução e risco.','Intensa: mais evolução, mas a condição física recupera devagar e há mais lesões.'][T.i]}</p>
-  <div class="meters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${meter('Familiaridade tática',S.coh??70)}${meter('Condição média',af)}</div>
+  <div class="meters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${meter('Efetividade tática',tacEff(S).v)}${meter('Condição média',af)}</div><div class="meters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${meter('Sistema '+S.form,(S.fam||{})[S.form]??30)}${meter('Bolas paradas',S.sp??40)}</div>
   <h3>Evolução recente</h3>${(S.prog||[]).length?`<table>${S.prog.map(x=>`<tr><td class="mute">J${x.w}</td><td>${esc(x.name)}</td><td>${ANAME[x.k]}</td><td class="n ${x.d>0?'ok':'bad'}">${x.d>0?'+':''}${x.d}</td></tr>`).join('')}</table>`:'<p class="mute">Ainda sem mudanças. Os atributos evoluem no fim de cada jornada.</p>'}`;
 }
 function vTable(){
@@ -1339,7 +1370,7 @@ function bind(){
   const v=$('view'),all=(sel,f)=>v.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b));
   $('tabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;selSlot=selBench=null;render()});
   all('[data-tt]',b=>{const i=+b.dataset.tt,x=b.dataset.v,cur=S.toto[i]||'';S.toto[i]=cur.includes(x)?cur.replace(x,''):['1','X','2'].filter(k=>cur.includes(k)||k===x).join('');save();render()});
-  all('[data-f]',b=>{if(S.form!==b.dataset.f){S.form=b.dataset.f;S.coh=clamp((S.coh??70)-12,20,100)}S.lineup=autoLineup(S.squad,S.form);save();render()});
+  all('[data-f]',b=>{if(S.form!==b.dataset.f){S.form=b.dataset.f;ensureTac(S)}S.lineup=autoLineup(S.squad,S.form);save();render()});
   all('[data-tx]',b=>{S.tac={...(S.tac||DEFTAC),[b.dataset.tx]:+b.dataset.v};save();render()});
   v.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>{S.lineup[+s.dataset.role].r=s.value;save();render()});
   all('[data-pf]',b=>openProfile(b.dataset.pf));
@@ -1428,13 +1459,14 @@ function buildS(){
   S={v:2,mode:'online',season:L.season,me:m?m.club:null,len:L.len,teams:L.stats.map((t,i)=>({...t,rt:CLUBS[i][4]})),fx:fixtures(20,L.len===38),week:L.week,
      money:m?m.money:0,squad:m?m.squad:[],lineup:m?m.lineup:[],form:m?m.form:'4-4-2',toto:m&&m.toto&&m.toto.length===8?m.toto:Array(8).fill(''),euro:{alive:false,round:0,log:[]},market:O.market,log:m?m.log||[]:[],
      done:L.status==='done',moral:m?m.moral:60,fans:m?m.fans:60,board:m?m.board:60,lastToto:m?m.lastToto:null,
-     tac:m&&m.tac?m.tac:{...DEFTAC},coh:m&&m.coh!=null?m.coh:70,train:m&&m.train?m.train:{f:'equilibrado',i:1},inbox:m&&m.inbox?m.inbox:[],fin:m&&m.fin?m.fin:{},finW:m?m.finW||null:null,prog:m&&m.prog?m.prog:[],obj:m?objective(m.club)[0]:10,askedWB:m?m.askedWB:0};
+     tac:m&&m.tac?m.tac:{...DEFTAC},coh:m&&m.coh!=null?m.coh:70,train:m&&m.train?m.train:{f:'equilibrado',i:1},inbox:m&&m.inbox?m.inbox:[],fin:m&&m.fin?m.fin:{},finW:m?m.finW||null:null,prog:m&&m.prog?m.prog:[],obj:m?objective(m.club)[0]:10,askedWB:m?m.askedWB:0,fam:m?m.fam:null,famI:m?m.famI:null,sp:m?m.sp:null};
+  if(S.sp==null)delete S.sp;ensureTac(S);
   S.squad.forEach(ensureP);S.wageB=m&&m.wageB?m.wageB:Math.round(wageBill()*1.15/1e5)*1e5;
   if(!O.market.length&&m){refreshMarket();O.market=S.market}
 }
 function onlineSave(){
   if(!O.me)return;Object.assign(O.me,{money:S.money,squad:S.squad,lineup:S.lineup,form:S.form,toto:S.toto,log:(S.log||[]).slice(0,20),moral:S.moral,fans:S.fans,board:S.board,lastToto:S.lastToto||null,
-    tac:S.tac,coh:S.coh,train:S.train,inbox:(S.inbox||[]).slice(0,25),fin:S.fin||{},finW:S.finW||null,prog:(S.prog||[]).slice(0,14),wageB:S.wageB,askedWB:S.askedWB||0});O.market=S.market;
+    tac:S.tac,coh:S.coh,fam:S.fam,famI:S.famI,sp:S.sp,eff:tacEff(S).v,train:S.train,inbox:(S.inbox||[]).slice(0,25),fin:S.fin||{},finW:S.finW||null,prog:(S.prog||[]).slice(0,14),wageB:S.wageB,askedWB:S.askedWB||0});O.market=S.market;
   clearTimeout(O.saveT);O.saveT=setTimeout(writeMe,350);
 }
 async function writeMe(){if(!O.me||!O.L)return;try{await O.db.doc(`ligas/${O.L.code}/membros/${O.uid}`).set(JSON.parse(JSON.stringify(O.me)))}catch(e){$('tick').textContent='Não foi possível guardar online (precisas de permissão para interagir com a página).'}}
@@ -1505,7 +1537,7 @@ async function hostPlay(){
   const stats=L.stats.map(s=>({...s}));
   const results=fx[w].map(([h,a])=>{const mh=byClub[h],ma=byClub[a];
     if(mh){mh.squad.forEach(ensureP);coverXI(mh.squad,mh.lineup)}if(ma){ma.squad.forEach(ensureP);coverXI(ma.squad,ma.lineup)}
-    const A=mh?teamStr(mh.squad,mh.lineup,mh.moral,mh.tac,mh.coh):ai(CLUBS[h][4]),B=ma?teamStr(ma.squad,ma.lineup,ma.moral,ma.tac,ma.coh):ai(CLUBS[a][4]);
+    const A=mh?teamStr(mh.squad,mh.lineup,mh.moral,mh.tac,mh.eff??mh.coh):ai(CLUBS[h][4]),B=ma?teamStr(ma.squad,ma.lineup,ma.moral,ma.tac,ma.eff??ma.coh):ai(CLUBS[a][4]);
     const r=simulate(A,B,[mh?{squad:mh.squad,lineup:mh.lineup}:null,ma?{squad:ma.squad,lineup:ma.lineup}:null]);record(stats,h,a,...r.score);
     const o={h,a,score:r.score};if(mh||ma){o.evs=r.evs;o.st=r.stats;if(mh){o.rh=r.ratings[0];o.lh=mh.lineup}if(ma){o.ra=r.ratings[1];o.la=ma.lineup}}return o});
   try{await O.db.doc(`ligas/${L.code}/jornadas/${L.season}-${w}`).set(JSON.parse(JSON.stringify({w,season:L.season,results,at:Date.now()})));
