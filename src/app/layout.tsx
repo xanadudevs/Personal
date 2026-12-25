@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Miúdos 2026",
+  title: "Miúdos",
   description: "Com quem ficam os miúdos, dia a dia",
   robots: { index: false, follow: false },
   manifest: "/manifest.webmanifest",

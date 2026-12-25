@@ -3,7 +3,7 @@ export const dynamic = "force-static";
 export function GET() {
   return Response.json(
     {
-      name: "Miúdos 2026",
+      name: "Miúdos",
       short_name: "Miúdos",
       description: "Com quem ficam os miúdos, dia a dia",
       start_url: "/",

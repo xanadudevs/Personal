@@ -34,6 +34,24 @@ base de dados; o build cria as tabelas `Obligation` e `ObligationPayment`.
   `PUT /api/pagamentos/ID/pago`, `POST /api/pagamentos/seed` (carrega IUC, IMI,
   condomínio e seguro, sem duplicar), com o cabeçalho `x-miudos-token`.
 
+## Viagens (`/viagens`)
+O que levar em cada viagem, com uma lista por pessoa e outra em conjunto. Usa a
+mesma base de dados; o build cria `Trip`, `TripPerson` e `TripItem`.
+
+- **Dono**: entra com a chave `MIUDOS_TOKEN`. Na primeira vez é criada a viagem
+  a Nova Iorque (janeiro de 2027). Cria e edita viagens, e partilha os links.
+- **Acompanhantes**: link pessoal `/viagens?v=CHAVE`, que só dá acesso a essa
+  viagem (não ao calendário nem aos pagamentos). Marcam, acrescentam e tiram coisas.
+- **Só eu vejo**: coisas privadas da própria lista; o servidor nunca as envia aos outros.
+- **Nova Iorque com neve** (`src/components/NovaIorqueNeve.tsx`): antes da partida, o
+  cabeçalho mostra a cidade com neve, que aumenta quando faltam menos dias; árvore de
+  Natal em dezembro e até 6 de janeiro, fogo de artifício a 31/12 e 1/1.
+- **Lista base** em `src/lib/viagensCatalogo.ts` (só no servidor): cada coisa diz de
+  quem é e em que tipos de viagem entra logo; o resto fica em "Outras ideias".
+- API (cabeçalho `x-miudos-token` ou `x-viagem-chave`): `GET|POST /api/viagens`,
+  `PUT|DELETE /api/viagens/ID`, `POST /api/viagens/ID/itens`,
+  `PUT|DELETE /api/viagens/ID/itens/ITEM`.
+
 ## Tagarela (`/chat`)
 App de conversas para os miúdos e os amigos, feita para o telemóvel
 (instalável: "Adicionar ao ecrã principal"). Usa a mesma base de dados; o build
@@ -110,3 +128,11 @@ API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
 
 ## Estado
 Primeiro deploy na Vercel.
+
+## 2027 (provisório)
+
+O calendário de 2027 vem da folha "Miudos - Rita e Bruno 2027 v1" e está
+fechado de janeiro a março e **provisório** a partir de abril (separador
+"2027 · provisório desde abril", dias mais claros e aviso no cartão do dia). Está em `src/lib/miudosData.ts` (`BASE_S_2027`,
+`BASE_NOTES_2027`, `HOLIDAYS_2027`). Quando for confirmado, muda
+`PROVISIONAL_FROM` para uma data futura (ex.: `"9999-01-01"`) para tirar a marca.
