@@ -906,7 +906,7 @@ function kit3D(P,c1,c2,gk,num,plain){
   P.mShirt.color.set(shirt);P.mSock.color.set(plain?shirt:gk?'#1b1b1b':trim);P.mShorts.color.set(plain?shirt:gk?'#1b1b1b':cdist(c2,'#ffffff')<60?'#f2f2f2':'#1b1b1b');
   P.mBack.map=plain?null:numTex(num,shirt,ink);P.mBack.color.set(plain?shirt:'#ffffff');P.mBack.needsUpdate=true;
 }
-function resize3D(){if(!G.ok)return;const st=$('stage'),w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;G.r.setSize(w,h,false);G.cam.aspect=w/h;G.cam.updateProjectionMatrix();G.aspect=w/h}
+function resize3D(){if(!G.ok)return;const st=$('stage'),w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;G.lowres=VIEW==='retro';if(G.lowres){const k=Math.max(2.4,w/400);G.r.setPixelRatio(1);G.r.setSize(Math.round(w/k),Math.round(h/k),false)}else{G.r.setPixelRatio(Math.min(2,devicePixelRatio||1));G.r.setSize(w,h,false)}G.cam.aspect=w/h;G.cam.updateProjectionMatrix();G.aspect=w/h}
 function animEnt(P,p,dt){
   const g=P.g;g.visible=!p.hidden;if(p.hidden)return;
   g.position.set(p.x-52.5,0,p.y-34);let dr=(p.face||0)-g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));g.rotation.y+=dr*Math.min(1,dt*14);
@@ -941,7 +941,7 @@ function render3D(sc,dt){
   G.confetti.visible=G.pyroT<9;if(G.confetti.visible){const p=G.confetti.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*R(1,2.2);if(y<0)y=R(22,32);p.setY(i,y);p.setX(i,p.getX(i)+Math.sin(G.t*2+i)*dt*.6)}p.needsUpdate=true}
   for(const s of[0,1]){G.ripple[s]=Math.max(0,G.ripple[s]-dt*.9);G.nets[s].position.x=-2-Math.sin(G.ripple[s]*12)*G.ripple[s]*.45}
   /* camera direction */
-  let cam=G.cam;const asp=G.aspect||1.6,mode=!M?'idle':ph==='intro'?'intro':ph==='walkout'?'walk':ph==='goal'?'goal':ph==='replay'?'replay':VIEW==='iso'?'iso':'tv';
+  let cam=G.cam;const asp=G.aspect||1.6,mode=!M?'idle':ph==='intro'?'intro':ph==='walkout'?'walk':ph==='goal'?'goal':ph==='replay'?'replay':VIEW==='iso'?'iso':VIEW==='retro'?'retro':'tv';
   const snap=G.mode!==mode&&mode!=='tv'&&mode!=='iso'&&mode!=='goal';const look=G.look,pos=G.cpos,wantL=new T.Vector3(),wantP=new T.Vector3();let fov=28,kL=3,kP=2.2;
   if(mode==='idle'){const a=G.t*.06;wantP.set(Math.sin(a)*88,40,Math.cos(a)*66);wantL.set(0,0,0);fov=40;kL=kP=50}
   else if(mode==='intro'){const u=ease(clamp(M.t/5.5,0,1)),P0=[-190,105,230],P1=[-60,95,150],P2=[0,44,56];const bz2=(i)=>(1-u)*(1-u)*P0[i]+2*(1-u)*u*P1[i]+u*u*P2[i];wantP.set(bz2(0),bz2(1),bz2(2));wantL.set(0,0,u*6);fov=42-6*u;kL=kP=60}
@@ -949,6 +949,7 @@ function render3D(sc,dt){
   else if(mode==='goal'){const s0=M.scorer;wantL.set(s0.x-52.5,1.6,s0.y-34);wantP.set(clamp(wantL.x*.85,-48,48),4.2,clamp(wantL.z+12,-20,32));fov=30;kL=4;kP=1.6}
   else if(mode==='replay'){const sd=match.rp.side?-1:1;wantP.set(sd*(52.5+17),6.5,bz*.15);wantL.set(bx,1,bz);fov=34;kL=5;kP=60}
   else if(mode==='iso'){cam=G.iso;const hh=24,w=hh*asp;Object.assign(cam,{left:-w,right:w,top:hh,bottom:-hh});wantL.set(bx+(b.vx||0)*.4,0,bz+(b.vy||0)*.3);look.lerp(wantL,K(2.5));cam.position.set(look.x+60,68,look.z+60);cam.lookAt(look)}
+  else if(mode==='retro'){wantL.set(clamp(bx+(b.vx||0)*.35,-44,44),0,clamp(bz+(b.vy||0)*.25,-26,26));wantP.set(look.x-21,25,look.z+25);fov=asp<1.45?40:33;kL=3;kP=60}
   else{const lead=ph==='attack'||ph==='shot'?(M.ce&&M.ce.side?-6:6):0;wantL.set(bx+(b.vx||0)*.45+lead,0,bz*.6+(b.vy||0)*.2);const near=Math.abs(bx)>30&&(ph==='attack'||ph==='shot');fov=(asp<1.45?32:25)*(near?.88:1);
     wantP.set(clamp(look.x,-40,40)*.9,20,look.z*.25+56);kL=2.4;kP=3}
   if(cam===G.cam){if(snap){look.copy(wantL);pos.copy(wantP)}else{look.lerp(wantL,K(kL));pos.lerp(wantP,K(kP))}
@@ -988,12 +989,21 @@ function idle(){
 }
 function resize(){const st=$('stage');DPR=Math.min(2,devicePixelRatio||1);W=st.clientWidth;H=st.clientHeight;cv.width=W*DPR;cv.height=H*DPR;resize3D()}
 function frame(dt){
-  const sc=match?(match.phase==='replay'&&match.rp?match.rp.view:match):idle(),use3D=VIEW!=='top'&&init3D();
-  $('gl').style.display=use3D?'block':'none';cv.style.display=use3D?'none':'block';
-  if(use3D)render3D(sc,dt);else draw2D(sc);
+  const sc=match?(match.phase==='replay'&&match.rp?match.rp.view:match):idle(),use3D=VIEW!=='top'&&init3D(),retro=use3D&&VIEW==='retro';
+  if(use3D&&G.lowres!==retro)resize3D();
+  $('gl').style.display=use3D&&!retro?'block':'none';cv.style.display=use3D&&!retro?'none':'block';
+  if(use3D){render3D(sc,dt);if(retro)retroPost()}else draw2D(sc);
   if(match&&SOUND&&AC&&match.phase==='play'&&Math.random()<dt/22)chant();
 }
-const VNAMES={tv:'Transmissão 3D',iso:'Isométrica 3D',top:'Tática'};
+/* retro 16-bit look: low-res render, 512-colour palette (3 bits per channel) with ordered dithering, scaled up with hard pixels */
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v/16-.5)*24);let RB=null;
+function retroPost(){
+  const gl=$('gl'),w=gl.width,h=gl.height;if(!RB||RB.c.width!==w||RB.c.height!==h){const c=document.createElement('canvas');c.width=w;c.height=h;RB={c,x:c.getContext('2d',{willReadFrequently:true})}}
+  RB.x.drawImage(gl,0,0);const im=RB.x.getImageData(0,0,w,h),d=im.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,t=BAYER[(y&3)*4+(x&3)];for(let k=0;k<3;k++){const v=d[i+k]+t;d[i+k]=v<=0?0:v>=255?255:Math.round(v/36.43)*36.43}}
+  RB.x.putImageData(im,0,0);cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(RB.c,0,0,cv.width,cv.height);
+}
+const VNAMES={tv:'Transmissão 3D',retro:'Retro 16-bit',iso:'Isométrica 3D',top:'Tática'};
 function setViewLabel(){$('vw').textContent='Vista: '+VNAMES[VIEW]}
 
 /* ---------- audio: crowd bed, chants, kicks, whistles ---------- */
@@ -1431,7 +1441,7 @@ async function hostPlay(){
 
 /* ---------- boot ---------- */
 setViewLabel();
-$('vw').onclick=()=>{VIEW={tv:'iso',iso:'top',top:'tv'}[VIEW];try{localStorage.setItem('de-view',VIEW)}catch(e){}setViewLabel()};
+$('vw').onclick=()=>{VIEW={tv:'retro',retro:'iso',iso:'top',top:'tv'}[VIEW]||'tv';try{localStorage.setItem('de-view',VIEW)}catch(e){}setViewLabel()};
 $('spd').onclick=()=>{if(!match)return;match.spd=match.spd===1?2:match.spd===2?4:1;$('spd').textContent='Velocidade ×'+match.spd};
 $('tacb').onclick=openTactics;
 $('skipi').onclick=()=>{if(match&&(match.phase==='intro'||match.phase==='walkout'))startKickoff(match.first,true)};
