@@ -217,3 +217,73 @@ model TripItem {
 
   @@index([tripId])
 }
+
+// ---- Desafio Europeu (/jogo): contas próprias, separadas das outras apps ----
+model GameUser {
+  id          String        @id @default(cuid())
+  name        String
+  nameKey     String        @unique // nome em minúsculas, sem acentos
+  passHash    String
+  recoverHash String // código de recuperação, mostrado uma vez ao criar a conta
+  failed      Int           @default(0)
+  lockedUntil DateTime?
+  createdAt   DateTime      @default(now())
+  sessions    GameSession[]
+  save        GameSave?
+  leagues     GameLeague[]
+  members     GameMember[]
+}
+
+model GameSession {
+  tokenHash String   @id // sha256 do token guardado no cookie
+  userId    String
+  user      GameUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Época a solo; rev sobe a cada gravação, para dois aparelhos não se apagarem.
+model GameSave {
+  userId    String   @id
+  user      GameUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json?
+  rev       Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+model GameLeague {
+  code      String       @id
+  invite    String // chave do link de convite, que também permite criar conta
+  hostId    String
+  host      GameUser     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  data      Json
+  rev       Int          @default(1)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  members   GameMember[]
+  rounds    GameRound[]
+}
+
+model GameMember {
+  code   String
+  userId String
+  league GameLeague @relation(fields: [code], references: [code], onDelete: Cascade)
+  user   GameUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club   Int
+  data   Json
+  rev    Int        @default(1)
+
+  @@id([code, userId])
+  @@unique([code, club])
+}
+
+model GameRound {
+  code   String
+  season Int
+  week   Int
+  league GameLeague @relation(fields: [code], references: [code], onDelete: Cascade)
+  data   Json
+
+  @@id([code, season, week])
+}

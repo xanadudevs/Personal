@@ -134,6 +134,11 @@ select{font:15px Archivo,sans-serif;min-height:40px;padding:4px 8px;border-radiu
 .kst{position:absolute;left:0;right:0;bottom:60px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;background:linear-gradient(90deg,#0a140ee0,#0a140ecc 26%,#8d95dccc 42%,#8d95dccc 58%,#0a140ecc 74%,#0a140ee0);color:#fff;font:italic 800 clamp(14px,2.6vw,24px)/1.05 "Saira Condensed",sans-serif;text-transform:uppercase;pointer-events:none;animation:capin .5s}.kst span{text-align:right;padding-left:8px}.kst span:last-child{text-align:left;padding:0 8px 0 0}.kst b{background:#060b12;font-size:1.5em;padding:8px 18px;border-radius:6px;white-space:nowrap}
 .drops{position:absolute;inset:0;pointer-events:none;opacity:.55;background:radial-gradient(circle at 14% 22%,#dfeaf055 0 5px,#dfeaf022 9px,transparent 12px),radial-gradient(circle at 81% 16%,#dfeaf044 0 7px,#dfeaf01c 12px,transparent 15px),radial-gradient(circle at 67% 71%,#dfeaf03d 0 4px,transparent 9px),radial-gradient(circle at 33% 58%,#dfeaf033 0 6px,transparent 12px),radial-gradient(circle at 92% 52%,#dfeaf044 0 4px,transparent 8px)}.drops[hidden]{display:none}
 @media(max-width:760px){.bug{top:64px;left:6px;font-size:15px;padding:5px 8px;gap:6px}.bug i{height:14px}.bug em{font-size:13px}.kst{bottom:44px;gap:8px}.kst b{padding:6px 10px}}
+html[data-app] .wrap{padding:max(12px,env(safe-area-inset-top)) max(3vw,10px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(3vw,10px,env(safe-area-inset-left))}
+.acc{max-width:440px;margin:0 auto;display:grid;gap:14px}.acc h2{margin:0}.acc form{display:grid;gap:12px}.acc label{display:grid;gap:5px;font-weight:600}.acc p{margin:0}.acc input{font:inherit;font-size:16px;padding:11px 12px;border-radius:8px;border:2px solid #d5ddd2;width:100%;box-sizing:border-box;background:#fff;color:#111}.acc .bad:empty{display:none}.acc .bad{color:#b3141f;font-weight:600}
+.invn,.inst,.invb{background:#fff3e4;color:#2a1a08;border:2px solid #ffc489;border-radius:10px;padding:10px 14px}.inst p,.invb p{margin:4px 0 8px}.inst p:last-child{margin-bottom:0}.inst+.row{margin-top:14px}.invb{margin:0 0 14px}
+.accbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.rcode{font:800 28px/1.2 "Saira Condensed",sans-serif;letter-spacing:.08em;text-align:center;background:#0b1322;color:#ffd98a;border-radius:10px;padding:14px;user-select:all}
+.pick2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pick2 button{text-align:left;font-weight:400;white-space:normal;padding:12px}@media(max-width:520px){.pick2{grid-template-columns:1fr}}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 58%,rgba(0,0,0,.2) 100%);display:none}
 </style>
 </head>
@@ -465,7 +470,10 @@ function seasonRoll(){
   fillSquad();
 }
 function fillSquad(){const need={GR:2,DF:5,MC:5,AV:3},add=[];for(const k in need){while(S.squad.filter(p=>p.pos===k).length<need[k]){const p=mkPlayer(k,CLUBS[S.me][4]-12);S.squad.push(p);add.push(p.name)}}if(add.length)mail('ti','Direção','Reforços de emergência',`Para completar o plantel, a direção contratou ${add.join(', ')}.`)}
-function save(){if(!S)return;if(S.mode==='online'){onlineSave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* true in the installable app (/jogo), where accounts and leagues live on its own server */
+const APP=document.documentElement.hasAttribute('data-app');
+function wipeSave(){try{localStorage.removeItem(KEY)}catch(e){}if(APP)ACC.touch()}
+function save(){if(!S)return;if(S.mode==='online'){onlineSave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(APP)ACC.touch()}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===3&&s.mode==='solo'){S=s;S.squad.forEach(ensureP);ensureTac(S);ensureInf();ensureMk()}}catch(e){}}
 function nextEvent(){
   if(S.week>=S.fx.length||S.me==null)return null;
@@ -1112,7 +1120,7 @@ function finishSolo(ev,res,my,o,ctx,home){
   const names=home?[CLUBS[S.me][0],o.name]:[o.name,CLUBS[S.me][0]];
   resultModal({gf,ga,pens,won,opp:o.name,res,my,gain,ctx,names,liga:ev.type==='liga',toto:ev.type==='liga'?S.lastToto:null},()=>interview(gf,ga,res.ratings[my],()=>{closeMatch();if(S.board<12)return sacked();tab=S.done?'fim':'inicio';render()}));
 }
-function sacked(){showModal(`<h2>Foste despedido</h2><p>A direção perdeu a confiança em ti. O ${esc(CLUBS[S.me][0])} vai procurar outro treinador.</p><div class="row"><button class="go" id="mrs">Escolher outro clube</button></div>`);$('mrs').onclick=()=>{hideModal();S=null;try{localStorage.removeItem(KEY)}catch(e){}render()}}
+function sacked(){showModal(`<h2>Foste despedido</h2><p>A direção perdeu a confiança em ti. O ${esc(CLUBS[S.me][0])} vai procurar outro treinador.</p><div class="row"><button class="go" id="mrs">Escolher outro clube</button></div>`);$('mrs').onclick=()=>{hideModal();S=null;wipeSave();render()}}
 
 /* ---------- results, ratings, interview ---------- */
 const notaCol=x=>x>=8?'#1aa358':x>=7?'#4caf50':x>=6?'#c9a227':x>=5?'#e07b28':'#d9433b';
@@ -1373,7 +1381,7 @@ function vOffice(){
   const o=ev&&oppInfo(ev);
   return `<div class="office">${ROOM}<div class="oin"><header><div><b>${esc(CLUBS[S.me][0])}</b><span>Época ${S.season} · ${myPos()}.º lugar</span></div><h2>O gabinete</h2><div class="ohr"><span class="money">${fmt(S.money)}</span></div></header>
    <div class="days">${days}</div>
-   <div class="ochips">${chip('Direção',Math.round(S.board)+'/100','fin')}${chip('Adeptos',Math.round(S.fans)+'/100','clube')}${chip('Moral',Math.round(S.moral)+'/100')}${chip('Tática',tacEff(S).v+'/100','plantel')}${w?chip('Obras: '+INF[w.k].n.toLowerCase(),w.left+(w.left>1?' jornadas':' jornada'),'clube'):chip('Obras','livres','clube')}${S.mode==='online'?chip('Código',esc(O.L.code)):''}</div>
+   <div class="ochips">${chip('Direção',Math.round(S.board)+'/100','fin')}${chip('Adeptos',Math.round(S.fans)+'/100','clube')}${chip('Moral',Math.round(S.moral)+'/100')}${chip('Tática',tacEff(S).v+'/100','plantel')}${w?chip('Obras: '+INF[w.k].n.toLowerCase(),w.left+(w.left>1?' jornadas':' jornada'),'clube'):chip('Obras','livres','clube')}${S.mode==='online'?chip('Código',esc(O.L.code),'liga'):''}${APP?`<button class="ochip" data-acc>${esc(ACC.user?ACC.user.name:'Entrar')} <b>conta</b></button><button class="ochip" data-lig>Jogar <b>online</b></button>`:''}</div>
    <div class="ogrid">${grp(D[0])}<div class="omid">${clubShield(S.me,96)}<b>${esc(CLUBS[S.me][0])}</b>${ev?`<span>${ev.type==='euro'?'Taça Europeia':'Jornada '+(S.week+1)} · ${(ev.type==='euro'?S.euro.round%2===0:ev.home)?'em casa':'fora'}</span><div class="ovs">${oppShield(ev,40)}<strong>${esc(o.name)}</strong></div><button class="go" data-go="inicio">${ic('apito')}Preparar o jogo</button>`:`<button class="go" data-go="fim">Fim de época</button>`}</div>${grp(D[1])}${grp(D[2])}${grp(D[3])}</div></div></div>`;
 }
 function openRival(){const ev=nextEvent();if(!ev)return;const o=oppInfo(ev),xi=xiFor(o.name),t=ev.type==='liga'?S.teams[ev.opp]:null,me=teamStr(S.squad,S.lineup,S.moral,S.tac,tacEff(S).v),mine=(me.att+me.def)/2,ord={GR:0,DF:1,MC:2,AV:3};
@@ -1398,7 +1406,8 @@ function vPlayers(){
 function goTo(t,a){if(t==='riv'){openRival();return}if(t==='jogadores')JF=a||'all';if(t==='mercado'&&a)mkTab=a;tab=t;selSlot=selBench=null;render();
   const e=a&&a[0]==='#'?$(a.slice(1)):null;if(e)e.closest('.coupon').scrollIntoView({block:'center'});else scrollTo(0,0)}
 /* the pitch window only shows when there is something to watch: a match, match day or the club choice */
-function stageVis(){const on=!!(match||!S||S.me==null||S.mode==='online'&&O.L&&O.L.status==='lobby'||tab==='inicio'),of=!on&&tab==='gab';if(stageVis.k===on+'|'+of)return;stageVis.k=on+'|'+of;$('stage').hidden=!on;document.body.classList.toggle('nostage',!on);document.body.classList.toggle('inoffice',of)}
+let PLAIN=false;
+function stageVis(){const on=!PLAIN&&!!(match||!S||S.me==null||S.mode==='online'&&O.L&&O.L.status==='lobby'||tab==='inicio'),of=!PLAIN&&!on&&tab==='gab';if(stageVis.k===on+'|'+of)return;stageVis.k=on+'|'+of;$('stage').hidden=!on;document.body.classList.toggle('nostage',!on);document.body.classList.toggle('inoffice',of)}
 
 /* ---------- 3D stadium (three.js) ---------- */
 const G={ok:false,failed:false,t:0,tifo:false,pyroT:9,ripple:[0,0],h:[.2,.2],wave:0,waveT:30,look:null,mode:'',crowdKey:''};
@@ -1910,7 +1919,7 @@ function header(){
   $('tick').textContent=ev?`Próximo: ${ev.type==='euro'?'Taça Europeia, '+ROUNDS[ev.round]:'Premier League'} contra ${oppInfo(ev).name}`:'Época terminada.';
 }
 function render(){
-  if(dragging)return;
+  if(dragging)return;PLAIN=false;
   if(!S){startScreen();return}
   if(S.mode==='online'&&(S.me==null||O.L.status==='lobby')){header();$('tabs').innerHTML='';$('view').innerHTML=vLobby();bind();return}
   header();
@@ -2330,22 +2339,22 @@ function bind(){
     else mail('ti','Direção','Pedido recusado','A direção não vai aumentar o orçamento salarial enquanto os resultados não melhorarem.');
     tab='caixa';mailCat='ti';mailSel=null;save();render()});
   on('nexts',()=>{newGame(S.me,S.len,S);tab='gab';render()});
-  on('reset',()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}render()});
+  on('reset',()=>{S=null;wipeSave();render()});
   if(tab==='plantel')bindLineup();
   all('[data-go]',b=>goTo(b.dataset.go,b.dataset.arg));all('[data-jf]',b=>{JF=b.dataset.jf;render()});{const j=$('jsort');if(j)j.onchange=()=>{JS=j.value;render()}}
   all('[data-goclub]',()=>{tab='clube';render()});all('[data-up]',b=>{infSel=b.dataset.up;startWork(b.dataset.up)});all('[data-tick]',b=>{S.tick=+b.dataset.tick;save();render()});
   v.querySelectorAll('[data-inf]').forEach(b=>{const go=()=>{infSel=b.dataset.inf;v.querySelectorAll('.fac').forEach(x=>x.classList.toggle('sel',x.id==='fac-'+infSel));$('fac-'+infSel).scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
-  bindOnline();
+  bindOnline();if(APP)bindAcc();
 }
 let soloLen=19;
 function startScreen(){
   $('tabs').innerHTML='';board('Desafio','Europeu','','','Escolhe o clube',null,null);$('sbL').textContent='Premier League';$('sbM').textContent='';
   $('tick').textContent='Escolhe o teu clube para começar.';
-  $('view').innerHTML=`<div class="grid2"><div><h2>Um jogador</h2><p>Gere um clube da Premier League a fundo: atributos dos jogadores, funções e instruções táticas, treino semanal, prospeção, negociações, salários e a confiança da direção. Os jogos veem-se em 3D, com palestra ao intervalo, substituições, notas e flash interview. E há Totobola.</p>
+  $('view').innerHTML=(APP?accBar():'')+`<div class="grid2"><div><h2>Um jogador</h2><p>Gere um clube da Premier League a fundo: atributos dos jogadores, funções e instruções táticas, treino semanal, prospeção, negociações, salários e a confiança da direção. Os jogos veem-se em 3D, com palestra ao intervalo, substituições, notas e flash interview. E há Totobola.</p>
   <div class="row"><span class="mute">Duração da época:</span><button class="sm ${soloLen===19?'on':''}" data-len="19">19 jornadas (uma volta)</button><button class="sm ${soloLen===38?'on':''}" data-len="38">38 jornadas (completa)</button></div></div>
   <div><h2>Com amigos online</h2><p>Cria uma liga, partilha o código e cada amigo escolhe um clube. Em cada jornada todos preparam a equipa e o Totobola, e o anfitrião manda jogar.</p><div class="row"><button class="go" id="gonline">Abrir ligas online</button></div><p class="mute" id="onote"></p></div></div>
   <h3>Escolhe o teu clube</h3><div class="clubs">${CLUBS.map((c,i)=>`<button data-c="${i}">${clubShield(i,40)}<span>${esc(c[0])}<br><span class="mute">força ${c[4]} · ${objective(i)[1].split(' (')[0].toLowerCase()}</span></span></button>`).join('')}</div>
-  <p class="mute">Clubes reais da Premier League 2025/26, sem emblemas oficiais. Plantéis de 2025/26 com valores estimados, e podes mudar o nome aos jogadores. O progresso fica guardado neste navegador.</p>`;
+  <p class="mute">Clubes reais da Premier League 2025/26, sem emblemas oficiais. Plantéis de 2025/26 com valores estimados, e podes mudar o nome aos jogadores. ${APP?(ACC.user?'O progresso fica guardado na tua conta.':'Sem conta, o progresso fica só neste aparelho.'):'O progresso fica guardado neste navegador.'}</p>`;if(APP)bindAcc();
   $('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{newGame(+b.dataset.c,soloLen);tab='gab';render();scrollTo(0,0)});
   $('view').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{soloLen=+b.dataset.len;startScreen()});
   $('gonline').onclick=openOnline;
@@ -2357,20 +2366,22 @@ const isHost=()=>!!(O.L&&O.L.host===O.uid);
 const humanAt=i=>!!(S&&S.mode==='online'&&Object.values(O.M).some(m=>m.club===i));
 async function onlineReady(){
   if(O.db&&O.uid)return true;
+  if(APP){if(!ACC.user)return false;O.db=NET;O.user=NET.user;O.uid=ACC.user.id;return true}
   if(!window.claude||!window.claude.use)return false;
   try{O.db=await window.claude.use('db');O.user=await window.claude.use('user');if(O.db&&O.user)O.uid=await O.user.id()}catch(e){console.error(e)}
   return !!(O.db&&O.uid);
 }
 async function openOnline(){
   const n=$('onote');if(n)n.textContent='A ligar ao servidor…';
+  if(APP&&!ACC.user){accScreen('entrar','Para jogares online precisas de conta.');return}
   if(!await onlineReady()){if(n)n.textContent='O modo online só funciona com a página aberta no Claude e com sessão iniciada. Os teus amigos precisam de acesso à página com permissão para interagir.';return}
   renderOnlineList();
 }
 async function renderOnlineList(){
-  board('Ligas','online','','','Joga com amigos',null,null);$('tabs').innerHTML='';
+  if(APP)plain();board('Ligas','online','','','Joga com amigos',null,null);$('tabs').innerHTML='';
   $('view').innerHTML=`<h2>Ligas online</h2><div class="grid2"><div><h3>Criar liga</h3><p class="mute">Ficas como anfitrião: és tu que mandas jogar cada jornada.</p><div class="row"><button class="sm on" data-ol="19">19 jornadas</button><button class="sm" data-ol="38">38 jornadas</button></div><div class="row" style="margin-top:8px"><button class="go" id="ocreate">Criar liga</button></div></div>
   <div><h3>Entrar com código</h3><form id="ojf" class="row"><input id="ocode" maxlength="6" placeholder="Ex.: K7Q2M" aria-label="Código da liga" style="text-transform:uppercase;width:150px"><button class="go">Entrar</button></form></div></div>
-  <h3>Ligas recentes</h3><div id="olist" class="mute">A carregar…</div><div class="row" style="margin-top:12px"><button id="oback">Voltar</button></div>`;
+  <h3>${APP?'As minhas ligas':'Ligas recentes'}</h3><div id="olist" class="mute">A carregar…</div><div class="row" style="margin-top:12px"><button id="oback">Voltar</button></div>`;
   let len=19;$('view').querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{len=+b.dataset.ol;$('view').querySelectorAll('[data-ol]').forEach(x=>x.classList.toggle('on',x===b))});
   $('ocreate').onclick=()=>createLeague(len);$('ojf').onsubmit=e=>{e.preventDefault();const c=$('ocode').value.trim().toUpperCase();if(c)joinLeague(c)};$('oback').onclick=()=>{S=null;load();render()};
   try{const snap=await O.db.collection('ligas').get();const ls=snap.docs.map(d=>d.data()).filter(l=>l&&l.code).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,12);
@@ -2380,11 +2391,12 @@ async function renderOnlineList(){
 async function createLeague(len){
   const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[RI(0,31)]).join('');
   const L={code,host:O.uid,len,season:1,week:0,status:'lobby',stats:CLUBS.map(zeroStats),created:Date.now()};
+  if(APP){try{const r=await api('ligas',{method:'POST',body:{league:L}});joinLeague(r.league.code)}catch(e){note(e.message)}return}
   try{await O.db.doc('ligas/'+code).set(L);joinLeague(code)}catch(e){$('tick').textContent='Não foi possível criar a liga (precisas de permissão para interagir com a página).'}
 }
 async function joinLeague(code){
   O.unsub.forEach(u=>{try{u()}catch(e){}});O.unsub=[];O.L=null;O.M={};O.me=null;O.busy=false;
-  try{const s=await O.db.doc('ligas/'+code).get();if(!s.exists){$('tick').textContent='Não encontrei a liga '+code+'.';return}O.L=s.data()}catch(e){$('tick').textContent='Erro a abrir a liga.';return}
+  try{const s=await O.db.doc('ligas/'+code).get();if(!s.exists){note('Não encontrei a liga '+code+'.');return}O.L=s.data()}catch(e){note(APP&&e.message||'Erro a abrir a liga.');return}
   try{localStorage.setItem('de-online',code)}catch(e){}
   O.unsub.push(O.db.doc('ligas/'+code).onSnapshot(s=>{if(!s.exists)return;O.L=s.data();onlineChanged()}));
   O.unsub.push(O.db.collection('ligas/'+code+'/membros').onSnapshot(s=>{const M={};s.docs.forEach(d=>{const m=d.data();if(m&&m.uid)M[m.uid]=m});O.M=M;if(!O.me&&M[O.uid])O.me=JSON.parse(JSON.stringify(M[O.uid]));resolveNames();onlineChanged()}));
@@ -2407,7 +2419,7 @@ function onlineSave(){
     tac:S.tac,coh:S.coh,fam:S.fam,famI:S.famI,sp:S.sp,eff:tacEff(S).v,scouts:S.scouts||null,scoutPool:S.scoutPool||null,short:S.short||[],train:S.train,inbox:(S.inbox||[]).slice(0,25),fin:S.fin||{},finW:S.finW||null,prog:(S.prog||[]).slice(0,14),wageB:S.wageB,askedWB:S.askedWB||0,inf:S.inf,work:S.work||null,tick:S.tick??1});O.market=S.market;
   clearTimeout(O.saveT);O.saveT=setTimeout(writeMe,350);
 }
-async function writeMe(){if(!O.me||!O.L)return;try{await O.db.doc(`ligas/${O.L.code}/membros/${O.uid}`).set(JSON.parse(JSON.stringify(O.me)))}catch(e){$('tick').textContent='Não foi possível guardar online (precisas de permissão para interagir com a página).'}}
+async function writeMe(){if(!O.me||!O.L)return;try{await O.db.doc(`ligas/${O.L.code}/membros/${O.uid}`).set(JSON.parse(JSON.stringify(O.me)))}catch(e){note(APP?e.message:'Não foi possível guardar online (precisas de permissão para interagir com a página).')}}
 function onlineChanged(){
   if(!O.L)return;
   if(O.me&&O.L.season>(O.me.season||1)){buildS();S.week=0;seasonRoll();S.fin={};S.finW=null;S.wageB=Math.round(wageBill()*1.15/1e5)*1e5;S.lineup=autoLineup(S.squad,S.form);S.log=[];S.board=60;
@@ -2445,6 +2457,8 @@ function readyList(){
   ${O.L.status==='play'?(isHost()?`<div class="row" style="margin-top:10px"><button class="go" id="ohost">${all?'Jogar a jornada':'Jogar já, sem esperar'}</button></div>`:`<p class="mute">${all?'Todos prontos: à espera do anfitrião.':'Quando todos estiverem prontos, o anfitrião manda jogar.'}</p>`):''}`;
 }
 function vLeague(){
+  if(APP)return `<h2>Liga online ${esc(O.L.code)}</h2>${inviteBox()}${readyList()}
+  <div class="row" style="margin-top:14px"><button id="oleave">Fechar a liga</button><span class="mute">O teu clube fica guardado. Voltas a ela em "Jogar online".</span></div>`;
   return `<h2>Liga online ${esc(O.L.code)}</h2><p>Partilha o código <b>${esc(O.L.code)}</b> com os teus amigos. Eles abrem esta mesma página, carregam em "Abrir ligas online" e entram com o código.</p>
   <p class="mute">Para jogarem, os amigos precisam de acesso à página com permissão para interagir. Quem só pode ver não consegue guardar jogadas.</p>${readyList()}
   <div class="row" style="margin-top:14px"><button id="oleave">Sair desta liga</button></div>`;
@@ -2452,10 +2466,10 @@ function vLeague(){
 function vLobby(){
   const taken={};Object.values(O.M).forEach(m=>{if(m.club!=null)taken[m.club]=m.uid});const mine=O.me&&O.me.club!=null;
   return `<h2>Liga ${esc(O.L.code)}</h2><p>Partilha o código <b>${esc(O.L.code)}</b> com os teus amigos. ${O.L.status==='lobby'?'A época começa quando o anfitrião quiser.':'A época já começou, mas ainda podes entrar com um clube livre.'}</p>
-  <h3>${mine?'O teu clube: '+esc(CLUBS[O.me.club][0]):'Escolhe o teu clube'}</h3>
+  ${APP?inviteBox():''}<h3>${mine?'O teu clube: '+esc(CLUBS[O.me.club][0]):'Escolhe o teu clube'}</h3>
   <div class="clubs">${CLUBS.map((c,i)=>`<button data-oc="${i}" ${(taken[i]&&taken[i]!==O.uid)||mine?'disabled':''}><i class="crest" style="width:22px;height:26px;${crestCss(i)}"></i><span>${esc(c[0])}<br><span class="mute">${taken[i]?esc(who(taken[i])):'livre · força '+c[4]}</span></span></button>`).join('')}</div>
   ${isHost()&&O.L.status==='lobby'?`<div class="row" style="margin-top:14px"><button class="go" id="ostart" ${mine?'':'disabled'}>Começar a época</button></div>`:''}
-  <div class="row" style="margin-top:14px"><button id="oleave">Sair desta liga</button></div>`;
+  <div class="row" style="margin-top:14px"><button id="oleave">${APP?'Voltar':'Sair desta liga'}</button></div>`;
 }
 function bindOnline(){
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
@@ -2467,7 +2481,7 @@ function bindOnline(){
   on('ready',()=>{O.me.ready=S.week;onlineSave();render()});
   on('ohost',hostPlay);
   on('onew',async()=>{try{await O.db.doc('ligas/'+O.L.code).set({...O.L,season:O.L.season+1,week:0,status:'play',stats:CLUBS.map(zeroStats)})}catch(e){}});
-  on('oleave',()=>{O.unsub.forEach(u=>{try{u()}catch(e){}});O.unsub=[];O.L=null;O.me=null;try{localStorage.removeItem('de-online')}catch(e){}S=null;load();render()});
+  on('oleave',()=>{if(O.me){clearTimeout(O.saveT);writeMe()}tab='gab';O.unsub.forEach(u=>{try{u()}catch(e){}});O.unsub=[];O.L=null;O.me=null;try{localStorage.removeItem('de-online')}catch(e){}S=null;load();render()});
 }
 async function hostPlay(){
   if(!isHost()||O.busy)return;const L=O.L,w=L.week,fx=fixtures(20,L.len===38);if(w>=fx.length)return;
@@ -2479,9 +2493,119 @@ async function hostPlay(){
     const A=mh?teamStr(mh.squad,mh.lineup,mh.moral,mh.tac,mh.eff??mh.coh):ai(CLUBS[h][4]),B=ma?teamStr(ma.squad,ma.lineup,ma.moral,ma.tac,ma.eff??ma.coh):ai(CLUBS[a][4]);
     const r=simulate(A,B,[mh?{squad:mh.squad,lineup:mh.lineup}:null,ma?{squad:ma.squad,lineup:ma.lineup}:null],[mh?null:xiFor(CLUBS[h][0]),ma?null:xiFor(CLUBS[a][0])]);record(stats,h,a,...r.score);
     const o={h,a,score:r.score};if(mh||ma){o.evs=r.evs;o.st=r.stats;if(mh){o.rh=r.ratings[0];o.lh=mh.lineup}if(ma){o.ra=r.ratings[1];o.la=ma.lineup}}return o});
+  if(APP){try{await NET.putLeague({...L,week:w+1,status:w+1>=fx.length?'done':'play',stats},JSON.parse(JSON.stringify({w,season:L.season,results,at:Date.now()})))}catch(e){note(e.message);if(btn)btn.disabled=false}return}
   try{await O.db.doc(`ligas/${L.code}/jornadas/${L.season}-${w}`).set(JSON.parse(JSON.stringify({w,season:L.season,results,at:Date.now()})));
     await O.db.doc('ligas/'+L.code).set({...L,week:w+1,status:w+1>=fx.length?'done':'play',stats})}catch(e){$('tick').textContent='Não foi possível jogar a jornada.';if(btn)btn.disabled=false}
 }
+
+/* ---------- app: account, cloud save and league server ---------- */
+async function api(path,o={}){let r;try{r=await fetch('/api/jogo/'+path,{method:o.method||'GET',headers:{'x-jogo':'1',...(o.body?{'Content-Type':'application/json'}:{})},body:o.body?JSON.stringify(o.body):undefined,cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(o.wait||20000):undefined})}
+  catch(e){throw Object.assign(new Error('Sem ligação ao servidor.'),{net:true})}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'O servidor não respondeu como devia. Tenta outra vez.'),{status:r.status,net:r.status>=502,...j});return j}
+const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+let installEv=null;if(APP)addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
+/* screens without the pitch window */
+function plain(){PLAIN=true;stageVis.k='';$('stage').hidden=true;document.body.classList.add('nostage');document.body.classList.remove('inoffice');$('tabs').innerHTML=''}
+const ACC={user:null,owner:'',rev:0,dirty:false,busy:false,state:'',timer:0,hid:0,
+  put(){try{localStorage.setItem('de-app',JSON.stringify({user:this.user,owner:this.owner,rev:this.rev,dirty:this.dirty}))}catch(e){}},
+  local(){try{return localStorage.getItem(KEY)}catch(e){return null}},
+  say(t){this.state=t;const e=$('accst');if(e)e.textContent=t},
+  touch(){this.dirty=true;this.put();if(!this.user)return;this.say('Por gravar…');clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),2000)},
+  /* sends the solo season; the server refuses it when another device saved in between */
+  async sync(){if(!this.user||!this.dirty||this.busy||this.owner!==this.user.id)return;clearTimeout(this.timer);this.busy=true;this.dirty=false;let again=false;
+    try{const raw=this.local(),r=await api('gravacao',{method:'PUT',body:{rev:this.rev,data:raw?JSON.parse(raw):null}});this.rev=r.rev;this.say('Gravado na conta às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}));again=this.dirty}
+    catch(e){this.dirty=true;if(e.status===409){this.busy=false;this.put();await this.pull();return}
+      if(e.status===401){this.say('A sessão terminou: entra outra vez');note('A sessão terminou. Entra outra vez para gravares na conta.');this.user=null}else{this.say(e.net?'Sem ligação: guardado neste aparelho':e.message);clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),30000)}}
+    this.busy=false;this.put();if(again)this.touch()},
+  /* brings the account's season; asks when both sides have changes */
+  async pull(){if(!this.user)return;const c=await api('gravacao',{wait:8000}),raw=this.local(),mine=this.owner===this.user.id;
+    if(!mine&&this.owner)this.set(c);
+    else if(!mine){if(raw&&c.data)await this.choose(raw,c);else if(raw){this.owner=this.user.id;this.rev=c.rev;this.dirty=true}else this.set(c)}
+    else if(this.dirty){if(c.rev!==this.rev)await this.choose(raw,c)}
+    else if(c.rev!==this.rev)this.set(c);
+    this.put();if(this.dirty)this.sync();else this.say('Gravado na conta')},
+  set(c){this.owner=this.user.id;this.rev=c.rev;this.dirty=false;try{if(c.data)localStorage.setItem(KEY,JSON.stringify(c.data));else localStorage.removeItem(KEY)}catch(e){}this.fresh=true},
+  choose(raw,c){return new Promise(ok=>{let l=null;try{l=raw&&JSON.parse(raw)}catch(e){}
+    const d=(x,t)=>x&&CLUBS[x.me]?`<b>${t}</b><br>${esc(CLUBS[x.me][0])}, época ${+x.season||1}, jornada ${(+x.week||0)+1}`:`<b>${t}</b><br>Sem época a decorrer`;
+    const use=own=>{hideModal();if(own){this.owner=this.user.id;this.rev=c.rev;this.dirty=true}else this.set(c);ok()};
+    showModal(`<h2>Tens duas versões do teu jogo</h2><p>Escolhe com qual queres continuar. A outra é apagada.</p><div class="pick2"><button id="pkl">${d(l,'Neste aparelho')}</button><button id="pkc">${d(c.data,'Na conta')}<br><span class="mute">${c.updatedAt?'gravado '+new Date(c.updatedAt).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></button></div>`);
+    $('pkl').onclick=()=>use(true);$('pkc').onclick=()=>use(false)})},
+  async boot(){
+    try{const m=JSON.parse(localStorage.getItem('de-app'))||{};Object.assign(this,{user:m.user||null,owner:m.owner||'',rev:m.rev||0,dirty:!!m.dirty})}catch(e){}
+    const h=/^#convite=([A-Za-z0-9]+)\.([A-Za-z0-9]+)/.exec(location.hash);if(h){try{localStorage.setItem('de-inv',h[1]+'.'+h[2])}catch(e){}history.replaceState(null,'',location.pathname)}
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('/jogo-sw.js',{scope:'/jogo'}).catch(()=>{});
+    addEventListener('online',()=>this.sync());
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){this.hid=Date.now();this.sync();return}
+      if(this.user&&!this.busy&&Date.now()-this.hid>30000&&!match&&!modalOpen()&&!(S&&S.mode==='online'))this.pull().then(()=>{if(this.fresh&&!match&&!modalOpen()&&!(S&&S.mode==='online')){this.fresh=false;S=null;load();render()}}).catch(()=>{})});
+    plain();$('view').innerHTML='<p class="mute">A abrir a tua conta…</p>';
+    let known=true;try{this.user=(await api('conta',{wait:8000})).user}catch(e){if(e.status===401){known=!!this.user;this.user=null}else if(!this.user)known=false;if(e.net)this.say('Sem ligação: guardado neste aparelho')}
+    this.put();if(!this.user){if(!known&&this.local()&&!this.owner&&!this.inv())return this.enter();return accScreen(this.inv()&&!known?'criar':'entrar')}
+    await this.enter()},
+  inv(){try{const v=(localStorage.getItem('de-inv')||'').split('.');return v.length===2?{code:v[0],key:v[1]}:null}catch(e){return null}},
+  /* after signing in (or choosing to play without an account) */
+  async enter(){if(this.user)try{await this.pull()}catch(e){this.say('Sem ligação: guardado neste aparelho')}
+    this.fresh=false;S=null;load();tab='gab';stageVis.k='';render();
+    const i=this.inv();let code=null;try{code=i&&i.code||localStorage.getItem('de-online')}catch(e){}
+    if(this.user&&code&&await onlineReady()){try{localStorage.removeItem('de-inv')}catch(e){}joinLeague(code)}},
+  async leave(){await this.sync();if(this.dirty&&!confirm('Há alterações que ainda não foram gravadas na conta. Sair e perdê-las?'))return;
+    try{await api('conta',{method:'DELETE'})}catch(e){note('Não foi possível terminar a sessão: '+e.message);return}
+    O.unsub.forEach(u=>u());Object.assign(O,{db:null,user:null,uid:null,L:null,M:{},me:null,unsub:[],busy:false,names:{},market:[]});clearTimeout(this.timer);
+    Object.assign(this,{user:null,owner:'',rev:0,dirty:false,state:''});try{for(const k of[KEY,'de-online','de-app'])localStorage.removeItem(k)}catch(e){}S=null;hideModal();accScreen('entrar')}};
+const accBar=()=>`<div class="accbar"><span>${ACC.user?`Olá, <b>${esc(ACC.user.name)}</b>`:'Estás a jogar sem conta'}</span><button class="sm" data-acc>${ACC.user?'Conta':'Entrar ou criar conta'}</button></div>`;
+function bindAcc(){$('view').querySelectorAll('[data-acc]').forEach(b=>b.onclick=openAcc);$('view').querySelectorAll('[data-lig]').forEach(b=>b.onclick=()=>{clearTimeout(O.saveT);if(O.me)writeMe();openOnline()});
+  const iv=$('oinv');if(iv)iv.onclick=shareInvite}
+const installBox=()=>standalone()?'':`<div class="inst"><b>Instalar no telemóvel</b><p>${installEv?'Fica com ícone no ecrã principal, como qualquer app.':/iPhone|iPad|iPod/.test(navigator.userAgent)?'No Safari, toca em Partilhar e escolhe "Adicionar ao ecrã principal".':'No Android, abre o menu do Chrome e escolhe "Instalar app" ou "Adicionar ao ecrã principal". No iPhone, usa o Safari: Partilhar e "Adicionar ao ecrã principal".'}</p>${installEv?'<button class="sm" id="inst">Instalar</button>':''}</div>`;
+const bindInstall=()=>{const b=$('inst');if(b)b.onclick=async()=>{const e=installEv;if(!e)return;installEv=null;e.prompt();b.disabled=true}};
+function openAcc(){if(!ACC.user){accScreen('entrar');return}
+  showModal(`<h2>${esc(ACC.user.name)}</h2><p id="accst">${esc(ACC.state||'Gravado na conta')}</p><p class="mute">Entra com o mesmo nome e palavra-passe noutro telemóvel ou computador para continuares a tua época.</p>${installBox()}<div class="row"><button class="go" id="acl">Fechar</button><button id="aco">Terminar sessão</button></div>`);
+  $('acl').onclick=hideModal;$('aco').onclick=()=>ACC.leave();bindInstall()}
+function accScreen(mode,msg){
+  S=null;plain();board('Desafio','Europeu','','','A tua conta',null,null);$('sbL').textContent='';$('sbM').textContent='';scrollTo(0,0);
+  const iv=ACC.inv(),T={entrar:['Entrar','Entrar'],criar:['Criar conta','Criar conta'],recuperar:['Recuperar a conta','Mudar a palavra-passe']}[mode];
+  $('view').innerHTML=`<div class="acc"><h2>${T[0]}</h2>${iv?`<p class="invn">Tens um convite para a liga <b>${esc(iv.code)}</b>. Entra ou cria conta para escolheres clube.</p>`:''}${msg?`<p>${esc(msg)}</p>`:''}
+  <form id="accf"><label>Nome<input id="an" autocomplete="username" maxlength="24" required autocapitalize="words"></label>
+  ${mode==='recuperar'?'<label>Código de recuperação<input id="ar" autocomplete="off" maxlength="20" required placeholder="XXXX-XXXX-XXXX" autocapitalize="characters"></label>':''}
+  <label>${mode==='recuperar'?'Palavra-passe nova':'Palavra-passe'}<input id="ap" type="password" autocomplete="${mode==='entrar'?'current-password':'new-password'}" ${mode==='entrar'?'':'minlength="8"'} maxlength="200" required></label>
+  ${mode==='entrar'?'':'<p class="mute">8 caracteres ou mais. Não uses uma palavra-passe de outro sítio.</p>'}<p class="bad" id="aerr" role="alert"></p><button class="go" id="ago">${T[1]}</button></form>
+  <div class="row">${mode!=='entrar'?'<button class="sm" data-am="entrar">Já tenho conta</button>':'<button class="sm" data-am="criar">Criar conta</button><button class="sm" data-am="recuperar">Esqueci-me da palavra-passe</button>'}</div>
+  <div class="row"><button class="sm" id="anon">Jogar sem conta</button><span class="mute">Só a solo, guardado neste aparelho.</span></div>${installBox()}</div>`;
+  $('view').querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>accScreen(b.dataset.am));bindInstall();
+  $('anon').onclick=()=>{if(ACC.owner){if(ACC.dirty&&!confirm('Há alterações por gravar na conta deste aparelho. Continuar e perdê-las?'))return;try{localStorage.removeItem(KEY)}catch(e){}ACC.owner='';ACC.rev=0;ACC.dirty=false;ACC.put()}ACC.enter()};
+  $('accf').onsubmit=async e=>{e.preventDefault();const b=$('ago'),er=$('aerr');b.disabled=true;er.textContent='';
+    try{const r=await api('conta',{method:'POST',body:{mode,name:$('an').value,password:$('ap').value,...(mode==='recuperar'?{recovery:$('ar').value}:{}),...(mode==='criar'&&iv?{invite:iv}:{})}});
+      ACC.user=r.user;ACC.put();
+      if(r.recovery)await new Promise(ok=>{showModal(`<h2>Conta criada</h2><p>Guarda este código de recuperação. É a única forma de entrares se te esqueceres da palavra-passe, e não volta a aparecer.</p><p class="rcode">${esc(r.recovery)}</p><div class="row"><button class="go" id="rok">Já guardei</button><button id="rcp">Copiar</button></div>`);
+        $('rok').onclick=()=>{hideModal();ok()};$('rcp').onclick=()=>navigator.clipboard.writeText(r.recovery).then(()=>note('Código copiado'),()=>note('Copia o código à mão.'))});
+      await ACC.enter()}
+    catch(x){er.textContent=x.message;b.disabled=false}}}
+const inviteBox=()=>`<div class="invb"><p>Envia o convite aos teus amigos. O link abre a app, e quem não tiver conta pode criá-la logo.</p><button class="go" id="oinv">Convidar amigos</button></div>`;
+async function shareInvite(){if(!NET.invite){note('O convite ainda está a carregar.');return}
+  const url=`${location.origin}/jogo#convite=${O.L.code}.${NET.invite}`,text=`Entra na minha liga do Desafio Europeu (${O.L.code})`;
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Desafio Europeu',text,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);note('Link de convite copiado')}catch(e){showModal(`<h2>Link de convite</h2><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="go" id="acl">Fechar</button>`);$('acl').onclick=hideModal}}
+/* same calls the league code already makes, answered by our own server */
+const NET={code:null,v:'',seen:'',rev:0,meRev:0,invite:'',subs:[],timer:0,last:null,writes:0,q:Promise.resolve(),
+  user:{profiles:async ids=>Object.fromEntries(ids.map(id=>[id,{name:NET.last&&(NET.last.members.find(m=>m.uid===id)||{}).name}]))},
+  async fetch(){const code=this.code,w=this.writes,r=await api(`ligas/${code}?v=${encodeURIComponent(this.v)}`,{wait:12000});if(code!==this.code||r.same)return null;
+    this.v=r.v;this.rev=r.rev;this.invite=r.invite;this.last=r;const me=r.members.find(m=>m.uid===O.uid);
+    if(w!==this.writes||this.busy){this.v='';return r}
+    if(me&&me.rev!==this.meRev){if(!O.me)this.meRev=me.rev;else if(!match&&!modalOpen()&&!O.busy){O.me=null;this.meRev=me.rev;this.seen=''}else this.v=''}
+    return r},
+  emit(r){const key=r.rev+'|'+r.members.filter(m=>m.uid!==O.uid).map(m=>m.uid+m.v+JSON.stringify([m.ready,m.applied,m.club,(m.squad||[]).length,m.lineup,m.tac,m.eff,m.inf,m.season])).join();if(key===this.seen&&O.me){O.M=Object.fromEntries(r.members.map(m=>[m.uid,m]));return}this.seen=key;
+    const L={exists:true,data:()=>JSON.parse(JSON.stringify(r.league))},M={docs:r.members.map(m=>({data:()=>JSON.parse(JSON.stringify(m))}))};for(const[k,f]of[...this.subs].sort((a,b)=>b[0]-a[0]))f(k?M:L)},
+  async tick(){clearTimeout(this.timer);if(!this.subs.length)return;if(!document.hidden)try{const r=await this.fetch();if(r&&this.subs.length)this.emit(r)}catch(e){if(e.status===401){note('A sessão terminou. Entra outra vez.');this.subs=[];ACC.user=null;O.db=null;accScreen('entrar');return}}
+    clearTimeout(this.timer);if(this.subs.length)this.timer=setTimeout(()=>this.tick(),match?12000:4000)},
+  sub(k,f){const e=[k,f];this.subs.push(e);clearTimeout(this.timer);this.timer=setTimeout(()=>{if(this.last&&this.last.league.code===this.code){this.seen='';this.emit(this.last)}this.tick()},30);return()=>{this.subs=this.subs.filter(x=>x!==e)}},
+  async putLeague(league,round){const r=await api('ligas/'+league.code,{method:'PUT',body:{league,round,rev:this.rev}}).catch(e=>{this.v='';this.tick();throw e});this.rev=r.rev;this.tick()},
+  putMe(code,data){return this.q=this.q.catch(()=>{}).then(async()=>{if(code!==this.code)return;this.busy=true;
+    try{const r=await api(`ligas/${code}/eu`,{method:'PUT',body:{rev:this.meRev,data}});this.meRev=r.rev}
+    catch(e){if(e.taken){O.me=null;this.meRev=0;this.seen=''}else if(e.reload)this.meRev=-1;this.v='';throw e}
+    finally{this.writes++;this.busy=false;if(this.v==='')setTimeout(()=>this.tick(),50)}})},
+  doc(p){const[,code,kind,id]=p.split('/');return{
+    get:async()=>{if(kind==='jornadas'){try{const r=await api(`ligas/${code}/jornadas/${id}`);return{exists:true,data:()=>r.round}}catch(e){if(e.status===404)return{exists:false};throw e}}
+      Object.assign(this,{code,v:'',seen:'',rev:0,meRev:0,invite:'',last:null,busy:false});try{const r=await this.fetch();return{exists:true,data:()=>JSON.parse(JSON.stringify(r.league))}}catch(e){if(e.status===404)return{exists:false};throw e}},
+    set:d=>kind==='membros'?this.putMe(code,d):this.putLeague(d),onSnapshot:f=>this.sub(0,f)}},
+  collection(p){return p==='ligas'?{get:async()=>({docs:(await api('ligas')).leagues.map(l=>({data:()=>l}))})}:{onSnapshot:f=>this.sub(1,f)}}};
 
 /* ---------- boot ---------- */
 setViewLabel();
@@ -2500,8 +2624,8 @@ function skipMatch(){const M=match;if(!M||M.phase==='end')return;M.spd=40;M.paus
 let last=performance.now();
 function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;try{if(match){stepMatch(dt);const c=$('com');if(c&&match.commentary.length!==+c.dataset.n){c.dataset.n=match.commentary.length;c.innerHTML=match.commentary.slice(0,8).map(esc).join('<br>')}}frame(dt)}catch(e){console.error(e)}requestAnimationFrame(loop)}
 const ro=new ResizeObserver(resize);ro.observe($('stage'));
-load();render();requestAnimationFrame(loop);
-(async()=>{let code=null;try{code=localStorage.getItem('de-online')}catch(e){}if(code&&await onlineReady())joinLeague(code)})();
+if(!APP){load();render()}requestAnimationFrame(loop);
+if(APP)ACC.boot();else (async()=>{let code=null;try{code=localStorage.getItem('de-online')}catch(e){}if(code&&await onlineReady())joinLeague(code)})();
 }
 </script>
 </body>

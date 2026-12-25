@@ -126,6 +126,28 @@ API (cabeçalho `x-chat-token`, ou `?t=` nas imagens): `POST /api/chat/login`,
 `POST /api/chat/messages/ID/react`, `/api/chat/admin/{claim,users,users/ID,code}`, `GET /api/chat/rooms/ID/avatar`, `GET /api/chat/invite`,
 `GET /api/chat/avatar/ID`, `GET /api/chat/image/ID`.
 
+## Desafio Europeu (`/jogo`)
+Jogo de gestão de futebol com jogos em 3D, instalável ("Adicionar ao ecrã
+principal") e jogável a solo sem rede. O jogo é um só ficheiro,
+`games/desafio-europeu/index.html`; `scripts/build-game.mjs` gera a versão da
+app (`public/jogo/index.html`) no build. Não precisa de variáveis novas: usa a
+mesma base de dados, em tabelas próprias (`GameUser`, `GameSession`,
+`GameSave`, `GameLeague`, `GameMember`, `GameRound`).
+
+- **Contas**: nome + palavra-passe, sem ligação às outras apps. A primeira conta
+  é livre; as seguintes precisam do link de convite de uma liga. Ao criar a conta
+  aparece uma vez o código de recuperação. 5 erros bloqueiam o nome 10 minutos.
+- **Gravação**: a época a solo fica no aparelho e na conta. Se dois aparelhos
+  tiverem versões diferentes, o jogo pergunta com qual continuar.
+- **Ligas**: o anfitrião cria a liga e envia `/jogo#convite=CÓDIGO.CHAVE`. Os
+  resultados de cada jornada são gravados de uma só vez. O estado é consultado a
+  cada 4 s com a liga aberta.
+
+API (cabeçalho `x-jogo: 1` nos pedidos que alteram dados; sessão em cookie
+httpOnly): `GET|POST|DELETE /api/jogo/conta`, `GET|PUT /api/jogo/gravacao`,
+`GET|POST /api/jogo/ligas`, `GET|PUT /api/jogo/ligas/CÓDIGO`,
+`PUT /api/jogo/ligas/CÓDIGO/eu`, `GET /api/jogo/ligas/CÓDIGO/jornadas/ÉPOCA-JORNADA`.
+
 ## Estado
 Primeiro deploy na Vercel.
 

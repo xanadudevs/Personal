@@ -19,3 +19,6 @@ npm-debug.log*
 .vercel
 *.tsbuildinfo
 .uploads
+
+# gerado por scripts/build-game.mjs
+/public/jogo/index.html
