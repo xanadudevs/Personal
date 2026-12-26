@@ -1155,7 +1155,7 @@ function ownerStep(dt){
       if(o===w){P.wt=(P.wt||0)+dt;if(P.duel&&P.wt<4)return;if(P.last&&M.t-P.last<.25&&ou<98)return;if(ou>=(P.k==='cutback'?95:91)||P.wt>(P.last?4.2:2.6)||M.attT>11){const[hu,hv]=W2(s,sh.x,sh.y);if((Math.hypot(hu-91,hv-34)<11||P.wt>4.2)&&Math.hypot(b.x-o.x,b.y-o.y)<1.15&&b.z<.3)crossIn(o)}return}
       if(M.attT<7){if(wu>ou-2||M.attT>1.6)return pass(o,w,0);return pass(o,choosePass(o,'attack'),0)}}
     if(P.k==='through'&&!P.rel){if(o===sh&&ou<84)return pass(o,choosePass(o,'back'),0);
-      if((ou>50||M.attT>2)&&su0>ou+3&&o!==sh){P.rel=1;const d=Math.abs(105-su0),b0=M.ball,[x,y]=[0,2,-2,4,-4,6,-6].map(q=>{const t=W2(s,clamp(su0+d*.42,82,93),34+P.off*.7+q);return[t,lane(b0.x,b0.y,t[0],t[1],[o,sh],.9).w+Math.abs(q)*.03]}).sort((a,b)=>a[1]-b[1])[0][0];kick(o,x,y,clamp(9+Math.hypot(x-b0.x,y-b0.y)*.42,14,21),false);M.passTo=sh;say(`${Math.floor(M.min)}' ${pick(['Bola nas costas da defesa!','Que passe a rasgar!','Está isolado!'])}`);return}}
+      if((ou>50||M.attT>2)&&su0>ou+3&&o!==sh){P.rel=1;const d=Math.abs(105-su0),b0=M.ball,[x,y]=[0,2,-2,4,-4,6,-6].map(q=>{const t=W2(s,clamp(su0+d*.42,82,93),34+P.off*.7+q);return[t,lane(b0.x,b0.y,t[0],t[1],[o,sh],.9).w+Math.abs(q)*.03]}).sort((a,b)=>a[1]-b[1])[0][0],D=Math.hypot(x-b0.x,y-b0.y);/* too far to roll there: over the top, dropping in front of the runner */if(D>25){const[lx,ly]=W2(s,clamp(su0+10,68,88),34+P.off*.7),l=Math.hypot(lx-b0.x,ly-b0.y);kick(o,lx,ly,l/clamp(l/17,1.15,2.3),true)}else kick(o,x,y,clamp(9+D*.42,14,21),false);M.passTo=sh;say(`${Math.floor(M.min)}' ${pick(['Bola nas costas da defesa!','Que passe a rasgar!','Está isolado!'])}`);return}}
     if(P.k==='through'&&P.rel){const gk=M.pl[1-s][0],d=Math.hypot(gk.x-o.x,gk.y-o.y);if(o!==sh&&M.attT<8)return pass(o,sh,0);if(ou>=88||d<7.5||M.attT>9)return windUp(o,d<8&&Math.random()<.35?'chip':'place');return}
     if(PL&&(PL.duel||star&&PL.beat>0&&o===sh)&&M.attT<11&&ou<92)return;
     if(P.k==='solo'){if(o===sh){const gk=M.pl[1-s][0],dg=Math.hypot(gk.x-o.x,gk.y-o.y);if(ou>=87||dg<9||M.attT>12||ou>80&&lane(b.x,b.y,GOALX(s),34+Math.sign(34-ov)*2,[o,gk],.8).w<=0)return windUp(o,dg<7.5&&o.dr>.75&&Math.random()<.3?'chip':'place');return}if(M.attT>.35)return pass(o,sh,0);return}
@@ -1176,14 +1176,14 @@ function separate(){const a=allPl();for(let i=0;i<a.length;i++)for(let j=i+1;j<a
 function choosePass(o,mode){
   const M=match,s=o.side,[ou]=W2(s,o.x,o.y);let best=null,bs=-1e9;
   for(const q of M.pl[s]){if(q===o||q.off||(q.i===0&&!(mode==='back'&&Math.random()<.15)))continue;
-    const d=Math.hypot(q.x-o.x,q.y-o.y);if(d<6||d>(mode==='long'?55:40))continue;const[qu]=W2(s,q.x,q.y);
+    const d=Math.hypot(q.x-o.x,q.y-o.y);if(d<6||d>(mode==='long'?55:mode==='back'?28:40))continue;const[qu]=W2(s,q.x,q.y);
     let sc=(qu-ou)*(mode==='attack'?1.5:mode==='back'?-.4:mode==='long'?.9:.45)-Math.abs(d-(mode==='long'?32:17))*.15+R(0,8)+Math.min(8,nearestOf(M.pl[1-s],q).d)*.8-lane(o.x,o.y,q.x,q.y,[o,q]).w*9;
     if(sc>bs){bs=sc;best=q}}
   return best||pick(M.pl[s].filter(q=>q!==o&&q.i));
 }
 /* curl on a pass: leaves to one side and comes back to the target */
 function bend(m){const b=match.ball,v=Math.hypot(b.vx,b.vy);if(v<5)return;const T=Math.min(1.5,(b.tl||12)/v),nx=-b.vy/v,ny=b.vx/v,ac=8*m/(T*T);if(ac*T/2>v*.45)return;const sg=(()=>{let L=0,Q=0;for(const p of allPl()){const dx=p.x-b.x,dy=p.y-b.y,f=(dx*b.vx+dy*b.vy)/v;if(f<1||f>v*T)continue;const l=dx*nx+dy*ny;if(Math.abs(l)<2.2)l>0?L++:Q++}return L>Q?-1:Q>L?1:Math.random()<.5?-1:1})();b.vx+=nx*sg*ac*T/2;b.vy+=ny*sg*ac*T/2;b.cu={x:-nx*sg*ac,y:-ny*sg*ac,t:T}}
-function kick(o,tx,ty,sp,loft){const M=match,b=M.ball,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;b.vx=dx/d*sp;b.vy=dy/d*sp;b.vz=loft?4.9*(d/sp):.3;b.cu=null;b.tl=d;M.owner=null;o.kick=.34;sfx('kick',loft?.5:.3)}
+function kick(o,tx,ty,sp,loft){const M=match,b=M.ball,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;b.vx=dx/d*sp;b.vy=dy/d*sp;b.vz=loft?4.9*(d/sp):.3;b.bk=loft?.5:0;b.bt=0;b.cu=null;b.tl=d;M.owner=null;o.kick=.34;sfx('kick',loft?.5:.3)}
 /* how much a straight ball from a to b is in somebody's way */
 function lane(ax,ay,bx,by,skip,pad=.95){const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1;let w=0,at=0;for(const p of allPl()){if(skip.includes(p)||p.hidden)continue;const t=((p.x-ax)*dx+(p.y-ay)*dy)/l;if(t<.9||t>l-.7)continue;const c=Math.abs((p.x-ax)*dy-(p.y-ay)*dx)/l;if(c<pad&&pad-c>w){w=pad-c;at=t}}return{w,at,l}}
 function pass(o,q,intP){
@@ -1193,7 +1193,7 @@ function pass(o,q,intP){
   M.passTo=r;
 }
 function meet(q,sp){const M=match,b=M.ball,f=M.wx?M.wx.fr:.8,g=9.8,tz=b.z>.05||b.vz>.5?(b.vz+Math.sqrt(Math.max(0,b.vz*b.vz+2*g*b.z)))/g:0;let x=b.x,y=b.y;
-  for(let t=.05;t<3.2;t+=.1){const a=Math.min(t,tz),r=Math.max(0,t-tz),k=a+(1-Math.exp(-f*r))/f;x=clamp(b.x+b.vx*k,1,104);y=clamp(b.y+b.vy*k,1,67);const h=t<tz?b.z+b.vz*t-g*t*t/2:0;if(h<1.4&&Math.hypot(x-q.x,y-q.y)<=sp*t+.5)break}return[x,y]}
+  for(let t=.05;t<3.2;t+=.1){const a=Math.min(t,tz),r=Math.max(0,t-tz),k=a+(1-Math.exp(-f*r))/f*(b.bk||(b.bt>0?.7:1));x=clamp(b.x+b.vx*k,1,104);y=clamp(b.y+b.vy*k,1,67);const h=t<tz?b.z+b.vz*t-g*t*t/2:0;if(h<1.4&&Math.hypot(x-q.x,y-q.y)<=sp*t+.5)break}return[x,y]}
 function controlCheck(){
   const M=match,b=M.ball,q=M.passTo,sp=Math.hypot(b.vx,b.vy);
   if(q&&b.z<1.55&&Math.hypot(q.x-b.x,q.y-b.y)<(b.z<.5?1.1:.6)){if(b.z>.75)q.trap=.55;M.owner={s:q.side,i:q.i};M.passTo=null;M.hold=(M.phase==='attack'?R(.25,.55):R(.5,1.2))+(b.z>.6?.3:0);q.touch=0;q.rx=null;return}
@@ -1516,8 +1516,9 @@ function ballStep(dt){
   if(M.xf&&M.phase!=='shot'){flyBall(b,dt);return}
   const fly=(M.phase==='shot'&&!M.shot.done),g=fly?b.g||9.8:9.8,cy=fly?b.cy||0:0;
   if(b.cu){const c=b.cu;if(fly||M.owner||M.phase==='corner'||M.phase==='kickoff'||b.vx*b.vx+b.vy*b.vy<9||(c.t-=dt)<=0)b.cu=null;else{b.vx+=c.x*dt;b.vy+=c.y*dt}}
+  if(b.bt>0){b.bt-=dt;if(!fly){const q=Math.exp(-dt*1.25);b.vx*=q;b.vy*=q}}
   b.x+=b.vx*dt;b.y+=b.vy*dt+.5*cy*dt*dt;b.z+=b.vz*dt-.5*g*dt*dt;b.vz-=g*dt;b.vy+=cy*dt;
-  if(b.z<=0){b.z=0;if(M.glb&&b.vz<-2.2){M.glo=[(b.x-GOALX(M.ce.side))*M.glb,b.y];b.vx=-M.glb*R(3,4.5);M.glb=0}if(b.vz<-2.2)b.vz=-b.vz*(M.wx&&M.wx.wet>.6?.33:.45);else b.vz=0;const f=Math.max(0,1-dt*(M.wx?M.wx.fr:.8));b.vx*=f;b.vy*=f}else if(!fly&&!M.xf){b.vx*=1-dt*.04;b.vy*=1-dt*.04}
+  if(b.z<=0){b.z=0;if(M.glb&&b.vz<-2.2){M.glo=[(b.x-GOALX(M.ce.side))*M.glb,b.y];b.vx=-M.glb*R(3,4.5);M.glb=0}if(b.vz<-2.2)b.vz=-b.vz*(M.wx&&M.wx.wet>.6?.33:.45);else b.vz=0;if(b.bk){if(!fly){b.vx*=.86;b.vy*=.86;b.bt=.45}b.bk=0}const f=Math.max(0,1-dt*(M.wx?M.wx.fr:.8));b.vx*=f;b.vy*=f}else if(!fly&&!M.xf){b.vx*=1-dt*.04;b.vy*=1-dt*.04}
   if(M.inNet&&M.phase==='goal')netBall(b,dt,toL(M.ce.side)?-1:1);
   else{const o=Math.max(-b.x,b.x-105),d=b.x<0?-1:1;if(o>3.9&&o<4.6&&b.z<1&&b.vx*d>0)b.vx*=-.35;if(o>7){b.vx*=-.2;b.x=d<0?-6.9:111.9}const w=Math.max(-b.y,b.y-68);if(w>3.4&&b.z<1){b.vy*=-.35;b.y=b.y<0?-3.3:71.3}}
   b.spin+=Math.hypot(b.vx,b.vy)*dt*3;
