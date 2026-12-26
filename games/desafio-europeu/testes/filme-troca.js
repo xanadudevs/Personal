@@ -1,0 +1,11 @@
+/* imagens da substituição e da 2.ª parte. Uso: node filme-troca.js largura altura nome */
+const {chromium}=require('playwright');const fs=require('fs'),C=require('./comum.js');(async()=>{const [,,W=900,H=520,tag='d']=process.argv;const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:+W,height:+H}}),er=[];p.on('pageerror',e=>er.push(e.message));await p.route('**/three.min.js',r=>r.fulfill({body:C.THREE,contentType:'application/javascript'}));
+const F=C.copia(`subv_${tag}.html`);await p.goto('file://'+F);await p.click('[data-c="13"]');await p.waitForSelector('.office');
+await p.evaluate(()=>__ev(`(()=>{SOUND=false;const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;goTo('inicio');$('play').click();if(match.phase==='intro')startKickoff(match.first,true)})()`));
+const run=(c)=>p.evaluate(c=>__ev(c),c);const shot=async n=>{await run(`for(let k=0;k<12;k++)render3D(match,1/30)`).catch(e=>er.push('r '+e.message));await p.screenshot({path:C.OUT+`/${tag}_${n}.png`})};
+await run(`(()=>{let i=0;while(i++<9000&&!(match.min>14&&match.phase==='play'))step(.02);match.paused=true;drawTactics();document.querySelectorAll('#mbody [data-to]')[8].click();document.querySelector('#mbody [data-tin]:not([disabled])').click();$('tres').click()})()`);
+const adv=(s)=>run(`(()=>{for(let k=0;k<${Math.round(s*30)};k++){step(1/30);render3D(match,1/30)}return match.phase+' '+(match.sub?match.sub.k:'')})()`);
+const o=[];o.push(await adv(1.1));await shot('s1');o.push(await adv(1.4));await shot('s2');o.push(await adv(1.1));await shot('s3');o.push(await adv(.8));await shot('s4');
+await run(`(()=>{let i=0;while(i++<60000&&!(match.ht&&match.phase==='kickoff')){match.paused=false;step(.02)}match.paused=false;hideModal()})()`);o.push(await adv(.5));await shot('ko');
+await run(`(()=>{let i=0;while(i++<60000&&!(match.ht&&match.phase==='shot')){match.paused=false;step(.02)}})()`);o.push(await run(`'2a parte remate: side '+match.ce.side+' bola x '+match.ball.x.toFixed(0)`));await adv(.3);await shot('h2');
+console.log(o,er.slice(0,4));await b.close()})().catch(e=>{console.log('ERR',e.message.slice(0,700));process.exit(1)})
