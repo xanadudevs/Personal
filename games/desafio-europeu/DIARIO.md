@@ -37,7 +37,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Marcadores e assistências da liga
 
 ## Rondas
-### 2026-12-26 (por validar)
+### 2026-12-26 (validada: três sim)
 - O adversário também faz substituições
 - Conselhos do adjunto sobre quem trocar, com troca num toque
 - Passe em profundidade por cima da defesa e fim das bolas mortas
