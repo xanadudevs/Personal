@@ -22,3 +22,6 @@ npm-debug.log*
 
 # gerado por scripts/build-game.mjs
 /public/jogo/index.html
+
+# gerado por scripts/build-onze.mjs
+/public/onze/index.html

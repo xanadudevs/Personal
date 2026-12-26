@@ -287,3 +287,23 @@ model GameRound {
 
   @@id([code, season, week])
 }
+
+// ---------------------------------------------------------------------------
+// Casa (/casa): o painel do iPad. Tudo o que não vem já dos Miúdos, Pagamentos
+// ou Viagens fica aqui, numa só tabela; `kind` diz o que é (src/lib/casa.ts).
+model HouseItem {
+  id        String    @id @default(cuid())
+  kind      String // EVENTO | TAREFA | COMPRA | RECADO | REFEICAO | FISCAL
+  title     String
+  date      String? // AAAA-MM-DD (evento, prazo da tarefa, dia do jantar)
+  endDate   String? // só eventos de vários dias
+  time      String? // HH:MM
+  person    String?
+  notes     String?
+  repeat    String? // SEMANAL | MENSAL | TRIMESTRAL | SEMESTRAL | ANUAL
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([kind])
+}
