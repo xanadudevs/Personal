@@ -30,6 +30,7 @@ button:focus-visible{outline:4px solid var(--v);outline-offset:2px}
 #msg{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0;transform:translateY(-8px);transition:.18s;text-shadow:0 2px 14px #000c,0 1px 2px #000}#msg.on{opacity:1;transform:none}#msg b{display:block;font:800 clamp(38px,7vw,66px)/1 var(--fd)}#msg span{font:600 clamp(20px,3vw,28px)/1.2 var(--fd)}
 #msg.golo{top:auto;bottom:calc(5% + var(--sb))}#msg.golo b{font-size:clamp(76px,14vw,150px);line-height:.9}#msg.am span::before,#msg.vm span::before{content:"";display:inline-block;width:14px;height:20px;margin-right:9px;vertical-align:-3px;background:#ffd800}#msg.vm span::before{background:var(--v)}
 #rep{position:absolute;right:72px;top:calc(17px + var(--st));font:800 26px/1.15 var(--fd);background:var(--v);padding:0 12px}
+#dica{position:absolute;left:50%;top:calc(14px + var(--st));transform:translateX(-50%);width:max-content;max-width:min(360px,calc(100vw - 32px));padding:7px 14px;background:#0a1a0ce6;color:#fff;font:600 17px/1.3 var(--fb);text-align:center;opacity:0;transition:opacity .2s}#dica.on{opacity:1}#dica b{color:#9be24b}
 /* toque */
 #zona,#botoes{display:none}.toque.jogo #zona{display:block;position:fixed;left:0;bottom:0;width:50%;height:78%;z-index:3;touch-action:none}
 #stick{position:fixed;left:0;top:0;z-index:3;pointer-events:none;opacity:0}#stick.on{opacity:1}#stick::before{content:"";position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff8;background:#0003}#nub{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fffd}
@@ -43,6 +44,8 @@ body:has(#menu.on) #hud,body:has(#menu.on) #botoes,body:has(#menu.on) #zona{disp
 body.cena #botoes,body.cena #zona,.cena .jog,.cena #radar{display:none!important}
 @media(orientation:portrait){#rep{top:calc(56px + var(--st));right:auto;left:14px}}
 @media(orientation:landscape){.toque #radar{width:120px;bottom:auto;top:calc(8px + var(--st));left:auto;right:calc(74px + var(--sr));transform:none}}
+@media(orientation:portrait){#dica{top:calc(158px + var(--st))}}
+@media(orientation:landscape){.toque #dica{max-width:300px;left:calc(50% + 10px);font-size:16px}}
 /* menus */
 #menu{position:fixed;inset:0;z-index:5;display:none;overflow:auto;padding:var(--st) var(--sr) var(--sb) var(--sl)}#menu.on{display:block}
 .capa{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(14px,4vh,36px);padding:clamp(20px,5vw,64px);background:linear-gradient(78deg,#080a08e8 8%,#080a0899 34%,#080a0800 62%)}
@@ -79,7 +82,7 @@ dl{margin:0;width:min(330px,100%);display:grid;grid-template-columns:auto 1fr;ga
   <div class="jog" id="jog0" hidden><p><i></i><b></b><span class="am" hidden></span></p><div class="bar fol"><u></u></div><div class="bar for"><u></u></div></div>
   <canvas id="radar" width="280" height="182" aria-hidden="true"></canvas>
   <div class="jog" id="jog1" hidden><p><i></i><b></b><span class="am" hidden></span></p><div class="bar fol"><u></u></div><div class="bar for"><u></u></div></div>
-  <div id="msg" role="status"></div>
+  <div id="msg" role="status"></div><div id="dica" role="status"></div>
   <button id="pausa" aria-label="Pausa"></button>
 </div>
 <div id="zona"></div><div id="stick"><div id="nub"></div></div>
