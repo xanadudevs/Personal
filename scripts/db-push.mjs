@@ -6,6 +6,20 @@ import { spawnSync } from "node:child_process";
 const RETRYABLE = /EMAXCONNSESSION|max clients reached|too many clients|remaining connection slots/i;
 const DELAYS_S = [5, 10, 20, 30, 45];
 
+// As versões de teste (previews) usam a mesma base de dados que o site. Um ramo
+// que ainda não conhece uma tabela nova apagava-a (o db push só trava se ela já
+// tiver dados). Fora de produção, se for para apagar, não se mexe na base.
+if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
+  const diff = spawnSync(
+    "npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script",
+    { shell: true, encoding: "utf8" },
+  );
+  if (diff.status === 0 && /\bDROP (TABLE|COLUMN)\b/i.test(diff.stdout)) {
+    console.log("[db-push] Este ramo não conhece tudo o que está na base de dados: fica como está. Junta o main ao ramo.");
+    process.exit(0);
+  }
+}
+
 const command = process.env.DB_PUSH_COMMAND ?? "npx prisma db push --skip-generate";
 
 for (let attempt = 0; ; attempt++) {
