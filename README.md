@@ -184,6 +184,8 @@ Futebol em 3D jogado em tempo real, ao estilo dos simuladores de consola de
 - `scripts/build-onze.mjs` junta-o ao motor 3D do Desafio Europeu, de onde tira
   secções pelos comentários que as abrem. Se mudares um desses comentários, o
   build para e diz qual falta. Com `--solto ficheiro.html` gera uma página única.
+- `games/onze/testes` tem os testes e `games/onze/DIARIO.md` as melhorias diárias,
+  que só chegam ao `main` depois de aprovadas uma a uma.
 
 ## Estado
 Primeiro deploy na Vercel.
