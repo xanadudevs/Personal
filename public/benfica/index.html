@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>Volta a Benfica</title>
+<meta name="claude:search" content="Jogo de condução em mundo aberto, em 3D, passado em Benfica, Lisboa, com as ruas, prédios e relevo reais tirados do OpenStreetMap. Conduz-se uma shooting brake pelas ruas, sai-se a pé, fazem-se entregas, boleias e um contrarrelógio, com trânsito, polícia, dia, noite e chuva. Open-world driving game in Lisbon.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#10252c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--n:#10252c;--p:#f4efe2;--l:#ff7a1a;--c:#9db4b5;--s:max(14px,env(safe-area-inset-left));--d:max(14px,env(safe-area-inset-right));--b:max(14px,env(safe-area-inset-bottom));--t:max(12px,env(safe-area-inset-top))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--n);color:var(--p);font:16px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--l);outline-offset:2px}
+h1,h2,#rua,#kmh,#gt,.f{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1;margin:0}
+#carrega{position:fixed;inset:0;background:var(--n);display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;z-index:9}
+#carrega h1{font-size:clamp(44px,9vw,84px)}#trilho{width:min(340px,76vw);height:6px;background:#23404a;border-radius:3px;overflow:hidden}#barra{height:100%;width:0;background:var(--l);transition:width .2s}
+#hud>*{position:fixed}#hud{pointer-events:none;opacity:0;transition:opacity .3s}.jogo #hud{opacity:1}.jogo #hud button,.jogo #mini{pointer-events:auto}
+#placa{left:var(--s);top:var(--t);background:var(--p);color:#14262c;border:3px solid #14262c;outline:3px solid var(--p);border-radius:3px;padding:7px 14px 8px;max-width:min(46vw,420px)}#rua{font-size:clamp(18px,2.4vw,26px);font-weight:600}
+#tr{right:var(--d);top:var(--t);display:flex;gap:8px;align-items:center}
+.pil{background:rgba(16,37,44,.82);border-radius:6px;padding:8px 13px;font:600 19px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#tr button,.tq button{background:rgba(16,37,44,.82);border-radius:6px;min-height:44px;min-width:44px;display:grid;place-items:center;padding:0 10px}#tr svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#alerta{right:var(--d);top:calc(var(--t) + 54px);display:flex;gap:5px;background:rgba(16,37,44,.82);border-radius:6px;padding:8px 10px}#alerta i{width:24px;height:12px;border-radius:2px;background:#34515a}#alerta i.on{background:#3b7bff;animation:g .5s steps(2) infinite}#alerta i.on:nth-child(even){animation-delay:.25s}#alerta.foge i.on{opacity:.45;animation:none}@keyframes g{50%{background:#ff4646}}
+#mini{left:var(--s);bottom:var(--b);width:clamp(120px,17vw,212px);height:clamp(120px,17vw,212px);border-radius:50%;border:4px solid var(--p);background:#2a3338;cursor:pointer}
+#mostrador{right:var(--d);bottom:var(--b);width:clamp(120px,15vw,176px)}#mostrador svg{display:block;width:100%;transform:rotate(135deg)}#mostrador circle{fill:none;stroke-width:7}#arco{stroke:var(--l);stroke-dasharray:251 400}#mostrador div{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-shadow:0 1px 6px rgba(0,0,0,.6)}#kmh{font-size:clamp(38px,5vw,60px);font-variant-numeric:tabular-nums}#mostrador small{font-size:13px}#mud{position:absolute;bottom:4%;font:700 22px/1 "Barlow Condensed"}
+#centro{left:50%;top:var(--t);transform:translateX(-50%);display:grid;justify-items:center;gap:6px;width:min(420px,92vw);text-align:center}#obj{background:var(--l);color:#1d1005;font-weight:600;padding:8px 16px;border-radius:6px;line-height:1.25}.mau{background:#c02a1f}
+#aviso{left:50%;bottom:calc(var(--b) + 78px);transform:translate(-50%,12px);background:rgba(16,37,44,.9);padding:10px 18px;border-radius:6px;opacity:0;transition:.25s;text-align:center;width:max-content;max-width:min(480px,calc(100vw - 32px))}#aviso.on{opacity:1;transform:translate(-50%,0)}
+#dica{left:50%;bottom:calc(var(--b) + 26px);transform:translateX(-50%);background:var(--p);color:#14262c;font-weight:600;padding:8px 16px;border-radius:6px}
+#grande{inset:0;display:grid;place-content:center;justify-items:center;text-align:center;opacity:0;transition:opacity .3s;padding:20px;background:linear-gradient(transparent 28%,rgba(10,24,29,.72) 42% 58%,transparent 72%)}#grande.on{opacity:1}#gt{font-size:clamp(44px,8vw,88px)}
+.tq{display:none}.toque .tq{display:block}.toque #mostrador{right:auto;left:50%;transform:translateX(-50%);width:104px}.toque #mostrador #kmh{font-size:34px}.toque #mini{width:112px;height:112px;bottom:auto;top:calc(var(--t) + 62px)}.toque #placa{max-width:38vw}
+#ped{right:var(--d);bottom:var(--b)}#ped button{position:absolute;touch-action:none;background:rgba(244,239,226,.2);border:2px solid rgba(244,239,226,.75);font:700 17px "Barlow Condensed";text-shadow:0 1px 4px #000}#ped button.on{background:var(--l)}#pG{width:84px;height:132px;right:0;bottom:0;border-radius:12px!important}#pB{width:84px;height:84px;right:96px;bottom:0;border-radius:12px!important}#pH{width:84px;height:48px;line-height:1;right:96px;bottom:92px;border-radius:12px!important}
+#ax{right:var(--d);bottom:calc(var(--b) + 146px)}.toque #ax{display:flex;gap:6px}#ax button{font:600 15px Barlow}
+#vol{width:116px;height:116px;margin:-58px 0 0 -58px;border:2px solid rgba(244,239,226,.55);border-radius:50%;display:grid;place-items:center}#vol i{width:50px;height:50px;border-radius:50%;background:rgba(244,239,226,.75)}
+#menu{position:fixed;inset:0;overflow:auto;display:flex;z-index:5}#folha{margin:auto auto auto 0;width:min(500px,100%);min-height:100%;background:rgba(16,37,44,.93);padding:calc(var(--t) + 20px) 28px calc(var(--b) + 20px) calc(var(--s) + 14px);display:flex;flex-direction:column;gap:20px;justify-content:center}
+#folha h1{font-size:clamp(46px,7vw,72px)}#folha p{margin:8px 0 0;color:#c9d6d4;max-width:42ch}#bJ{background:var(--l);color:#1d1005;font:700 26px/1 "Barlow Condensed";padding:16px 26px;border-radius:6px;align-self:start;min-width:210px}#bJ:hover{background:#ff9140}
+#serv{display:grid;gap:2px;margin-top:8px}#serv button{text-align:left;padding:11px 14px;background:#1a3842;border-radius:4px}#serv button:hover{background:#25505d}#serv b{display:block;font:600 21px/1.15 "Barlow Condensed"}#serv small{font-size:14px;color:#c9d6d4}
+#folha h2{font-size:23px;font-weight:600}#cores{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#cores button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px #45626b}#cores button[aria-pressed=true]{border-color:var(--n);box-shadow:0 0 0 3px var(--l)}
+#ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-top:10px;font-size:15px}#ops label{display:flex;align-items:center;gap:10px;min-height:44px}#ops .w{grid-column:1/-1}input[type=range]{flex:1;accent-color:var(--l)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--l)}select{background:#1a3842;border:1px solid #45626b;border-radius:4px;padding:9px;font-size:16px;flex:1}
+#bD{align-self:start;padding:12px 16px;border:1px solid #c9d6d4;border-radius:6px}.fim{font-size:13px;color:var(--c)}.fim a{color:inherit}#tecl{font-size:14px;color:#c9d6d4}.toque #tecl{display:none}
+#mapa{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) 290px;background:var(--n)}#mapaC{width:100%;height:100%;touch-action:none;cursor:crosshair}#lado{padding:calc(var(--t) + 6px) calc(var(--d) + 6px) var(--b) 18px;overflow:auto;display:flex;flex-direction:column;gap:12px}#lado h2{font-size:30px}#dest{display:grid;gap:2px}#dest button{text-align:left;padding:11px 12px;min-height:44px;background:#1a3842;border-radius:4px;line-height:1.2}#dest button:hover{background:#25505d}#fM{background:var(--l);color:#1d1005;font-weight:600;border-radius:6px;min-height:46px}
+@media(max-width:760px){#mapa{grid-template-columns:none;grid-template-rows:minmax(0,1fr) 38vh}#folha{background:linear-gradient(rgba(16,37,44,.55),rgba(16,37,44,.94) 30%);justify-content:flex-end;padding-right:20px}#centro{top:calc(var(--t) + 58px);width:58vw}#hora{display:none}#placa{padding:5px 10px 6px}}
+@media(max-width:760px) and (orientation:portrait){.toque #centro{left:calc(var(--s) + 122px);right:var(--d);transform:none;width:auto;top:calc(var(--t) + 64px)}.toque #mostrador{left:var(--s);transform:none}.toque #aviso{bottom:calc(var(--b) + 214px)}.toque #dica{bottom:calc(var(--b) + 214px)}.toque #alerta{top:auto;right:auto;left:var(--s);bottom:calc(var(--b) + 116px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="placa"><div id="rua">Benfica</div></div>
+  <div id="tr"><span class="pil" id="hora"></span><span class="pil" id="din"></span><button id="bM" aria-label="Mapa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><button id="bP" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <div id="alerta" hidden aria-label="Nível de alerta"><i></i><i></i><i></i></div>
+  <div id="centro"><div id="obj" hidden></div><div id="cont" class="pil" hidden></div></div>
+  <canvas id="mini" width="424" height="424" aria-label="Minimapa"></canvas>
+  <div id="mostrador"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="53.3" stroke="rgba(16,37,44,.8)" stroke-dasharray="251 400"/><circle id="arco" cx="60" cy="60" r="53.3"/></svg><div><span id="kmh">0</span><small>km/h</small><span id="mud">N</span></div></div>
+  <div id="aviso" role="status"></div><div id="dica" hidden></div>
+  <div id="grande"><div id="gt"></div><div id="gs"></div></div>
+  <div class="tq" id="ax"><button id="bR">Repor</button><button id="bC">Câmara</button><button id="bE"><span>Sair</span></button></div>
+  <div class="tq" id="ped"><button id="pH">Travão de mão</button><button id="pB">Travar</button><button id="pG">Acelerar</button></div>
+  <div class="tq"><div id="vol" hidden style="position:fixed"><i></i></div></div>
+</div>
+<div id="menu" hidden><div id="folha">
+  <div><h1>Volta a Benfica</h1><p>O bairro inteiro à tua frente, com as ruas, os prédios e as subidas no sítio certo.</p></div>
+  <button id="bJ">Conduzir</button>
+  <div><h2>Serviços</h2><div id="serv"></div></div>
+  <button id="bD" hidden>Desistir do serviço</button>
+  <div><h2>Cor da Andorinha</h2><div id="cores"></div></div>
+  <div><h2>Opções</h2><div id="ops">
+    <label class="w" for="hr">Hora <input type="range" id="hr" min="0" max="23.9" step=".1"></label>
+    <label for="ch"><input type="checkbox" id="ch"> Chuva</label><label for="rd"><input type="checkbox" id="rd"> Rádio</label>
+    <label for="sm"><input type="checkbox" id="sm"> Som</label>
+    <label for="qual">Imagem <select id="qual"><option value="0">Leve</option><option value="1">Alta</option><option value="2">Máxima</option></select></label></div></div>
+  <div id="tecl">WASD ou setas: conduzir. Espaço: travão de mão. E: sair ou entrar. V: câmara. C: olhar para trás. M: mapa. H: buzina. L: faróis. Q: rádio. T: avançar a hora. G: chuva. R: repor o carro. Também funciona com comando.</div>
+  <div class="fim"><span id="est"></span><br>Jogo original. Dados do mapa © contribuidores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), via Overture Maps; edifícios em falta da Microsoft. Relevo: Terrain Tiles.</div>
+</div></div>
+<div id="mapa" hidden><canvas id="mapaC"></canvas><div id="lado"><h2>Para onde?</h2><button id="fM">Voltar à estrada</button><div>Toca numa rua do mapa ou escolhe um sítio.</div><div id="dest"></div></div></div>
+<div id="carrega"><h1>Volta a Benfica</h1><div id="trilho"><div id="barra"></div></div><div id="fase" role="status">A abrir</div></div>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

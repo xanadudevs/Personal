@@ -187,6 +187,22 @@ Futebol em 3D jogado em tempo real, ao estilo dos simuladores de consola de
 - `games/onze/testes` tem os testes e `games/onze/DIARIO.md` as melhorias diárias,
   que só chegam ao `main` depois de aprovadas uma a uma.
 
+## Volta a Benfica (`/benfica`)
+Jogo de mundo aberto em 3D no bairro de Benfica, em Lisboa, com as ruas, os
+prédios e as subidas reais (3,5 × 2,6 km). Conduz-se a Andorinha SB, uma
+shooting brake inventada. Sem servidor: o progresso fica no aparelho.
+
+- **Jogar**: condução livre, entregas, boleias, a volta contrarrelógio, 18
+  postais para descobrir, trânsito, peões, polícia, dia/noite e chuva.
+- **Comandos**: WASD ou setas, Espaço (travão de mão), F (sair/entrar), C
+  (câmara), M (mapa); também toque e comando de consola.
+- **Imagem**: Leve, Alta ou Máxima, no menu. Nos telemóveis começa em Leve.
+- **Código** em `public/benfica` (módulos simples, sem build). `three.js` é o
+  three 0.180 empacotado com esbuild a partir de `games/benfica/mapa/three.entrada.js`.
+- **Mapa**: `games/benfica/mapa/refazer.sh` volta a gerar `public/benfica/dados`
+  a partir do OpenStreetMap/Overture (ODbL) e das Terrain Tiles.
+- **Testes**: `node games/benfica/testes/correr.js [nome...]` (precisa do Playwright).
+
 ## Estado
 Primeiro deploy na Vercel.
 

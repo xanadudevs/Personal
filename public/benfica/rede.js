@@ -1,0 +1,62 @@
+// Rede viária: ruas, GPS e trânsito.
+import { clamp, lerp, wrapA } from './base.js';
+import { M, piso, furar } from './mundo.js';
+export const N = { E: [], out: [], nodes: [] };
+const C = 40, H = new Map(), hk = (x, z) => Math.floor(x / C) * 5000 + Math.floor(z / C);
+export const VEL = [23, 17, 13.5, 11.5, 9, 8, 5, 5, 3, 5]; // m/s por classe
+export function preparar(sinais) {
+  N.nodes = Array.from({ length: M.nodes }, () => null); N.out = N.nodes.map(() => []);
+  M.edges.forEach((q, i) => {
+    const [a, b, cls, hw, ow, nm, priv, deck, link, f, pk] = q, p = [], c = [0]; for (let k = 0; k < f.length; k += 3) { p.push([f[k], f[k + 2], f[k + 1]]); const n = p.length; if (n > 1) c.push(c[n - 2] + Math.hypot(p[n - 1][0] - p[n - 2][0], p[n - 1][2] - p[n - 2][2])); }
+    const e = { i, a, b, cls, hw, ow, nome: M.names[nm], priv, deck, link, p, c, L: c[c.length - 1], pk, sig: [], v: VEL[cls] * (link ? .75 : 1) }; N.E.push(e); N.nodes[a] = p[0]; N.nodes[b] = p[p.length - 1]; if (cls < 8) { if (ow >= 0) N.out[a].push([e, 1]); if (ow <= 0) N.out[b].push([e, -1]); }
+    for (let k = 0; k < p.length - 1; k++) { const x0 = Math.min(p[k][0], p[k + 1][0]), x1 = Math.max(p[k][0], p[k + 1][0]), z0 = Math.min(p[k][2], p[k + 1][2]), z1 = Math.max(p[k][2], p[k + 1][2]); for (let x = Math.floor(x0 / C); x <= Math.floor(x1 / C); x++) for (let z = Math.floor(z0 / C); z <= Math.floor(z1 / C); z++) { const h = x * 5000 + z; let l = H.get(h); if (!l) H.set(h, l = []); l.push([e, k]); } }
+  });
+  // Rede principal: ruas de onde se chega a todo o lado e onde se consegue chegar (maior componente fortemente ligada).
+  const V = N.nodes.map(() => []); for (const e of N.E) if (e.cls < 8) { if (e.ow >= 0) V[e.b].push(e.a); if (e.ow <= 0) V[e.a].push(e.b); }
+  const varre = (s, viz) => { const S = new Uint8Array(M.nodes); S[s] = 1; const q = [s]; while (q.length) for (const m of viz(q.pop())) if (!S[m]) { S[m] = 1; q.push(m); } return S; }; let melhor = null, mn = 0;
+  for (let t = 0, i = 0; t < 12 && i < N.E.length; i += 97) { const e = N.E[i]; if (e.cls > 5) continue; t++; const f = varre(e.a, n => N.out[n].map(([o, k]) => k > 0 ? o.b : o.a)), b = varre(e.a, n => V[n]); let n = 0; for (let j = 0; j < f.length; j++) n += f[j] &= b[j]; if (n > mn) { mn = n; melhor = f; } if (n > f.length / 2) break; }
+  for (const e of N.E) e.pr = e.cls < 8 && !!(melhor[e.a] && melhor[e.b]);
+  for (const s of sinais) { const r = perto(s.px, s.pz, null, 8); if (!r) continue; const t = tang(r.e, r.s), d = t[0] * Math.sin(s.a) + t[1] * Math.cos(s.a) > 0 ? 1 : -1; r.e.sig.push({ s: r.s, d, cl: s.cl, ph: s.ph }); }
+}
+export function perto(x, z, y = null, R = 60, ok) {
+  let b = null, bd = R; const n = Math.ceil(R / C); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const l = H.get(hk(x + i * C, z + j * C)); if (l) for (const [e, k] of l) { if (ok && !ok(e)) continue; const a = e.p[k], q = e.p[k + 1], dx = q[0] - a[0], dz = q[2] - a[2], t = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1); let d = Math.hypot(a[0] + dx * t - x, a[2] + dz * t - z); if (y !== null) d += Math.max(0, Math.abs(lerp(a[1], q[1], t) - y) - 2) * 3; if (d < bd) { bd = d; b = { e, s: lerp(e.c[k], e.c[k + 1], t), d }; } } } return b;
+}
+export function em(e, s, o = [0, 0, 0, 0, 0]) { let i = 1; while (i < e.c.length - 1 && e.c[i] < s) i++; const a = e.p[i - 1], b = e.p[i], l = e.c[i] - e.c[i - 1] || 1, t = clamp((s - e.c[i - 1]) / l, 0, 1); o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; o[3] = (b[0] - a[0]) / l; o[4] = (b[2] - a[2]) / l; return o; }
+const tang = (e, s) => { const o = em(e, s); return [o[3], o[4]]; };
+// Desvio lateral (para a direita do sentido do traçado) da faixa certa.
+export function faixa(e, d, r = .5) { let hw = e.hw, sh = 0; if (e.pk) { sh = -e.pk; hw -= 1; } if (e.ow) { const n = Math.max(1, Math.floor(hw * 2 / 3.2)); return sh - hw + 2 * hw * (Math.min(n - 1, r * n | 0) + .5) / n; } return sh + d * (hw < 2.6 ? Math.max(.15, hw - 1.55) : hw / 2); }
+// Abre as paredes que o mapa deixou em cima das faixas (arcos, passagens sob prédios).
+export function abrir() { for (const e of N.E) { if (e.cls > 7) continue; for (const d of e.ow ? [e.ow] : [1, -1]) for (let s = .5; s < e.L; s += 1.5) { const q = em(e, s), o = faixa(e, d, .5), x = q[0] - q[4] * o, z = q[2] + q[3] * o; furar(x, z, piso(x, z, q[1] + .4).y, 1.15); } } }
+export function rota(x, z, tx, tz, livre) {
+  const ok = e => e.cls < 8, pr = e => e.pr, a = perto(x, z, null, 160, ok), b = perto(tx, tz, null, 220, pr) || perto(tx, tz, null, 160, ok); if (!a || !b) return null;
+  const r = caminho(a, b, livre); if (r) return r; const c = perto(x, z, null, 220, pr); return c && c.e !== a.e ? caminho(c, b, livre) : null;
+}
+function caminho(a, b, livre) {
+  const dist = new Float64Array(M.nodes).fill(1e9), prev = new Array(M.nodes), h = []; const push = (d, n) => { let i = h.length; h.push([d, n]); while (i) { const p = i - 1 >> 1; if (h[p][0] <= d) break; [h[i], h[p]] = [h[p], h[i]]; i = p; } }, pop = () => { const r = h[0], l = h.pop(); if (h.length) { h[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++; if (h[c][0] >= h[i][0]) break; [h[i], h[c]] = [h[c], h[i]]; i = c; } } return r; };
+  const st = (n, d) => { if (d < dist[n]) { dist[n] = d; prev[n] = null; push(d, n); } }; if (a.e.ow >= 0 || livre) st(a.e.b, a.e.L - a.s); if (a.e.ow <= 0 || livre) st(a.e.a, a.s);
+  let best = 1e9, fim = -1, fd = 0; if (a.e === b.e && (livre || !a.e.ow || (b.s - a.s) * a.e.ow > 0)) { const q = [], d = b.s > a.s ? 1 : -1; for (let s = a.s; (b.s - s) * d > 0; s += 8 * d) q.push(em(a.e, s).slice(0, 3)); q.push(em(b.e, b.s).slice(0, 3)); return { p: q, L: Math.abs(b.s - a.s) }; }
+  while (h.length) { const [d, n] = pop(); if (d > dist[n]) continue; if (d > best) break; if (n === b.e.a && (b.e.ow >= 0 || livre) && d + b.s < best) { best = d + b.s; fim = n; fd = 1; } if (n === b.e.b && (b.e.ow <= 0 || livre) && d + b.e.L - b.s < best) { best = d + b.e.L - b.s; fim = n; fd = -1; } for (const [e, k] of N.out[n]) { const m = k > 0 ? e.b : e.a, D = d + e.L * (1 + (10 - Math.min(10, e.v)) * .06 + (e.priv ? 3 : 0)); if (D < dist[m]) { dist[m] = D; prev[m] = [n, e, k]; push(D, m); } } }
+  if (fim < 0) return null; const seg = []; let n = fim; while (prev[n]) { seg.push(prev[n]); n = prev[n][0]; } const P = []; const st0 = n === a.e.b ? 1 : -1; for (let s = a.s; st0 > 0 ? s < a.e.L : s > 0; s += 10 * st0) P.push(em(a.e, s).slice(0, 3)); for (const [, e, k] of seg.reverse()) P.push(...(k > 0 ? e.p : e.p.slice().reverse())); for (let s = fd > 0 ? 0 : b.e.L; fd > 0 ? s < b.s : s > b.s; s += 10 * fd) P.push(em(b.e, s).slice(0, 3)); P.push(em(b.e, b.s).slice(0, 3)); let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]); return { p: P, L };
+}
+// Carros do trânsito.
+const TP = ['hatch', 'hatch', 'hatch', 'sedan', 'sedan', 'suv', 'suv', 'van', 'brake'];
+export const CORES_CARRO = [0xf0f0ee, 0xe4e6e8, 0x9ea3a8, 0x5d6268, 0x24272b, 0x101214, 0x26385c, 0x7c1b22, 0x3b5a78, 0xb9b1a0, 0x8a2f1f, 0x31503f];
+export class Transito {
+  constructor(n, sem) { this.max = n; this.a = []; this.sem = sem; this.ls = N.E.filter(e => e.cls < 6 && !e.priv && e.L > 18 && N.out[e.b].length + N.out[e.a].length > 0); }
+  nasce(x, z, fx, fz, longe) {
+    for (let t = 0; t < 30; t++) { const e = this.ls[Math.random() * this.ls.length | 0], s = Math.random() * e.L, q = em(e, s), D = Math.hypot(q[0] - x, q[2] - z); if (D > 330 || D < (longe ? 60 : 150) || !longe && D < 220 && (q[0] - x) * fx + (q[2] - z) * fz > 0) continue; const d = e.ow || (Math.random() < .5 ? 1 : -1); if (this.a.some(o => Math.hypot(o.x - q[0], o.z - q[2]) < 11)) continue; const r = Math.random(), o = faixa(e, d, r), X = q[0] - q[4] * o, Z = q[2] + q[3] * o, c = { e, d, s: d > 0 ? s : e.L - s, r, v: 5, x: X, z: Z, y: q[1], a: Math.atan2(q[3] * d, q[4] * d), rx: X - q[3] * d * 2.6, rz: Z - q[4] * d * 2.6, fx: X, fz: Z, tipo: TP[Math.random() * TP.length | 0], cor: CORES_CARRO[Math.random() * 12 | 0], w: 0, par: 0, bat: 0, brk: 0, seta: 0, vm: .82 + Math.random() * .3, vx: 0, vz: 0, W: 0 }; this.prox(c); this.a.push(c); return c; }
+  }
+  prox(c) { const n = c.d > 0 ? c.e.b : c.e.a, t = em(c.e, c.d > 0 ? c.e.L : 0), a0 = Math.atan2(t[3] * c.d, t[4] * c.d); let L = N.out[n].filter(([e, d]) => e !== c.e && !e.priv && e.cls < 7); if (!L.length) L = N.out[n].filter(([e]) => e !== c.e); if (!L.length) L = N.out[n]; if (!L.length) { c.nx = null; return; } let tot = 0; const W = L.map(([e, d]) => { const q = em(e, d > 0 ? 0 : e.L), k = Math.abs(wrapA(Math.atan2(q[3] * d, q[4] * d) - a0)), w = Math.exp(-k * 1.1) * (e.cls < 5 ? 2 : 1); tot += w; return w; }); let r = Math.random() * tot, i = 0; while (i < W.length - 1 && (r -= W[i]) > 0) i++; c.nx = L[i]; const q = em(L[i][0], L[i][1] > 0 ? 0 : L[i][0].L); c.cv = wrapA(Math.atan2(q[3] * L[i][1], q[4] * L[i][1]) - a0); }
+  passo(dt, t, J, outros) {
+    const A = this.a; for (let i = A.length - 1; i >= 0; i--) { const c = A[i], D = Math.hypot(c.x - J.x, c.z - J.z); if (D > 380 || !c.nx && c.s > c.e.L - 2 || c.bat > 12 && D > 90) { A.splice(i, 1); } } let nv = 0; while (A.length < this.max && nv++ < 2) if (!this.nasce(J.x, J.z, Math.sin(J.a), Math.cos(J.a), this.novo)) break; this.novo = false;
+    for (const c of A) {
+      if (c.bat) { c.bat += dt; const k = Math.exp(-2.2 * dt); c.vx *= k; c.vz *= k; c.W *= k; c.x += c.vx * dt; c.z += c.vz * dt; c.a += c.W * dt; c.v = 0; c.brk = 1; c.seta = 2; c.y = lerp(c.y, piso(c.x, c.z, c.y + .6).y, Math.min(1, dt * 10)); if (c.bat > 5 && !c.dano) { c.bat = 0; const r = perto(c.x, c.z, c.y, 20, e => e.cls < 8); if (r) { c.e = r.e; c.d = r.e.ow || c.d; c.s = c.d > 0 ? r.s : r.e.L - r.s; c.fx = c.x + Math.sin(c.a) * 1.3; c.fz = c.z + Math.cos(c.a) * 1.3; c.rx = c.x - Math.sin(c.a) * 1.3; c.rz = c.z - Math.cos(c.a) * 1.3; this.prox(c); } } continue; }
+      let vt = c.e.v * c.vm; const rest = c.e.L - c.s; if (c.nx && Math.abs(c.cv) > .35) vt = Math.min(vt, Math.max(rest - 3, 0) * .55 + lerp(8, 3.6, Math.min(1, Math.abs(c.cv) / 1.5))); else if (!c.nx) vt = Math.min(vt, rest * .5);
+      const sinal = (e, d, b) => { for (const g of e.sig) { if (g.d !== d) continue; const q = b + (d > 0 ? g.s : e.L - g.s) - c.s - 3.4; if (q > -1.5 && q < 45 && this.sem.estado(g.cl, g.ph, t) > (q > 12 ? 0 : 1)) vt = Math.min(vt, q < .8 ? 0 : q * .55); } }; sinal(c.e, c.d, 0); if (c.nx && rest < 40) sinal(c.nx[0], c.nx[1], c.e.L);
+      const sa = Math.sin(c.a), ca = Math.cos(c.a), V = 7 + c.v * 1.5; for (const l of [A, outros]) for (const o of l) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 40 || Math.abs(dz) > 40) continue; const f = dx * sa + dz * ca; if (f < .5 || f > V + 3) continue; const la = Math.abs(dx * ca - dz * sa); if (la > 1.75 + (o.pe ? .4 : 0) || Math.abs((o.y || c.y) - c.y) > 3) continue; const dir = Math.cos((o.a || 0) - c.a); if (c.par > 7 && !o.jog || dir < -.4 && !o.jog && l === A) continue; const g = f - (o.pe ? 3 : 5.4); vt = Math.min(vt, Math.max(0, g * .75 + Math.max(0, (o.v || 0) * dir) * .6)); }
+      const ac = clamp((vt - c.v) * 2.2, -8.5, 2.3); c.brk = ac < -1.2 || c.v < .3 ? 1 : 0; c.v = Math.max(0, c.v + ac * dt); c.par = c.v < .4 ? c.par + dt : c.par > 7 && c.par < 9 ? c.par + dt : 0; c.seta = c.nx && rest < 28 && Math.abs(c.cv) > .45 ? 1 : 0; c.s += c.v * dt; c.w += c.v * dt / .32;
+      if (c.s >= c.e.L && c.nx) { c.s -= c.e.L; [c.e, c.d] = c.nx; this.prox(c); }
+      const q = em(c.e, c.d > 0 ? Math.min(c.s, c.e.L) : Math.max(0, c.e.L - c.s)), o = faixa(c.e, c.d, c.r), tx = q[0] - q[4] * o, tz = q[2] + q[3] * o, k = Math.min(1, dt * (1.2 + c.v * .55)); c.fx += (tx - c.fx) * k; c.fz += (tz - c.fz) * k; let dx = c.fx - c.rx, dz = c.fz - c.rz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; c.rx = c.fx - dx * 2.6; c.rz = c.fz - dz * 2.6; c.x = (c.fx + c.rx) / 2; c.z = (c.fz + c.rz) / 2; c.a = Math.atan2(dx, dz); c.vx = dx * c.v; c.vz = dz * c.v; const Y = piso(c.x, c.z, Math.max(q[1], c.y - 1)).y; c.y = Math.abs(Y - c.y) > 3 ? Y : lerp(c.y, Y, Math.min(1, dt * 12));
+    }
+  }
+}
