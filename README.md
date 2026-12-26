@@ -148,6 +148,21 @@ httpOnly): `GET|POST|DELETE /api/jogo/conta`, `GET|PUT /api/jogo/gravacao`,
 `GET|POST /api/jogo/ligas`, `GET|PUT /api/jogo/ligas/CÓDIGO`,
 `PUT /api/jogo/ligas/CÓDIGO/eu`, `GET /api/jogo/ligas/CÓDIGO/jornadas/ÉPOCA-JORNADA`.
 
+## Onze 04 (`/onze`)
+Futebol em 3D jogado em tempo real, ao estilo dos simuladores de consola de
+2004. Instalável e sem servidor: as opções e a taça ficam no aparelho.
+
+- **Jogar**: jogo rápido, dois jogadores (o segundo com comando de consola) e
+  taça de oito equipas com desempate por penáltis.
+- **Comandos**: passe, remate, bola longa/cruzamento e rutura; sem bola,
+  pressão, segundo homem, carrinho e saída do guarda-redes. Teclado, comando
+  ou toque (tabela completa no menu Comandos).
+- **Código** em `games/onze`: `motor.js` (bola, regras, inteligência),
+  `ecra.js` (câmara, comandos, menus, repetições) e `index.html`.
+- `scripts/build-onze.mjs` junta-o ao motor 3D do Desafio Europeu, de onde tira
+  secções pelos comentários que as abrem. Se mudares um desses comentários, o
+  build para e diz qual falta. Com `--solto ficheiro.html` gera uma página única.
+
 ## Estado
 Primeiro deploy na Vercel.
 
