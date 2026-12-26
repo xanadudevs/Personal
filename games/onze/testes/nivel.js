@@ -1,0 +1,9 @@
+/* um humano simples contra cada nível. Uso: node nivel.js 0..4 */
+/* um "humano" simples: corre para a baliza, passa se apertado, remata perto, pressiona sem bola */
+require('./abrir.js')(async p=>{const d=+process.argv[2];console.log('dif',d,await p.evaluate(d=>{const O=ONZE;O.G.ok=false;const out=[],T=[{},{}];for(let i=0;i<5;i++){const I={x:0,y:0,held:{},hit:{}};O.newMatch({teams:[O.TEAMS[(i*3)%30],O.TEAMS[(i*3+1)%30]],humans:[{side:0,in:I}],diff:d,half:180,wx:{k:'clear',wet:.1,mud:.1}});const M=O.m;O.setPiece({k:'ko',side:0});let k=0,hold=0,btn=null,cool=0;const press=(b,t)=>{if(btn||cool>0)return;btn=b;hold=t;I.held[b]=I.hit[b]=true};
+ while(M.st!=='end'&&k++<60000){const h=M.hum[0],q=M.pl[0][h.cur],b=M.ball;cool-=1/60;if(btn&&(hold-=1/60)<=0){I.held[btn]=false;btn=null;cool=.35}
+  if(k%6===0){I.x=I.y=0;I.held.sprint=false;const own=M.own===q,D=Math.hypot(105-q.x,34-q.y);if(M.st==='set'&&M.set.p===q){if(M.t>.6)press(M.set.k==='corner'?'long':M.set.k==='pen'||M.set.k==='fk'&&D<27?'shot':'pass',.35);I.x=M.set.k==='pen'?0:M.set.k==='throw'?.3:.8;I.y=M.set.k==='pen'?.9:M.set.k==='throw'?(q.y<34?.9:-.9):0}
+   else if(M.gkH===q){press('long',.5);I.x=1}else if(own){const n=Math.min(...M.pl[1].filter(e=>!e.off).map(e=>Math.hypot(e.x-q.x,e.y-q.y)));const l=Math.hypot(105-q.x,34-q.y);I.x=(105-q.x)/l;I.y=(34-q.y)/l*.7;I.held.sprint=n>2.5;if(D<18){press('shot',.35);I.y=Math.random()<.5?.8:-.8}else if(n<2.4)press(Math.random()<.25?'thru':'pass',.12)}
+   else if(M.own&&M.own.side===1){if(!btn){btn='pass';hold=.5;I.held.pass=I.hit.pass=true}}}
+  O.step(1/60);I.hit={};for(const e of M.ev)if(e.k==='cut')O.setPiece(e.set);M.ev.length=0;if(M.st==='goal'&&M.t>3)O.setPiece({k:'ko',side:1-M.ce.side});if(M.st==='half')O.secondHalf()}
+ out.push(M.score.join('-'));M.stat.forEach((s,j)=>{for(const q in s)T[j][q]=(T[j][q]||0)+s[q]/5})}return out.join(' ')+' '+JSON.stringify(T,(k,v)=>typeof v==='number'?+v.toFixed(1):v).replace(/"/g,'')},d))})

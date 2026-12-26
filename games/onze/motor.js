@@ -185,7 +185,9 @@ function act(p,k,pow,h,first){const M=match,I=h.in,mg=hyp(I.x,I.y),dx=mg>.3?I.x/
   if(k==='long'){longBall(p,ang,pow);return}
   const q=pickMate(p,ang,k,pow)||(set||M.gkH===p?pickMate(p,ang,k,pow,true):null);
   if(!q){/* ninguém nessa direção: bola para o espaço */const v=11+pow*9;markOff(p);strike(p,dx*v,dy*v,0,.27);M.passTo=null;return}
-  passTo(p,q,{k,pow,dx:mg>.3?dx:0,dy:mg>.3?dy:0,lob:I.held.sw})}
+  passTo(p,q,{k,pow,dx:mg>.3?dx:0,dy:mg>.3?dy:0,lob:I.held.sw});
+  /* tabela: quem passa a correr arranca para o espaço à espera da devolução */
+  if(k==='pass'&&I.held.sprint&&!set&&M.gkH!==p&&p.i){const s=p.side,u=uOf(s,p.x),tu=Math.min(100,Math.max(u+4,Math.min(u+16,offLine(s)+3))),tv=clamp(vOf(s,p.y),4,64);[p.rx,p.ry]=W2(s,tu,tv);p.runT=2.4}}
 function command(h,dt){const M=match,I=h.in,s=h.side,b=M.ball;h.lock=Math.max(0,h.lock-dt);if(h.buf&&(h.buf.t-=dt)<=0)h.buf=null;
   let p=M.pl[s][h.cur];const gkBall=M.gkH&&M.gkH.side===s;if(gkBall){h.cur=0;p=M.gkH}else if(M.own&&M.own.side===s){h.cur=M.own.i;p=M.own}
   const mine=M.own===p||gkBall&&M.gkH===p||M.st==='set'&&M.set.p===p,att=M.own?M.own.side===s:gkBall||(M.passTo?M.passTo.side===s:M.st==='set'?M.set.side===s:false),loose=!M.own&&!M.gkH;
@@ -281,21 +283,23 @@ function frameHit(x0,y0,z0){/* postes e barra */const M=match,b=M.ball;for(const
 function bounds(){const M=match,b=M.ball,L=M.last?M.last.side:0;if(b.y<-.15||b.y>68.15){emit('out');dead({k:'throw',side:1-L,x:clamp(b.x,1,104),y:b.y<0?0:68},.9);return}
   if(b.x<-.2||b.x>105.2){const s=b.x<0?1:0;/* s ataca esta baliza */if(L===s){emit('wide');dead({k:'gk',side:1-s,x:0,y:b.y},1.5)}else dead({k:'corner',side:s,x:s?.3:104.7,y:b.y<34?.3:67.7},1.3);if(M.shot&&L===s)M.hype[s]=.75}}
 function goal(s){const M=match,own0=M.last&&M.last.side!==s&&!M.shot,p=own0?M.last:M.shot?M.shot.p:M.last&&M.last.side===s?M.last:pls(s)[9]||pls(s)[1];if(M.so){M.so.res=1;return}
-  M.score[s]++;if(M.shot&&!M.shot.ct)M.stat[s].on++;M.goals.push({s,n:p.nm,m:Math.min(M.half===1?45:90,Math.floor(M.min)+1),og:own0});M.st='goal';M.phase='goal';M.t=0;M.inNet=true;M.ce={side:s};M.own=null;M.passTo=null;const sc=own0?pls(s).slice(1).sort((a,b)=>hyp(a.x-M.ball.x,a.y-M.ball.y)-hyp(b.x-M.ball.x,b.y-M.ball.y))[0]:p;M.scorer=sc;sc.celOn=true;sc.celT=0;M.hype[s]=1;M.hype[1-s]=.15;sfx('roar',1.2);M.shot=null;emit('goal',{p,s,own:own0})}
+  M.score[s]++;if(M.shot&&!M.shot.ct)M.stat[s].on++;M.goals.push({s,n:p.nm,m:Math.min(halfEnd(),Math.floor(M.min)+1),og:own0});M.st='goal';M.phase='goal';M.t=0;M.inNet=true;M.ce={side:s};M.own=null;M.passTo=null;const sc=own0?pls(s).slice(1).sort((a,b)=>hyp(a.x-M.ball.x,a.y-M.ball.y)-hyp(b.x-M.ball.x,b.y-M.ball.y))[0]:p;M.scorer=sc;sc.celOn=true;sc.celT=0;M.hype[s]=1;M.hype[1-s]=.15;sfx('roar',1.2);M.shot=null;emit('goal',{p,s,own:own0})}
 function celebrate(dt){const M=match,s=M.ce.side,sc=M.scorer,cx=s?6:99,cy=sc.y<34?4:64;netBall(dt);
   for(const p of everyone()){if(p.gd){gkStep(p,dt);continue}if(p.side===s){p.cele=p.i||M.t>1?1:0;if(p===sc){const run=M.t<2.6&&hyp(cx-p.x,cy-p.y)>1;if(run)go(p,dt,cx,cy,6.5);else{mv(p,dt,0,0);p.celT+=dt;turn(p,dt,s?.7:-.7,4)}}else if(p.i&&M.t>.4)go(p,dt,sc.x+Math.cos(p.i*1.3)*1.7,sc.y+Math.sin(p.i*1.3)*1.7,6);else mv(p,dt,0,0)}else{p.sad=1;go(p,dt,mix(p.x,52.5,.02),p.y,1.4)}integrate(p,dt)}apart()}
 function netBall(dt){const M=match,b=M.ball,s=b.x>52?0:1,g=s?0:105,d=s?-1:1;phys(b,dt);if(Math.abs(b.y-34)<4.2&&(b.x-g)*d>0){const dp=(b.x-g)*d,mxd=1.2+.9*(1-clamp(b.z/2.44,0,1));if(dp>mxd-.15){b.x=g+d*(mxd-.15);b.vx*=-.12;b.vy*=.4}if(Math.abs(b.y-34)>3.5){b.y=34+Math.sign(b.y-34)*3.5;b.vy*=-.15}if(b.z>2.25){b.z=2.25;b.vz=Math.min(0,b.vz)}}b.spin+=hyp(b.vx,b.vy)*dt*3}
 
 /* ---------- desempate por penáltis ---------- */
-function shootout(){const M=match;M.so={n:[0,0],sc:[0,0],turn:0,log:[[],[]],i:0};M.min=90;emit('so');nextPen()}
+function shootout(){const M=match;M.so={n:[0,0],sc:[0,0],turn:0,log:[[],[]],i:0};emit('so');nextPen()}
 function nextPen(){const M=match,S=M.so,s=S.turn;S.res=null;S.t=0;setPiece({k:'pen',side:s,x:W2(s,94,34)[0],y:34});const L=pls(s).filter(p=>p.i).sort((a,b)=>b.a.fin-a.a.fin),p=L[S.n[s]%L.length],o=M.set.p;if(p!==o){[p.x,p.y,p.face,o.x,o.y]=[o.x,o.y,o.face,p.x,p.y];M.set.p=p;const h=humanOf(s);if(h)h.cur=p.i}}
 function soStep(dt){const M=match,S=M.so;if(M.st==='set')return;S.t+=dt;if(S.res==null&&(M.gkH||M.st==='dead'||S.t>2.6||M.shot==null&&S.t>.6))S.res=0;if(S.res!=null&&!S.end){S.end=S.t+1.3;const s=S.turn;S.n[s]++;S.sc[s]+=S.res;S.log[s].push(S.res);if(S.res){sfx('roar',1);M.hype[s]=1}emit('pen',{ok:S.res,s,p:M.set.p})}
   if(S.end&&S.t>S.end){S.end=0;const[a,b]=S.sc,[x,y]=S.n,la=Math.max(0,5-x),lb=Math.max(0,5-y),done=x>=5&&y>=5?x===y&&a!==b:a>b+lb||b>a+la;if(done){finish();return}S.turn=1-S.turn;nextPen()}}
 function finish(){const M=match;M.st='end';M.phase='end';M.t=0;sfx('whistle');emit('end')}
 
 /* ---------- um passo de jogo ---------- */
-function clock(dt){const M=match;M.min+=dt*45/M.o.half;const end=M.half*45;if(M.min>=end){const b=M.ball,s=M.own?M.own.side:M.poss,hot=uOf(s,b.x)>74&&(M.own||M.passTo||M.shot);if(M.min>end+4||!hot&&M.min>end+.6){if(M.half===1){M.half=2;M.min=45;M.st='half';M.phase='play';M.t=0;sfx('whistle');emit('half')}else{if(M.o.cup&&M.score[0]===M.score[1]){sfx('whistle');shootout()}else finish()}}}}
-function secondHalf(){const M=match;everyone().forEach(p=>p.sta=Math.min(100,p.sta+18));setPiece({k:'ko',side:1-M.first})}
+const halfEnd=()=>[45,90,105,120][match.half-1];
+const breakAt=min=>{const M=match;M.half++;M.min=min;M.st='half';M.phase='play';M.t=0;sfx('whistle');emit('half')};
+function clock(dt){const M=match;M.min+=dt*45/M.o.half;const end=halfEnd();if(M.min>=end){const b=M.ball,s=M.own?M.own.side:M.poss,hot=uOf(s,b.x)>74&&(M.own||M.passTo||M.shot);if(M.min>end+4||!hot&&M.min>end+.6){const tie=M.o.cup&&M.score[0]===M.score[1];if(M.half===1||M.half===3||M.half===2&&tie)breakAt(end);else if(tie){sfx('whistle');shootout()}else finish()}}}
+function secondHalf(){const M=match;everyone().forEach(p=>p.sta=Math.min(100,p.sta+(M.half===2?18:10)));setPiece({k:'ko',side:M.half===3?M.first:1-M.first})}
 function step(dt){const M=match;M.t+=dt;
   for(const p of everyone()){for(const k of['kick','cd','tc','lock','trap','down','burst'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);if(p.jump>0)p.jump=Math.max(0,p.jump-dt*1.5);if(p.slide>0){slideStep(p,dt);p.slide=Math.max(0,p.slide-dt*1.15)}if(p.tk){p.tt+=dt/.62;if(p.tt>=1){p.tk=0;p.tt=0;p.burst=.7}}}
   if(M.st==='set')setStep(dt);
