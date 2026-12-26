@@ -1472,7 +1472,7 @@ function varStep(dt){const M=match,V=M.v;if(!V)return goOn(M.poss);V.t+=dt;if(M.
 function varSkip(){const M=match,V=M.v;if(!V||M.wp&&M.wp.fn)return;const d=V.seq.indexOf('dec');if(d>V.i){V.i=d-1;varNext()}else wipe(varEnd)}
 function varEnd(){const M=match,V=M.v;if(!V){if(M.phase==='var')goOn(M.poss);return}const e=V.e,k=V.k,s=V.s;varDecide(e);const out=V.out;$('skipi').hidden=true;$('tacb').hidden=!M.meta.live;vHide();for(const p of allPl())p.pose=null;M.v=null;
   if(k==='ok')return startKickoff(1-s,!!M.hl);
-  if(k==='gl'){const sc=M.scorer;for(const p of allPl())resetP(p);const[x,y]=W2(s,93,34+(sc.y<34?-7:7));sc.x=x;sc.y=y;M.phase='goal';M.t=1.2;M.gc=0;M.inNet=0;M.hype[s]=1;return}
+  if(k==='gl'){const sc=M.scorer;for(const p of allPl())resetP(p);const[x,y]=W2(s,93,34+(sc.y<34?-7:7));sc.x=x;sc.y=y;Object.assign(M.refs[0],{x:52.5,y:30,vx:0,vy:0});M.phase='goal';M.t=1.2;M.gc=0;M.inNet=0;M.hype[s]=1;return}
   if(k==='pen'){M.phase='pen';M.v=null;return penSetup()}
   if(out)sendOff(out);if(e.card){M.ball.x=V.sp[0];M.ball.y=V.sp[1]}else{const q=W2(1-s,12,34);M.ball.x=q[0];M.ball.y=q[1]}goOn(1-s)}
 /* the net holds the ball: strong damped springs on its real shape */
