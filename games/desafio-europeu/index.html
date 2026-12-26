@@ -85,6 +85,7 @@ tr.me td{background:light-dark(#fff1e6,#2a1a0c);font-weight:600}
 .chip .rl{font-size:10px;font-weight:700;color:#fff;padding:0 5px;border-radius:5px}
 .chip.sel .dot{outline:4px solid #ffd23f;outline-offset:2px}.chip.empty .dot{background:#0005!important;border-style:dashed;color:#fff!important}
 .bench{display:flex;flex-wrap:wrap;gap:6px}
+.adv{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(255,211,77,.12);border:1px solid rgba(255,211,77,.35)}.adv p{margin:0}
 .card{display:flex;gap:8px;align-items:center;padding:4px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:grab;touch-action:none;min-height:44px;font-size:14px;user-select:none;-webkit-user-select:none}
 .card.sel{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f}.card.inj{opacity:.5}
 .ghost{position:fixed;pointer-events:none;z-index:30;transform:translate(-50%,-50%);padding:6px 10px;border-radius:10px;background:#ffd23f;color:#111;font-weight:700;box-shadow:0 6px 16px #0007}
@@ -897,7 +898,7 @@ function say(t){$('tick').textContent=t;$('stage').style.setProperty('--tk',$('t
 function stepMatch(dt){if(!match||match.paused)return;let tot=Math.min(dt,.05)*match.spd;while(tot>0&&match&&!match.paused&&match.phase!=='end'){const d=Math.min(tot,.04);tot-=d;step(d)}}
 function step(dt){
   const M=match;M.t+=dt;for(const s of[0,1])for(const p of M.pl[s])if(p.off){p.x=52.5;p.y=-40;p.hidden=true}if(M.wp){wipeStep(dt);if(!match)return}
-  if(M.phase==='play')oppSubs();
+  if(M.phase==='play'){oppSubs();assistStep()}
   if(M.subQ&&M.subQ.length&&!(M.wp&&M.wp.fn)&&(M.phase==='play'||M.phase==='cut'||M.phase==='kickoff')){startSubs();}
   const wxm=M.wx&&M.wx.mud>.2?M.wx.mud:0;
   for(const p of allPl()){if(p.down>0)p.down=Math.max(0,p.down-dt);if(wxm&&(p.slide>0||p.dive>0||p.down>0))M.mud[p.side][p.i]=Math.min(1,M.mud[p.side][p.i]+dt*.9*wxm);if(p.beat>0)p.beat=Math.max(0,p.beat-dt);if(p.trap>0)p.trap=Math.max(0,p.trap-dt);if(p.kick>0)p.kick=Math.max(0,p.kick-dt);if(p.wu>0)p.wu=Math.max(0,p.wu-dt);if(p.i===0&&p.gd)gkStep(p,dt);else if(p.i===0&&p.dive>0&&!p.gd){p.dive=0}if(p.jump>0)p.jump=Math.max(0,p.jump-dt*1.5);if(p.slide>0)p.slide=Math.max(0,p.slide-dt*1.4)}
@@ -1553,7 +1554,7 @@ function hudStep(sc){wipeDraw();const M=match,on=M&&VIEW==='tv'&&!modalOpen(),ph
     if(strip){const sh=k=>{const n=M.meta.names[k],i=CLUBS.findIndex(c=>c[0]===n);return i>=0?clubShield(i,48):`<i style="display:block;width:34px;height:42px;border-radius:4px 4px 18px 18px;background:${M.col[k][0]}"></i>`};$('gst').innerHTML=sh(0)+`<span>${M.score[0]} – ${M.score[1]}</span>`+sh(1);
       if(p&&p.nm){const q=(M.meta.xi&&M.meta.xi[p.side]||[]).find(x=>x&&x.name===p.nm);$('pst').innerHTML=`${q&&q.pos?`<span>${q.pos}</span>`:''}<span>${p.no||p.i+1}</span><b>${esc(p.nm)}</b>${q&&q.age?`<span>${q.age} anos</span>`:''}<span>${Math.floor(M.min)}'</span>`}}}
   $('cap').style.visibility=strip?'hidden':'';$('bug').style.visibility=strip&&$('gst').offsetWidth?'hidden':'';
-  rad.hidden=!act||!$('kst').hidden||!$('cap').hidden;const o=act&&M.owner&&['attack','play','corner'].includes(ph)?M.pl[M.owner.s][M.owner.i]:null;who.hidden=!o||!o.nm||o.hidden;
+  rad.hidden=!act||!$('kst').hidden||!$('cap').hidden||!$('vr').hidden&&innerWidth<700;const o=act&&M.owner&&['attack','play','corner'].includes(ph)?M.pl[M.owner.s][M.owner.i]:null;who.hidden=!o||!o.nm||o.hidden;
   if(!who.hidden){const v=G.wv||(G.wv=new THREE.Vector3());v.set(o.x-52.5,2.25,o.y-34).project(G.cam);const st=$('gl'),x=(v.x*.5+.5)*st.clientWidth,y=(.5-v.y*.5)*st.clientHeight;if(v.z>1||x<20||x>st.clientWidth-20||y<70)who.hidden=true;else{const n=shortName(o.nm);if(who.textContent!==n)who.textContent=n;who.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}}
   if(!rad.hidden){const c=rad.getContext('2d'),w=300,h=196,X=x=>14+x/105*(w-28),Y=y=>12+y/68*(h-24);c.clearRect(0,0,w,h);c.strokeStyle='#ffffffd0';c.lineWidth=3;c.strokeRect(X(0),Y(0),X(105)-X(0),Y(68)-Y(0));c.beginPath();c.moveTo(X(52.5),Y(0));c.lineTo(X(52.5),Y(68));c.moveTo(X(61.6),Y(34));c.arc(X(52.5),Y(34),X(9.1)-X(0),0,6.29);c.stroke();for(const g of[0,88.5])c.strokeRect(X(g),Y(13.8),X(16.5)-X(0),Y(40.4)-Y(0));
     for(const s of[0,1])for(const p of M.pl[s]){if(p.hidden)continue;c.beginPath();c.arc(X(p.x),Y(p.y),6.5,0,6.29);c.fillStyle=M.col[s][0];c.fill();c.lineWidth=2;c.strokeStyle=cdist(M.col[s][0],'#ffffff')<90?'#20303a':'#fff';c.stroke()}c.beginPath();c.arc(X(M.ball.x),Y(M.ball.y),5,0,6.29);c.fillStyle='#ffe23a';c.fill()}}
@@ -1570,6 +1571,14 @@ function halfTime(){
     $('h2go').onclick=()=>{hideModal();resumeLive()};$('h2tac').onclick=()=>{tSel=null;drawTactics()}});
 }
 let tSel=null;
+/* the assistant: who should come off now, for whom and why */
+function assist(){const M=match,L=M.meta.live,ctx=L.ctx,m=M.min;if(L.subs>=5)return null;
+  const crd=k=>new Set(L.st.evs.filter(e=>e.card===k&&e.side===L.mySide&&e.m<=m).map(e=>e.pid)),yel=crd('y'),red=crd('r'),busy=new Set([...ctx.lineup.map(s=>s.id),...ctx.off.map(o=>o.id)]);let best=null;
+  ctx.lineup.forEach((s,i)=>{const p=S.squad.find(q=>q.id===s.id);if(!p||!i||red.has(p.id)||L.enter[p.id])return;const c=liveCond(L,p,m),r=roleOf(s,i),y=yel.has(p.id),w=Math.max(0,76-c)/20+(y?(r==='DF'?.75:.5):0);if(w<.2)return;
+    const val=q=>q.sk*(.7+.3*q.fit/100),n=S.squad.filter(q=>!busy.has(q.id)&&!q.inj&&q.pos===r).sort((a,b)=>val(b)-val(a))[0];if(!n||n.sk<p.sk-12||n.fit<c)return;const k=w-Math.max(0,p.sk-n.sk)*.05;if(!best||k>best.k)best={k,i,p,n,c,y,why:y&&(76-c)/20<.5?'já tem um amarelo':c<62?`está esgotado (${c}% de condição)`:`está a perder gás (${c}% de condição)`}});
+  return best&&best.k>0?best:null}
+function assistStep(){const M=match,L=M.meta.live;if(!L||M.spd>4)return;const k=L.adv||0;if(k>1||M.min<[57,71][k]||M.wp)return;L.adv=k+1;const a=assist();if(!a||a.p.id===L.advId)return;L.advId=a.p.id;
+  say(`${Math.floor(M.min)}' O adjunto avisa: ${a.p.name} ${a.why}. Sugere a entrada de ${a.n.name}.`);const e=$('vr');e.className='vr sub';e.innerHTML=`<i aria-hidden="true"><svg viewBox="0 0 24 24" width="24"><circle cx="12" cy="8" r="4" stroke="#ffd34d"/><path d="M4 21c.6-5 3.6-7 8-7s7.400 2 8 7" stroke="#ffd34d"/></svg></i><div><b>Conselho do adjunto</b><span><strong>${esc(a.p.name)}</strong> ${a.why}</span><span>Abre as Táticas para o trocar.</span></div>`;e.hidden=false;const h=e.innerHTML;setTimeout(()=>{if($('vr').innerHTML===h)$('vr').hidden=true},6000)}
 function openTactics(){const M=match;if(!M||!M.meta.live||M.phase==='end'||M.paused)return;M.paused=true;tSel=null;drawTactics()}
 function liveCond(L,p,m){return Math.round(clamp(p.fit-Math.max(0,m-(L.enter[p.id]||0))*.13*PRESS[L.tac.p][2],25,100))}
 const fitBar=f=>`<span class="bar"><i style="width:${f}%;background:${f<60?'var(--bad)':f<80?'var(--acc)':'var(--ok)'}"></i></span>`;
@@ -1583,17 +1592,20 @@ function drawTactics(){
   <p>No banco adversário: mentalidade <b>${esc(opN.toLowerCase())}</b>.</p>
   ${grp('Mentalidade',MENT,'m',L.tac.m)}${grp('Pressão',PRESS,'p',L.tac.p)}${grp('Ritmo',TEMPO,'t',L.tac.t)}
   ${(()=>{const e=tacEff({...S,lineup:ctx.lineup,tac:L.tac});return `<p style="margin-top:10px">Efetividade tática com estas instruções: <b>${e.v}</b> <span class="mute">(instruções treinadas ${Math.round(e.famI)}%)</span></p>`})()}
+  ${(()=>{const a=m>30?assist():null;return a?`<div class="adv"><p><b>Conselho do adjunto</b><br>${esc(a.p.name)} ${a.why}.</p><button class="sm go" id="advgo" data-i="${a.i}" data-n="${a.n.id}">Entra ${esc(shortName(a.n.name))}, sai ${esc(shortName(a.p.name))}</button></div>`:''})()}
   <h3>Substituições · ${L.subs} de 5</h3><p class="mute">Toca no titular que sai e depois no suplente que entra. A barra mostra a condição física neste momento.</p><div class="bench">${xi}</div>
   <h3>Suplentes</h3><div class="bench">${bench||'<span class="mute">Sem suplentes disponíveis.</span>'}</div>
   <div class="row" style="margin-top:14px"><button class="go" id="tres">Retomar o jogo</button></div>`);
   const mb=$('mbody');
   for(const k of['m','p','t'])mb.querySelectorAll(`[data-l${k}]`).forEach(b=>b.onclick=()=>{L.tac[k]=+b.getAttribute('data-l'+k);drawTactics()});
   mb.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{const i=+b.dataset.to;tSel=tSel===i?null:i;drawTactics()});
-  mb.querySelectorAll('[data-tin]').forEach(b=>b.onclick=()=>{if(tSel==null||L.subs>=5)return;const s=ctx.lineup[tSel],pout=S.squad.find(q=>q.id===s.id),pin=S.squad.find(q=>q.id===b.dataset.tin);
+  {const a=$('advgo');if(a)a.onclick=()=>{tSel=+a.dataset.i;swap(a.dataset.n)}}
+  mb.querySelectorAll('[data-tin]').forEach(b=>b.onclick=()=>swap(b.dataset.tin));
+  function swap(id){if(tSel==null||L.subs>=5)return;const s=ctx.lineup[tSel],pout=S.squad.find(q=>q.id===s.id),pin=S.squad.find(q=>q.id===id);
     ctx.off.push({id:s.id,r:roleOf(s,tSel)});s.id=pin.id;L.enter[pin.id]=m;L.subs++;(M.subQ=M.subQ||[]).push({i:tSel,s:L.mySide,no:11+L.subs,nm:pin.name,sk:pin.sk,pos:pin.pos,out:pout.name});
     /* chances already drawn for the next minutes pass to whoever comes on, and his bookings go away with him */
     {const k=M.ei,nx=M.evs.splice(k).filter(e=>!(e.card&&e.side===L.mySide&&e.pid===pout.id));for(const e of nx)if(e.side===L.mySide&&e.pid===pout.id){e.pid=pin.id;e.who=pin.name}M.evs.push(...nx)}
-    say(`${Math.floor(m)}' Substituição no ${CLUBS[S.me][0]}: entra ${pin.name}, sai ${pout.name}.`);tSel=null;drawTactics()});
+    say(`${Math.floor(m)}' Substituição no ${CLUBS[S.me][0]}: entra ${pin.name}, sai ${pout.name}.`);tSel=null;drawTactics()}
   $('tres').onclick=()=>{hideModal();resumeLive()};
 }
 
