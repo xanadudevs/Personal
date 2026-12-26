@@ -52,6 +52,27 @@ mesma base de dados; o build cria `Trip`, `TripPerson` e `TripItem`.
   `PUT|DELETE /api/viagens/ID`, `POST /api/viagens/ID/itens`,
   `PUT|DELETE /api/viagens/ID/itens/ITEM`.
 
+## Casa (`/casa`)
+Painel para o iPad com tudo o que é da casa em widgets. Usa a mesma chave
+(`MIUDOS_TOKEN`) e a mesma base de dados; o build cria a tabela `HouseItem`.
+No Safari do iPad: abrir `/casa`, partilhar, "Adicionar ao ecrã principal".
+
+- **Widgets**: Miúdos, Calendário, A seguir, Contas, Tarefas, Compras, Férias,
+  Impostos, Jantares, Tempo (Lisboa, open-meteo.com), Recados e Apps. "Arrumar" muda
+  a ordem, o tamanho e o que aparece; fica guardado em cada aparelho.
+- **Sem dados repetidos**: Miúdos, Pagamentos e Viagens leem-se das próprias apps, que
+  abrem dentro do painel. Só eventos, tarefas, compras, recados, jantares e os
+  prazos fiscais já tratados ficam em `HouseItem` (`kind`).
+- **Calendário**: junta com quem ficam os miúdos, feriados, notas, eventos, tarefas
+  com prazo, pagamentos, prazos fiscais e viagens (`entriesBetween`, em `src/lib/casa.ts`).
+- **Tarefas que se repetem**: ao concluir, passam para a próxima data.
+- **Prazos fiscais** em `fiscalDates` (`src/lib/casa.ts`); rever quando a lei mudar.
+- **À vista de todos**: "Esconder valores" tira os montantes do painel, e as coisas
+  privadas das viagens não contam para a mala. As apps abertas a partir do painel
+  mostram tudo a quem lhes tocar.
+- API: `GET /api/casa`, `POST /api/casa/itens`, `PUT|DELETE /api/casa/itens/ID`,
+  com o cabeçalho `x-miudos-token`.
+
 ## Tagarela (`/chat`)
 App de conversas para os miúdos e os amigos, feita para o telemóvel
 (instalável: "Adicionar ao ecrã principal"). Usa a mesma base de dados; o build

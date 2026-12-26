@@ -1,0 +1,215 @@
+/* Painel /casa. Verde = Bruno e azul = Rita, como na app Miúdos. */
+.casa {
+  --bg: #e4eae6; --card: #fbfdfb; --ink: #16231e; --soft: #55645d; --line: #dde5e0; --field: #eef3f0;
+  --accent: #1d4d3f; --on-accent: #fff; --late: #b3341f;
+  --b: #3a7a1f; --r: #23689d; --x: #66736d; --b-soft: #dcecd2; --r-soft: #d5e6f4; --x-soft: #e9eeeb;
+  --t-evento: #7a3fa0; --t-pagamento: #c4601a; --t-fiscal: #a8801a; --t-tarefa: #1d4d3f; --t-miudos: #2f86c4; --t-feriado: #c23a5b; --t-viagem: #0f8a8a;
+  min-height: 100dvh; background: var(--bg); color: var(--ink);
+  padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px; line-height: 1.25; -webkit-tap-highlight-color: transparent;
+}
+body:has(.casa) { padding: 0; background: #e4eae6; }
+@media (prefers-color-scheme: dark) {
+  .casa {
+    color-scheme: dark;
+    --bg: #101714; --card: #1b2521; --ink: #eaf1ed; --soft: #9fb0a7; --line: #2c3933; --field: #26322d;
+    --accent: #8fd0b6; --on-accent: #0f2019; --late: #ff9a83;
+    --b-soft: #274019; --r-soft: #1b3a52; --x-soft: #26322d;
+    --t-evento: #c08be0; --t-pagamento: #f0924c; --t-fiscal: #dcb347; --t-tarefa: #8fd0b6; --t-miudos: #6db6ea; --t-feriado: #f07b98; --t-viagem: #4cc4c4;
+  }
+  body:has(.casa) { background: #101714; }
+}
+.casa button { text-align: inherit; }
+.casa button:focus-visible, .casa input:focus-visible, .casa select:focus-visible, .casa textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.casa svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.casa small { font-size: 13.5px; color: var(--soft); }
+.casa b { font-weight: 600; }
+.casa .late { color: var(--late); }
+
+.casa .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.casa .top > div { flex: 1 1 260px; }
+.casa .top h1 { font-size: 30px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+.casa .top h1::first-letter, .casa .w-title::first-letter, .casa .sheet h2::first-letter { text-transform: uppercase; }
+.casa .top p { color: var(--soft); margin-top: 2px; }
+.casa .btn { min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--card); font-weight: 600; white-space: nowrap; }
+.casa .btn.main { background: var(--accent); color: var(--on-accent); }
+.casa .btn.danger { color: var(--late); }
+.casa .btn:disabled { opacity: .45; }
+.casa .sheet .btn:not(.main) { background: var(--field); }
+
+/* Grelha */
+.casa .grid-w { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 172px; grid-auto-flow: dense; gap: 14px; }
+.casa .widget { position: relative; background: var(--card); border-radius: 24px; overflow: hidden; }
+.casa .s-M, .casa .s-G { grid-column: span 2; }
+.casa .s-A, .casa .s-G { grid-row: span 2; }
+@media (max-width: 1000px) { .casa .grid-w { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .casa .grid-w { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.casa .w-in { height: 100%; padding: 12px 16px 14px; display: flex; flex-direction: column; min-height: 0; }
+.casa :where(.w-in > div) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.casa .w-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: 4px; flex: none; }
+.casa .w-title { display: inline-block; min-height: 36px; line-height: 36px; font-size: 18px; font-weight: 700; }
+.casa .w-title svg { display: inline-block; width: 7px; height: 12px; margin-left: 8px; opacity: .45; }
+.casa .empty { color: var(--soft); font-size: 15px; padding: 4px 0; }
+.casa .more { color: var(--soft); font-size: 14px; min-height: 36px; padding: 0 4px; }
+.casa .plus { width: 44px; height: 44px; margin: -4px -10px -4px 0; display: grid; place-items: center; }
+.casa .plus svg { width: 16px; }
+
+/* Linhas */
+.casa .rows { list-style: none; min-height: 0; }
+.casa .row { display: flex; align-items: center; min-height: 46px; gap: 6px; }
+.casa .grow { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+.casa .w-in .row b, .casa .agenda b, .casa .w-in .row small, .casa .agenda small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.casa .row.done b { text-decoration: line-through; color: var(--soft); font-weight: 400; }
+.casa .amount { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.casa .check { width: 44px; height: 44px; margin-left: -11px; display: grid; place-items: center; flex: none; }
+.casa .check span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--soft); display: grid; place-items: center; }
+.casa .check[aria-checked="true"] span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.casa .check svg { width: 14px; stroke-width: 2.6; }
+.casa .foot { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 14px; color: var(--soft); }
+.casa .foot b { color: var(--ink); }
+.casa .agenda { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 46px; }
+.casa .agenda > span { min-width: 0; flex: 1; }
+.casa .bar { width: 5px; height: 32px; border-radius: 3px; flex: none; }
+.casa .t-evento { --t: var(--t-evento); } .casa .t-pagamento { --t: var(--t-pagamento); } .casa .t-fiscal { --t: var(--t-fiscal); }
+.casa .t-tarefa { --t: var(--t-tarefa); } .casa .t-miudos { --t: var(--t-miudos); } .casa .t-feriado { --t: var(--t-feriado); } .casa .t-viagem { --t: var(--t-viagem); }
+.casa .bar, .casa .dots i { background: var(--t); }
+.casa .quick { margin-top: auto; display: flex; gap: 6px; flex: none; }
+.casa .quick input { flex: 1; min-width: 0; min-height: 44px; border-radius: 13px; background: var(--field); padding: 0 12px; }
+.casa .quick button { min-height: 44px; padding: 0 12px; border-radius: 13px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.casa ::placeholder { color: var(--soft); opacity: 1; }
+
+/* Miúdos: o cartão inteiro tem a cor de quem está com eles */
+.casa .who-B { --w: var(--b); --ws: var(--b-soft); } .casa .who-R { --w: var(--r); --ws: var(--r-soft); } .casa .who-x { --w: var(--x); --ws: var(--x-soft); }
+.casa .w-in > .hero { margin: -12px -16px -14px; padding: 12px 16px 14px; background: var(--w); color: #fff; }
+.casa .hero .w-head { margin: 0; }
+.casa .hero-main { display: flex; flex-direction: column; flex: 1; justify-content: center; }
+.casa .hero-main strong { font-size: 31px; font-weight: 700; line-height: 1.05; letter-spacing: -.01em; }
+.casa .s-P .hero-main strong { font-size: 25px; }
+.casa .hero-main span { margin-top: 3px; }
+.casa .strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 8px; }
+.casa .sd { height: 44px; border-radius: 10px; background: var(--ws); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.casa .sd i { font-style: normal; font-size: 11px; line-height: 1; opacity: .75; }
+.casa .sd b { font-size: 16px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.casa .sd:first-child { outline: 2px solid #fff; }
+
+/* Mês */
+.casa .nav { display: flex; }
+.casa .nav button { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-weight: 600; }
+.casa .nav svg { width: 9px; }
+.casa .month { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.casa .wd { text-align: center; font-size: 12.5px; color: var(--soft); }
+.casa .day { background: var(--ws); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 0; overflow: hidden; }
+.casa .day b { font-variant-numeric: tabular-nums; line-height: 1; font-size: 15px; }
+.casa .day.holiday b { color: var(--t-feriado); }
+.casa .day.out { opacity: .4; }
+.casa .day.today { background: var(--w); }
+.casa .day.today b { color: #fff; }
+.casa .day.today .dots i { background: #fff; }
+.casa .dots { display: flex; gap: 3px; height: 6px; }
+.casa .dots i { width: 6px; height: 6px; border-radius: 50%; }
+.casa .cal-big { height: 100%; min-height: 560px; display: flex; flex-direction: column; }
+.casa .month.big .day { align-items: stretch; justify-content: flex-start; padding: 7px; }
+.casa .lines { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.casa .lines i, .casa .lines em { font-style: normal; font-size: 12.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.casa .lines i { border-left: 3px solid var(--t); padding-left: 4px; }
+.casa .lines i.done { text-decoration: line-through; opacity: .6; }
+.casa .big .today .lines { color: #fff; }
+.casa .big .today .lines i { border-color: #fff; }
+
+/* Férias */
+.casa .ferias { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 18px; }
+.casa .s-A .ferias, .casa .s-P .ferias { flex-direction: column; gap: 10px; }
+.casa .trip { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.casa .s-A .trip { flex: none; }
+.casa .trip strong { font-size: 32px; line-height: 1; font-weight: 700; color: var(--t-viagem); }
+.casa .trip strong em { font-size: 17px; font-style: normal; margin-left: 5px; }
+.casa .trip > b { font-size: 17px; }
+.casa .s-P .trip strong { font-size: 28px; }
+.casa .pack { margin-top: 6px; display: block; }
+.casa .s-P .pack { display: none; }
+.casa progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 7px; border: 0; border-radius: 4px; overflow: hidden; background: var(--field); margin-bottom: 4px; }
+.casa progress::-webkit-progress-bar { background: var(--field); }
+.casa progress::-webkit-progress-value { background: var(--t-viagem); border-radius: 4px; }
+.casa .breaks { flex: 1.1; min-width: 0; list-style: none; }
+.casa .breaks button { width: 100%; min-height: 46px; }
+.casa .breaks b, .casa .breaks small { display: block; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.casa .breaks b { font-size: 15px; }
+
+/* Jantares */
+.casa .dinners { list-style: none; }
+.casa .dinners li { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.casa .dinners span { flex: none; width: 48px; text-align: center; font-size: 14px; font-weight: 600; background: var(--ws); border-radius: 9px; padding: 5px 0; }
+.casa .dinners input { flex: 1; min-width: 0; min-height: 44px; background: transparent; border-radius: 10px; text-overflow: ellipsis; }
+.casa .dinners-2 .dinners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+
+/* Tempo, recados, apps */
+.casa .tempo { display: flex; flex-direction: row; gap: 18px; align-items: center; }
+.casa .tempo > div { flex: 1; }
+.casa .tempo strong { display: block; font-size: 46px; line-height: 1; font-weight: 600; margin-bottom: 4px; }
+.casa .tempo span > * { display: block; }
+.casa .tempo ul { flex: 1.3; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.casa .tempo li > * { display: block; }
+.casa .notes { list-style: none; display: grid; gap: 8px; min-height: 0; }
+.casa .notes button { width: 100%; min-height: 44px; }
+.casa .notes b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; }
+.casa .s-A .notes b { -webkit-line-clamp: 2; }
+.casa .sheet .notes button { background: var(--field); border-radius: 14px; padding: 12px 14px; }
+.casa .w-in > .apps { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.casa .apps button { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; font-size: 13px; line-height: 1.15; min-height: 92px; }
+.casa .apps img { width: 56px; height: 56px; border-radius: 14px; }
+
+/* Arrumar */
+.casa .editing .w-in { opacity: .12; }
+.casa .tools { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
+.casa .tools .handle { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; font-size: 18px; }
+.casa .tools .handle svg { width: 20px; }
+.casa .tools > div { display: flex; gap: 6px; }
+.casa .tools > div button { flex: 1 1 auto; min-width: 40px; min-height: 44px; display: grid; place-items: center; background: var(--field); border-radius: 12px; font-size: 14px; font-weight: 600; padding: 0 6px; }
+.casa .tools > div svg { width: 8px; }
+.casa .tools button:disabled { opacity: .35; }
+.casa .dragging { outline: 3px solid var(--accent); z-index: 2; }
+.casa .hidden-list { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.casa .hidden-list h2 { font-weight: 700; margin-right: 6px; }
+
+/* Folhas */
+.casa .sheet { margin: auto; padding: 0; border: 0; width: min(620px, 94vw); max-width: none; max-height: none; height: fit-content; border-radius: 26px; background: var(--card); color: var(--ink); overflow: hidden; }
+.casa .sheet::backdrop { background: rgb(8 18 14 / .5); }
+.casa .sheet-in { display: flex; flex-direction: column; max-height: 90dvh; }
+.casa .sheet.wide { width: 96vw; }
+.casa .sheet.wide .sheet-in { height: 94dvh; max-height: none; }
+.casa .sheet header:not(.w-head) { display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px 22px; flex: none; }
+.casa .sheet header h2 { flex: 1; min-width: 0; font-size: 21px; font-weight: 700; }
+.casa .sheet-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 22px 22px; display: flex; flex-direction: column; gap: 14px; }
+.casa .sheet-body:has(> iframe) { padding: 0; }
+.casa .sheet iframe { flex: 1; width: 100%; border: 0; background: #fff; color-scheme: light; }
+.casa .whoband { background: var(--w); color: #fff; border-radius: 14px; padding: 4px 6px 4px 16px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+.casa .whoband button { min-height: 44px; padding: 0 12px; text-decoration: underline; text-underline-offset: 3px; }
+.casa .dinner-day { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.casa .dinner-day input { flex: 1; font-weight: 400; }
+.casa .dinner-day input, .casa .form input, .casa .form select, .casa .form textarea { min-height: 46px; border-radius: 13px; background: var(--field); padding: 0 13px; width: 100%; font-weight: 400; }
+.casa .form textarea { padding: 11px 13px; }
+.casa .form, .casa .form label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+.casa .form { gap: 14px; }
+.casa .form :is(input, select, textarea) { font-size: 16px; }
+.casa .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.casa .split { display: flex; justify-content: space-between; gap: 10px; }
+.casa .split .main { margin-left: auto; }
+.casa .hint { font-size: 14px; color: var(--soft); margin: -4px 0 8px 39px; }
+
+.casa .toast { position: fixed; inset: auto 0 max(22px, env(safe-area-inset-bottom)); margin: 0 auto; width: fit-content; max-width: 92vw; border: 0; background: var(--ink); color: var(--card); border-radius: 16px; padding: 4px 8px 4px 18px; min-height: 52px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.casa .toast button { min-height: 44px; padding: 0 12px; text-decoration: underline; text-underline-offset: 3px; }
+.casa.gate { display: grid; place-items: center; text-align: center; }
+.casa.gate form { width: min(340px, 90vw); display: grid; gap: 14px; justify-items: center; }
+.casa.gate h1 { font-size: 32px; font-weight: 700; }
+.casa.gate img { border-radius: 20px; }
+.casa.gate input { width: 100%; min-height: 50px; padding: 0 16px; border-radius: 14px; background: var(--card); }
+.casa.gate .btn { width: 100%; text-align: center; }
+.casa.gate p { color: var(--soft); font-size: 15px; }
+
+@media (max-width: 560px) {
+  .casa .grid-w { grid-template-columns: minmax(0, 1fr); }
+  .casa .s-M, .casa .s-G { grid-column: auto; }
+  .casa .strip { grid-template-columns: repeat(7, 1fr); }
+  .casa .sd:nth-child(n + 8) { display: none; }
+}
