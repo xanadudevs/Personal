@@ -205,7 +205,7 @@ function command(h,dt){const M=match,I=h.in,s=h.side,b=M.ball;h.lock=Math.max(0,
   if(mg<.2){mv(p,dt,0,0,14);if(!ball)turn(p,dt,angOf(b.x-p.x,b.y-p.y),6);return}
   drive(p,dt,I.x/mg,I.y/mg,Math.min(1,mg),ball)}
 /* corrida comandada: mudar de direção em corrida custa */
-function drive(p,dt,dx,dy,mg,ball){const top=vmax(p)*(ball?.9:1),v=(p.special?3.1:p.sprint?top:Math.min(RUN+.4,top)*mg)*(p.burst>0?1.12:1)*(p.tk?.72:1),sp=hyp(p.vx,p.vy),da=sp>1?Math.abs(wrap(angOf(dx,dy)-angOf(p.vx,p.vy))):0;mv(p,dt,dx*v,dy*v,(ball?15:18)*(da>1.2&&p.sprint?.7:1)*(.8+p.a.dri*.012));turn(p,dt,angOf(dx,dy),p.sprint&&ball?6.5:10)}
+function drive(p,dt,dx,dy,mg,ball){const top=vmax(p)*(ball?.94:1)*(humanOf(p.side)?1.05:1),v=(p.special?3.1:p.sprint?top:Math.min(RUN+.4,top)*mg)*(p.burst>0?1.12:1)*(p.tk?.72:1),sp=hyp(p.vx,p.vy),da=sp>1?Math.abs(wrap(angOf(dx,dy)-angOf(p.vx,p.vy))):0;mv(p,dt,dx*v,dy*v,(ball?15:18)*(da>1.2&&p.sprint?.7:1)*(.8+p.a.dri*.012));turn(p,dt,angOf(dx,dy),p.sprint&&ball?6.5:10)}
 
 /* ---------- inteligência ---------- */
 /* lugar de cada um: o bloco desliza com a bola, estica a atacar e junta a defender */

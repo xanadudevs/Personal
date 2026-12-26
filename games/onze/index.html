@@ -35,14 +35,14 @@ button:focus-visible{outline:4px solid var(--v);outline-offset:2px}
 #stick{position:fixed;left:0;top:0;z-index:3;pointer-events:none;opacity:0}#stick.on{opacity:1}#stick::before{content:"";position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff8;background:#0003}#nub{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fffd}
 .toque.jogo #botoes{display:block;position:fixed;right:max(10px,var(--sr));bottom:calc(14px + var(--sb));width:226px;height:226px;z-index:3;touch-action:none}
 #botoes button{position:absolute;width:76px;height:76px;border-radius:50%;border:2px solid #fff9;background:#0006;font:600 15px/1.05 var(--fd);color:#fff;touch-action:none;padding:2px}#botoes button.dn{background:#fff;color:var(--t)}
-[data-k=pass]{left:75px;bottom:0}[data-k=shot]{left:0;bottom:75px;background:#e3122bb0!important}[data-k=shot].dn{background:#fff!important}[data-k=long]{right:0;bottom:75px}[data-k=thru]{left:75px;top:0}#botoes [data-k=sw]{width:54px;height:54px;left:-8px;bottom:2px;font-size:13px}#botoes [data-k=sp]{width:54px;height:54px;right:0;bottom:2px;font-size:13px}
+[data-k=pass]{left:75px;bottom:0}[data-k=shot]{left:0;bottom:75px;background:#e3122bb0!important}[data-k=shot].dn{background:#fff!important}[data-k=long]{right:0;bottom:75px}[data-k=thru]{left:75px;top:0}#botoes #correr{width:64px;height:64px;right:-4px;top:-4px;border-color:#9be24b;font-size:14px}#botoes #correr.dn{background:#9be24b;color:#10240a}#botoes [data-k=sw]{width:54px;height:54px;left:-8px;bottom:2px;font-size:13px}#botoes [data-k=sp]{width:54px;height:54px;right:0;bottom:2px;font-size:13px}
 .toque .jog{bottom:auto;top:calc(56px + var(--st));width:150px}.toque #jog1{display:none}.toque .jog p{font-size:20px}.toque .jog i{font-size:20px}
 @media(max-height:480px){.toque.jogo #botoes{transform:scale(.88);transform-origin:right bottom}}
 @media(orientation:portrait){.toque #radar{bottom:auto;top:calc(60px + var(--st));left:auto;right:12px;transform:none;width:130px}}
 body:has(#menu.on) #hud,body:has(#menu.on) #botoes,body:has(#menu.on) #zona{display:none!important}
 body.cena #botoes,body.cena #zona,.cena .jog,.cena #radar{display:none!important}
 @media(orientation:portrait){#rep{top:calc(56px + var(--st));right:auto;left:14px}}
-@media(orientation:landscape){.toque #radar{width:128px}}
+@media(orientation:landscape){.toque #radar{width:120px;bottom:auto;top:calc(8px + var(--st));left:auto;right:calc(74px + var(--sr));transform:none}}
 /* menus */
 #menu{position:fixed;inset:0;z-index:5;display:none;overflow:auto;padding:var(--st) var(--sr) var(--sb) var(--sl)}#menu.on{display:block}
 .capa{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(14px,4vh,36px);padding:clamp(20px,5vw,64px);background:linear-gradient(78deg,#080a08e8 8%,#080a0899 34%,#080a0800 62%)}
@@ -83,7 +83,7 @@ dl{margin:0;width:min(330px,100%);display:grid;grid-template-columns:auto 1fr;ga
   <button id="pausa" aria-label="Pausa"></button>
 </div>
 <div id="zona"></div><div id="stick"><div id="nub"></div></div>
-<div id="botoes"><button data-k="pass"><span>Passe</span></button><button data-k="shot"><span>Remate</span></button><button data-k="long"><span>Longa</span></button><button data-k="thru"><span>Rutura</span></button><button data-k="sw"><span>Trocar</span></button><button data-k="sp"><span>Finta</span></button></div>
+<div id="botoes"><button id="correr" type="button"><span>Correr</span></button><button data-k="pass"><span>Passe</span></button><button data-k="shot"><span>Remate</span></button><button data-k="long"><span>Longa</span></button><button data-k="thru"><span>Rutura</span></button><button data-k="sw"><span>Trocar</span></button><button data-k="sp"><span>Finta</span></button></div>
 <div id="fade"></div>
 <div id="menu"></div>
 <div id="carga"><b>Onze 04</b><p>A preparar o estádio…</p></div>

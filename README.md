@@ -177,7 +177,8 @@ Futebol em 3D jogado em tempo real, ao estilo dos simuladores de consola de
   taça de oito equipas com desempate por penáltis.
 - **Comandos**: passe, remate, bola longa/cruzamento e rutura; sem bola,
   pressão, segundo homem, carrinho e saída do guarda-redes. Teclado, comando
-  ou toque (tabela completa no menu Comandos).
+  ou toque (tabela completa no menu Comandos). Corre-se com E/Shift, R1 ou o
+  botão Correr.
 - **Código** em `games/onze`: `motor.js` (bola, regras, inteligência),
   `ecra.js` (câmara, comandos, menus, repetições) e `index.html`.
 - `scripts/build-onze.mjs` junta-o ao motor 3D do Desafio Europeu, de onde tira
