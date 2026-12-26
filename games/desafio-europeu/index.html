@@ -897,6 +897,7 @@ function say(t){$('tick').textContent=t;$('stage').style.setProperty('--tk',$('t
 function stepMatch(dt){if(!match||match.paused)return;let tot=Math.min(dt,.05)*match.spd;while(tot>0&&match&&!match.paused&&match.phase!=='end'){const d=Math.min(tot,.04);tot-=d;step(d)}}
 function step(dt){
   const M=match;M.t+=dt;for(const s of[0,1])for(const p of M.pl[s])if(p.off){p.x=52.5;p.y=-40;p.hidden=true}if(M.wp){wipeStep(dt);if(!match)return}
+  if(M.phase==='play')oppSubs();
   if(M.subQ&&M.subQ.length&&!(M.wp&&M.wp.fn)&&(M.phase==='play'||M.phase==='cut'||M.phase==='kickoff')){startSubs();}
   const wxm=M.wx&&M.wx.mud>.2?M.wx.mud:0;
   for(const p of allPl()){if(p.down>0)p.down=Math.max(0,p.down-dt);if(wxm&&(p.slide>0||p.dive>0||p.down>0))M.mud[p.side][p.i]=Math.min(1,M.mud[p.side][p.i]+dt*.9*wxm);if(p.beat>0)p.beat=Math.max(0,p.beat-dt);if(p.trap>0)p.trap=Math.max(0,p.trap-dt);if(p.kick>0)p.kick=Math.max(0,p.kick-dt);if(p.wu>0)p.wu=Math.max(0,p.wu-dt);if(p.i===0&&p.gd)gkStep(p,dt);else if(p.i===0&&p.dive>0&&!p.gd){p.dive=0}if(p.jump>0)p.jump=Math.max(0,p.jump-dt*1.5);if(p.slide>0)p.slide=Math.max(0,p.slide-dt*1.4)}
@@ -1488,9 +1489,17 @@ function varEnd(){const M=match,V=M.v;if(!V){if(M.phase==='var')goOn(M.poss);ret
 function swapMan(q){const M=match,T=M.pl[q.s],p=T[q.i];if(q.done)return p;q.done=1;const cap=p.cap;setMan(p,{name:q.nm,sk:q.sk});p.no=q.no;if(M.meta.xi&&M.meta.xi[q.s])M.meta.xi[q.s][q.i]={name:q.nm,sk:q.sk,pos:q.pos};M.mud[q.s][q.i]=0;
   if(cap){const c=T.filter(z=>z!==p&&!z.off).sort((a,b)=>b.sk-a.sk)[0];if(c)c.cap=true}
   for(const z of M.refs)z.pose=null;return p}
-function subPanel(Q){const e=$('vr');e.className='vr sub';e.innerHTML=`<i aria-hidden="true"><svg viewBox="0 0 24 24" width="24"><path d="M7 20V5m-4 4 4-4 4 4" stroke="#35e08a"/><path d="M17 4v15m-4-4 4 4 4-4" stroke="#ff5a66"/></svg></i><div><b>Substituição</b>${Q.map(q=>`<span>Entra <strong>${esc(q.nm)}</strong> · sai ${esc(q.out)}</span>`).join('')}</div>`;e.hidden=false;$('cap').hidden=true}
+function subPanel(Q){const e=$('vr');e.className='vr sub';e.innerHTML=`<i aria-hidden="true"><svg viewBox="0 0 24 24" width="24"><path d="M7 20V5m-4 4 4-4 4 4" stroke="#35e08a"/><path d="M17 4v15m-4-4 4 4 4-4" stroke="#ff5a66"/></svg></i><div><b>Substituição${Q.every(q=>q.s===Q[0].s)?' · '+esc(match.meta.names[Q[0].s]):''}</b>${Q.map(q=>`<span>Entra <strong>${esc(q.nm)}</strong> · sai ${esc(q.out)}</span>`).join('')}</div>`;e.hidden=false;$('cap').hidden=true}
+/* the other bench: three to five changes from the 55th minute on, tired legs first, somebody for the same position */
+function planOpp(name,xi,s){const L=realListN(name);if(!L||!xi)return [];const inn=new Set(xi.map(x=>x&&x.name)),off=REAL_OFF[name]||0,bench=L.filter(x=>!inn.has(x.n)&&x.pos!=='GR').sort((a,b)=>b.r-a.r),n=RI(3,5),out=new Set(),r=[];let m=R(55,64);
+  for(let k=0;k<n&&m<88;k++){const c=xi.map((x,i)=>({x,i})).filter(o=>o.x&&o.i&&!out.has(o.i)&&bench.some(b=>b.pos===o.x.pos)).map(o=>({...o,w:({AV:3,MC:2.4,DF:1}[o.x.pos]||1)*Math.random()*(o.x.cap?.3:1)})).sort((a,b)=>b.w-a.w)[0];if(!c)break;const j=bench.findIndex(b=>b.pos===c.x.pos),b=bench.splice(j,1)[0];out.add(c.i);r.push({m,s,i:c.i,no:12+k,nm:b.n,sk:b.r+off,pos:b.pos});if(Math.random()>.4)m+=R(5,13)}
+  return r}
+function oppSubs(){const M=match,L=M.meta.live;if(!L||!L.opp)return;while(L.opp.length&&M.min>=L.opp[0].m){const q=L.opp.shift(),p=M.pl[q.s][q.i],xi=M.meta.xi[q.s];if(p.off||!p.nm)continue;q.out=p.nm;q.quiet=M.hl;
+    /* what was already drawn for the man who leaves passes to the one who comes on; old bookings stay behind */
+    const nx=M.evs.splice(M.ei).filter(e=>!(e.card&&e.side===q.s&&e.oi===q.i));for(const e of nx)if(e.side===q.s&&e.oi===q.i)e.who=q.nm;for(const e of M.evs)if(e.card&&e.side===q.s&&e.oi===q.i)e.oi=-1-q.i;M.evs.push(...nx);xi[q.i]={name:q.nm,sk:q.sk,pos:q.pos};
+    say(`${Math.floor(M.min)}' Substituição no ${M.meta.names[q.s]}: entra ${q.nm}, sai ${q.out}.`);(M.subQ=M.subQ||[]).push(q)}}
 function startSubs(){const M=match,Q=M.subQ.splice(0);subPanel(Q);
-  if(M.phase==='kickoff'||!vSee()){Q.forEach(swapMan);const h=$('vr').innerHTML;setTimeout(()=>{if($('vr').innerHTML===h)$('vr').hidden=true},4200);return}
+  if(M.phase==='kickoff'||!vSee()||Q.every(q=>q.quiet)){Q.forEach(swapMan);const h=$('vr').innerHTML;setTimeout(()=>{if($('vr').innerHTML===h)$('vr').hidden=true},4200);return}
   /* the film shows two changes at most; the others are made at the same time */
   Q.slice(2).forEach(swapMan);$('fade').classList.remove('on');setCap(null);for(const p of allPl())resetP(p);M.owner=null;M.passTo=null;M.plan=null;M.dr=M.wind=M.xf=null;M.phase='sub';M.sub={Q:Q.slice(0,2),k:-1};
   $('skipi').innerHTML='Saltar<span class=lg> troca</span>';$('skipi').hidden=false;$('tacb').hidden=true;subNext()}
@@ -1597,7 +1606,7 @@ function startSolo(ev){
     if(s===mySide)x=teamStr(S.squad,lineup,L.moral,L.tac,tacEff({...S,lineup,tac:L.tac}).v,p=>liveCond(L,p,m));
     else{const d=sc[s]-sc[1-s];let k=2;if(m>=60&&d<0)k=d<-1?4:3;else if(m>=70&&d>0)k=1;x={att:base.att*MENT[k][1],def:base.def*MENT[k][2],gk:base.gk,rate:1,orate:1,note:MENT[k][0]}}
     return s===0?homeAdv(x):x};
-  const xiO=xiFor(o.name),xiM=xiOfLineup(lineup,S.squad),st={str,ctx:home?[ctx,null]:[null,ctx],evs:[],xi:home?[null,xiO]:[xiO,null]};runSim(st,1);L.st=st;
+  const xiO=xiFor(o.name),xiM=xiOfLineup(lineup,S.squad),st={str,ctx:home?[ctx,null]:[null,ctx],evs:[],xi:home?[null,xiO]:[xiO,null]};runSim(st,1);L.st=st;L.opp=planOpp(o.name,xiO,1-mySide);
   const ok=namedKit(o.c1,o.c2,o.name),k=home?kits(clubKit(S.me),ok):kits(ok,clubKit(S.me));
   play({names:home?[me[0],o.name]:[o.name,me[0]],kits:k,lineups:home?[lineup,null]:[null,lineup],xi:home?[xiM,xiO]:[xiO,xiM],wk:S.week,euro:ev.type==='euro',mySide,inf:home?{...ensureInf()}:infFor(o.rt),live:L,venue:home?STADIUMS[S.me]:(ev.type==='liga'?STADIUMS[ev.opp]:EURO_ST[o.name]||'Estádio'),cover:cov.map(([a,b])=>`O adjunto pôs ${b.name} no onze${a?` no lugar de ${a.name}, que está ${a.sus?'castigado':'lesionado'}`:''}.`)},{evs:st.evs},()=>finishSolo(ev,finSim(st),mySide,o,ctx,home));
 }
