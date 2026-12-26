@@ -26,7 +26,7 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Marcadores e assistências da taça
 
 ## Rondas
-### 2026-12-26 (por validar)
+### 2026-12-26 (validada: três sim)
 - Tabela: passar com Correr ligado faz arrancar quem passou
 - Prolongamento na taça, antes dos penáltis
 - Dicas em jogo que desaparecem quando se aprende o comando
