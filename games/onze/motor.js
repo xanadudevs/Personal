@@ -185,7 +185,9 @@ function act(p,k,pow,h,first){const M=match,I=h.in,mg=hyp(I.x,I.y),dx=mg>.3?I.x/
   if(k==='long'){longBall(p,ang,pow);return}
   const q=pickMate(p,ang,k,pow)||(set||M.gkH===p?pickMate(p,ang,k,pow,true):null);
   if(!q){/* ninguém nessa direção: bola para o espaço */const v=11+pow*9;markOff(p);strike(p,dx*v,dy*v,0,.27);M.passTo=null;return}
-  passTo(p,q,{k,pow,dx:mg>.3?dx:0,dy:mg>.3?dy:0,lob:I.held.sw})}
+  passTo(p,q,{k,pow,dx:mg>.3?dx:0,dy:mg>.3?dy:0,lob:I.held.sw});
+  /* tabela: quem passa a correr arranca para o espaço à espera da devolução */
+  if(k==='pass'&&I.held.sprint&&!set&&M.gkH!==p&&p.i){const s=p.side,u=uOf(s,p.x),tu=Math.min(100,Math.max(u+4,Math.min(u+16,offLine(s)+3))),tv=clamp(vOf(s,p.y),4,64);[p.rx,p.ry]=W2(s,tu,tv);p.runT=2.4}}
 function command(h,dt){const M=match,I=h.in,s=h.side,b=M.ball;h.lock=Math.max(0,h.lock-dt);if(h.buf&&(h.buf.t-=dt)<=0)h.buf=null;
   let p=M.pl[s][h.cur];const gkBall=M.gkH&&M.gkH.side===s;if(gkBall){h.cur=0;p=M.gkH}else if(M.own&&M.own.side===s){h.cur=M.own.i;p=M.own}
   const mine=M.own===p||gkBall&&M.gkH===p||M.st==='set'&&M.set.p===p,att=M.own?M.own.side===s:gkBall||(M.passTo?M.passTo.side===s:M.st==='set'?M.set.side===s:false),loose=!M.own&&!M.gkH;
