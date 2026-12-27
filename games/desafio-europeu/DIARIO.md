@@ -28,15 +28,25 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Nada de emblemas, logótipos ou publicidade reais
 
 ## Ideias
-- Lesões durante o jogo, que obrigam a trocar
 - Resumo com os golos no fim do jogo
 - Entrada das equipas para a 2.ª parte
-- Bola que atravessa jogadores em passes tensos (raro)
-- Defesas do guarda-redes a deslizar na relva (raro)
+- Bola que ainda atravessa jogadores (6 em 400 jogadas): passes e defesas já lançados
+- Um jogador comprado pelo dono do jogo não devia continuar no clube antigo quando é adversário
+- Lesões também na equipa adversária
 - Notas ao intervalo
-- Marcadores e assistências da liga
+- Assistências na tabela dos marcadores
 
 ## Rondas
+### 2026-12-27, pedido do dono (validado: sim): as seis técnicas de um vídeo sobre cenas 3D
+- Árvores com tronco e copa, ambiente refletido nos materiais, espelho real no relvado molhado, brilho em várias escalas, feixes de luz no ar e cor por clima
+- Está tudo atrás de `G.fx`, ligado só no arranque deste jogo: o Onze 04 usa o mesmo motor e fica como estava
+- `testes/climas.js` tira sempre as mesmas imagens em cada clima (com `JOGO=` compara versões)
+
+### 2026-12-27 (validada: três sim)
+- Lesões durante o jogo, com decisão do treinador
+- Melhores marcadores da liga na Classificação
+- Remates que procuram uma linha livre (bola a atravessar jogadores: de 15 para 6 em 400)
+
 ### 2026-12-26 (validada: três sim)
 - O adversário também faz substituições
 - Conselhos do adjunto sobre quem trocar, com troca num toque

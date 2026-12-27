@@ -17,16 +17,28 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
    deploy e anotar aqui a decisão.
 
 ## Ideias
-- Escolher se há repetição dos golos (já existe no Desafio Europeu)
-- Melhor em campo e notas dos jogadores no fim do jogo
-- Treino livre e treino de livres e penáltis
+- Treino livre, sem adversário
 - Campeonato com classificação guardada
 - Vibração no comando nos remates, ferros e golos
 - Mais cantos e lançamentos (são poucos por jogo)
 - Marcadores e assistências da taça
 
 ## Rondas
+### 2026-12-27, pedido do dono (validado: sim): gráficos novos do motor
+- `G.fx=1` no arranque liga o relvado molhado que reflete, os feixes de luz, o
+  brilho das lâmpadas e a cor por clima do motor do Desafio Europeu
+- Só aqui: reflexo e feixes brandos (`G.brando`, `G.poca`) para a bola se ver e
+  reflexo novo de 3 em 3 imagens (`G.espelho`); com `G.lite` o reflexo e os feixes desligam-se
+
 ### 2026-12-26 (validada: três sim)
 - Tabela: passar com Correr ligado faz arrancar quem passou
 - Prolongamento na taça, antes dos penáltis
 - Dicas em jogo que desaparecem quando se aprende o comando
+
+### 2026-12-27 (validada: quatro sim)
+- Repetição dos golos: ligar ou desligar nas Opções e na pausa
+- Melhor em campo, notas dos jogadores e assistências no fim do jogo
+- Treino de livres e penáltis
+- Correção: os livres diretos batiam sempre na barreira (0 golos em 200); agora
+  entra cerca de 1 em cada 10
+- Correção do prolongamento já validado: o ecrã de golo mostrava 90' depois dos 90
