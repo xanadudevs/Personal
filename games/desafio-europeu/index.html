@@ -1215,9 +1215,12 @@ function shoot(o,how){
     if(blk&&r<.6){e.how='blk';gy=34;gz=R(.4,1)}else{blk=null;if(r<.72){e.how='over';gy=34+R(-3.2,3.2);gz=R(2.75,4.6)}else{e.how='side';gy=34+sg*R(4,6);gz=R(.2,2)}}}
   const ty=curl?'curl':how==='head'?'head':how==='chip'?'chip':how==='fk'?'curl':how==='place'||how==='first'?(D<15?'place':'drive'):D>18?pick(['drive','curl','drive']):pick(['drive','place','curl']);
   const v={head:[13,17],chip:[12.5,14.5],curl:[21,25],place:[19,23],drive:[25,31]}[ty],T=D/R(v[0],v[1]);
-  b.g=ty==='chip'?9.8:how==='fk'?14:ty==='drive'&&D>18?R(9.8,13):9.8;b.cy=ty==='curl'?-Math.sign(gy-34||1)*R(5,10)*(how==='fk'?1.2:1):0;
-  if(ty==='chip'){b.vz=(gz-b.z+.5*b.g*T*T)/T;}
-  b.vx=(gx-b.x)/T;b.vy=(gy-b.y)/T-.5*b.cy*T;b.vz=(gz-b.z+.5*b.g*T*T)/T;
+  b.g=ty==='chip'?9.8:how==='fk'?14:ty==='drive'&&D>18?R(9.8,13):9.8;const cv=ty==='curl'?R(5,10)*(how==='fk'?1.2:1):0;
+  /* the line of flight from a target; hit = how much of a body stands in it and has no time to step aside */
+  const fly=(y,z)=>{const c=-Math.sign(y-34||1)*cv;return{y,z,c,vx:(gx-b.x)/T,vy:(y-b.y)/T-.5*c*T,vz:(z-b.z+.5*b.g*T*T)/T}},
+    hit=q=>{let w=0;for(const p of allPl()){if(p===o||p===gk||p.hidden||p.off)continue;const t=(p.x-b.x)/(q.vx-p.vx*.8);if(t<-.01||t>T)continue;const z=b.z+q.vz*t-.5*b.g*t*t;if(z>1.95)continue;const m=Math.abs(b.y+q.vy*t+.5*q.c*t*t-p.y-p.vy*t*.8);w=Math.max(w,.78-m-Math.max(0,t-.2)*1.1)}return w};
+  let A=fly(gy,gz);if(!blk&&how!=='fk'){let w=hit(A);for(let n=0;n<32&&w>0;n++){const s2=curl&&n<16?sg:n%2?sg:-sg,B=k==='goal'?fly(34+s2*(how==='chip'?R(.3,1.8):R(1.5,3.12)),how==='chip'?R(.9,1.7):n<14?R(.14,1.5):R(1.4,2.15)):k==='save'?fly(clamp(gk.y+s2*R(.2,2.6),30.8,37.2),R(.25,2.2)):k==='post'?(e.how==='bar'?fly(34+R(-2.8,2.8),2.45):fly(34+s2*3.68,R(.3,2))):e.how==='over'?fly(34+R(-3.2,3.2),R(2.75,4.6)):fly(34+s2*R(4,6.5),R(.2,2.2)),v2=hit(B)+(k==='goal'&&Math.abs(B.y-gk.y)<1?.2:0);if(v2<w){w=v2;A=B}}gy=A.y;gz=A.z}
+  b.cy=A.c;b.vx=A.vx;b.vy=A.vy;b.vz=A.vz;
   if(blk){const p=blk.p,t=Math.max(.05,(blk.a-.3)/Math.hypot(b.vx,b.vy));b.vy=(p.y-b.y)/Math.max(.05,Math.abs(p.x-b.x)/Math.abs(b.vx));p.slide=1;blk={p,t}}
   M.owner=null;M.passTo=null;M.wind=null;M.xf=null;o.wu=0;if(how==='head')o.jump=Math.max(o.jump,.6);else o.kick=.5;
   M.phase='shot';M.shot={k,gy,gz,s,gx,done:false,t:0,ty,how,D,blk,spd:Math.hypot(b.vx,b.vy)};M.scorer=o;sfx('kick',ty==='drive'?1:.8);M.hype[s]=Math.max(M.hype[s],.7);
