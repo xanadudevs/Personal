@@ -8,6 +8,19 @@ export const U = {
   uCube: { value: null }, uCubeOn: { value: 0 }, uLamp: { value: new T.Color(1, .72, .42) },
 };
 export const Q = { csm: null, level: 1 };
+// Sombras com penumbra: nítidas junto ao objeto, suaves ao longe, como as do sol.
+// O raio da luz traz a conversão de profundidade para largura no mapa de sombra.
+export const PENUMBRA = .035;
+export function sombrasSuaves(nivel) {
+  const [nb, ns] = [[5, 8], [10, 18], [12, 22]][nivel], ch = T.ShaderChunk, k = 'shadowmap_pars_fragment', ini = ch[k].indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), fim = ch[k].indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', ini); if (ini < 0 || fim < 0) return false;
+  ch[k] = ch[k].slice(0, ini) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  vec2 tx=1./shadowMapSize;float an=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),zb=0.,nz=0.;float rb=clamp(shadowRadius*.03,2.*tx.x,14.*tx.x);
+  for(int i=0;i<${nb};i++){float q=(float(i)+.5)/${nb}.,t=an+float(i)*2.39996;float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(t),sin(t))*sqrt(q)*rb));if(d<shadowCoord.z-.00006){zb+=d;nz++;}}
+  if(nz>${nb}.-.5)shadow=0.;else if(nz>0.){float rp=clamp((shadowCoord.z-zb/nz)*shadowRadius,1.1*tx.x,14.*tx.x);shadow=0.;
+  for(int i=0;i<${ns};i++){float q=(float(i)+.5)/${ns}.,t=an+float(i)*2.39996;shadow+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(t),sin(t))*sqrt(q)*rp,shadowCoord.z-rp*.0006/tx.x*.12);}
+  shadow/=${ns}.;}
+` + ch[k].slice(fim); return true;
+}
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };

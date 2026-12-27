@@ -51,6 +51,17 @@ export class Arvores {
     for (const g of this.t) g.forEach(q => q.fim());
   }
 }
+// Escurecido no chão onde as coisas assentam: troncos, postes, pessoas.
+export class Contacto {
+  constructor(scene, nivel) {
+    const t = tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.95)'); q.addColorStop(.3, 'rgba(0,0,0,.6)'); q.addColorStop(.65, 'rgba(0,0,0,.18)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); })), g = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    const m = () => new T.MeshBasicMaterial({ map: t, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }); this.max = [220, 420, 700][nivel]; this.F = new Grupo(scene, g, m(), this.max, { recebe: false }); this.P = new Grupo(scene, g.clone(), m(), 70, { recebe: false }); this.F.m.renderOrder = this.P.m.renderOrder = 2; this.x = 1e9; this.z = 0;
+    this.L = []; const A = M.treeA; for (let i = 0; i < A.length; i += 4) this.L.push([A[i], A[i + 1], .85 * A[i + 3]]); const B = M.lampA; for (let i = 0; i < B.length; i += 5) if (B[i + 4] < -90) this.L.push([B[i], B[i + 1], .42]); this.L.forEach(l => l.push(0)); this.J = []; this.k = 0;
+  }
+  fixos(x, z) { // refeito só quando se anda uns metros
+    if (Math.hypot(x - this.x, z - this.z) < 9) return; this.x = x; this.z = z; const l = []; for (const p of this.L) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < 6400) l.push([d, p]); } l.sort((a, b) => a[0] - b[0]); this.F.zero(); for (const [, p] of l.slice(0, this.max)) this.F.put(p[0], p[3] || (p[3] = terra(p[0], p[1]) + .1), p[1], 0, p[2]); this.F.fim();
+  }
+}
 const cil = (r0, r1, h, x, y, z) => new T.CylinderGeometry(r1, r0, h, 8).translate(x, y + h / 2, z);
 function juntar(l) { const p = [], n = [], u = [], c = []; for (const [g, cor, e = 0] of l) { const q = g.index ? g.toNonIndexed() : g; p.push(...q.attributes.position.array); n.push(...q.attributes.normal.array); const k = q.attributes.position.count, C = new T.Color(cor); for (let i = 0; i < k; i++) { c.push(C.r, C.g, C.b); u.push(e, 0); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; }
 const bx = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y + h / 2, z);

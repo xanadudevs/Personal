@@ -10,7 +10,7 @@ if(uEnv<.5)c+=uGl*smoothstep(.99985,.99995,dot(d,uS))*60.*(1.-uCl);
 if(uN>.05&&uEnv<.5){vec3 q=d*260.,qi=floor(q);float s=step(.9965,h(qi.xy+qi.z*7.1))*smoothstep(.42,.1,length(fract(q)-.5))*(.4+.9*h(qi.yz));c+=s*uN*.7*smoothstep(.0,.35,d.y)*(1.-uCl);}
 if(d.y>.015){vec2 p=d.xz/(d.y+.09)*.75+uT*.004;float f=fb(p*1.15),g=fb(p*1.15+uS.xz*.22);float th=mix(.56,.2,uCl);float a=smoothstep(th,th+.26,f)*smoothstep(.015,.16,d.y);float sh=clamp(.62+(f-g)*2.4,0.,1.);vec3 cl=mix(uHor*.62+uZen*.25,uHor*.9+uGl*(.65+.8*pow(mu,3.)),sh);c=mix(c,cl*mix(1.,.72,uCl),a*mix(.82,1.,uCl));}
 if(d.y<0.)c=mix(c,uHor*.55,smoothstep(0.,-.06,d.y));
-if(uEnv>.5)c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(1.04,1.,.95),.55);
+if(uEnv>.5)c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(1.,1.,1.),.4);
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
