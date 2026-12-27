@@ -207,6 +207,21 @@ shooting brake inventada. Sem servidor: o progresso fica no aparelho.
   a partir do OpenStreetMap/Overture (ODbL) e das Terrain Tiles.
 - **Testes**: `node games/benfica/testes/correr.js [nome...]` (precisa do Playwright).
 
+## Nortada (`/nortada`)
+Jogo de tiro tático original, em 3D e na primeira pessoa, 5 contra 5 com bots, à
+volta da Avenida Dr. Francisco de Sá Carneiro, em Oeiras, com as ruas, os
+prédios e o relevo reais. Equipas, armas e lojas são inventadas. Sem servidor.
+
+- **Jogar**: *Postos* (rondas até 7; a Nortada liga um emissor no Pátio ou no
+  Largo, a Maré impede; loja no início da ronda) ou *Vale-tudo* (40 abates).
+- **Comandos**: WASD, rato, R, E, B, G, Tab (lista no menu); também por toque.
+- **Código** em `public/nortada` (módulos simples, sem build; usa o `three.js` do
+  Volta a Benfica): `mundo.js` (mapa, colisões, caminhos), `regras.js` (rondas,
+  combate, bots), `armas.js` (valores), `cidade.js`, `modelos.js`, `som.js`, `jogo.js`.
+- **Mapa**: `games/nortada/mapa/refazer.sh` volta a gerar `mapa.js` (ODbL).
+- **Testes** em `games/nortada/testes`: `node mundo.mjs`, `node partidas.mjs [n] [dificuldade]`
+  (partidas só com bots, para medir o equilíbrio) e `node fluxo.js` (precisa do Playwright).
+
 ## Estado
 Primeiro deploy na Vercel.
 
