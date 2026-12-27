@@ -102,7 +102,7 @@ function longBall(p,ang,pow){const M=match,b=M.ball,s=p.side,u=uOf(s,b.x),v=vOf(
 /* remate: a força manda na velocidade e na altura; a direção escolhe o lado */
 function shoot(p,pow,iy,o={}){const M=match,b=M.ball,s=p.side,gx=GOALX(s),gk=M.pl[1-s][0],fk=M.st==='set',pen=fk&&M.set.k==='pen',d=Math.abs(gx-b.x),D=hyp(gx-b.x,34-b.y);
   let ty=Math.abs(iy)>.25?34+clamp(iy,-1,1)*2.95:34+(gk.y>34+(b.y-34)*.05?-1:1)*2.5,tz=o.chip?2:o.head?.4+pow*1.7:.18+2.3*Math.pow(pow,1.45);
-  let sp=o.chip?13+D*.28:o.head?15+pow*5:o.fin?18+pow*8:20.5+pow*12.5;if(fk&&!pen){sp=Math.min(sp,17+pow*8+D*.05);tz=Math.max(tz,1.2+pow*1.2)}if(pow>.88&&!o.chip)tz+=(pow-.88)*7*(D/18);
+  let sp=o.chip?13+D*.28:o.head?15+pow*5:o.fin?18+pow*8:20.5+pow*12.5;if(fk&&!pen){sp=Math.min(sp,17+pow*8+D*.05);tz=Math.max(tz,1.2+pow*1.2);if(M.wall.length){/* a velocidade com que o arco passa rente à barreira; força a mais bate nela */const v=Math.sqrt(45*Math.max(5,D-9.2)/Math.max(.9,2.25-9.2/D*tz));sp=Math.min(sp+3,v*(.8+.3*pow))}}if(pow>.88&&!o.chip)tz+=(pow-.88)*7*(D/18);
   const ang0=angOf(gx-b.x,ty-b.y),w=wobble(p,o.head?p.a.cab:p.a.fin,ang0)*(o.fin?.72:1)*(o.first?1.25:1)*(pen?.55:1),a=ang0+gauss()*.05*w*(.75+pow*.5);tz+=gauss()*.33*w*(.4+D/26)*(pen?.5:1);
   const T=Math.max(.12,-Math.log(1-Math.min(.9,D*AIR/sp))/AIR);let vz=(Math.max(.1,tz)-b.z+4.9*T*T)/T;if(tz<.55&&!fk&&!o.head)vz=Math.max(.3,vz*.8);if(o.head)vz=(tz-b.z+4.9*T*T)/T;
   if(!o.head)b.z=Math.max(b.z,.05);strike(p,Math.sin(a)*sp,Math.cos(a)*sp,vz,o.head?0:.5);
@@ -159,7 +159,7 @@ function dribble(o,dt){match.heldT+=dt;const b=match.ball,sp=hyp(o.vx,o.vy),h=o.
 function trick(p){if(p.tk||p.lock>0||match.own!==p)return;const m={p:1,c:2,e:3,r:4,k:5,n:6,h:7,f:8}[pick([...(p.mvs||'f')])]||1;p.tk=m;p.tt=0;p.ts=Math.random()<.5?-1:1}
 
 /* bola solta: domina, corta, cabeceia ou remata de primeira */
-function contact(dt){const M=match,b=M.ball;if(M.own||M.gkH)return;const L=everyone().filter(p=>p.cd<=0&&!(p.down>0)&&!(p.slide>0)&&!(p.i===0&&(p.gd||inBox(p.side,p.x,p.y)&&!(M.pas&&M.last&&M.last.side===p.side)))).map(p=>[hyp(p.x-b.x,p.y-b.y),p]).filter(q=>q[0]<1.15).sort((a,b)=>a[0]-b[0]);if(!L.length)return;
+function contact(dt){const M=match,b=M.ball;if(M.own||M.gkH)return;/* a barreira salta, mas não chega à altura da barra */const over=M.shot&&M.shot.t<1&&b.z>2.02&&M.wall||[];const L=everyone().filter(p=>p.cd<=0&&!over.includes(p)&&!(p.down>0)&&!(p.slide>0)&&!(p.i===0&&(p.gd||inBox(p.side,p.x,p.y)&&!(M.pas&&M.last&&M.last.side===p.side)))).map(p=>[hyp(p.x-b.x,p.y-b.y),p]).filter(q=>q[0]<1.15).sort((a,b)=>a[0]-b[0]);if(!L.length)return;
   const bs=hyp(b.vx,b.vy);
   if(b.z>1.3){if(b.z>2.55)return;/* pelo ar: ganha quem salta melhor */const C=L.filter(q=>q[0]<.95&&!(q[1].lock>0));if(!C.length||b.vz>5)return;const p=C.map(([d,p])=>[p.a.cab*.09+(p.tr.t-1.7)*2-d+Math.random()*1.1+(M.passTo===p?.35:0),p]).sort((a,b)=>b[0]-a[0])[0][1];header(p);return}
   for(const[d,p]of L){if(d>(M.passTo===p?.85:.68)+(bs>14?.12:0)||p.lock>0)continue;
