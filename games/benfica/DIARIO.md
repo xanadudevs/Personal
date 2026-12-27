@@ -27,17 +27,8 @@ do Desafio Europeu: não mexer nesses jogos.
 - Sair a pé e conduzir qualquer outro carro
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
-## Pedido para a ronda de 2026-12-27 (confirmado pelo dono do jogo)
-As três funcionalidades são todas de realismo:
-1. Árvores e folhagem melhores
-2. Luz e sombras mais naturais
-3. Pessoas com mais detalhe
-
-Medir o peso antes e depois (`ren.info`), porque nos telemóveis o jogo tem de
-continuar leve. Se o dono do jogo colar entretanto os 6 prompts do reel
-"TRAIN" (realismo em three.js), ver o que acrescentam a estes três pontos.
-
 ## Ideias
+- Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Piscas do carro do jogador e buzina a afastar quem está à frente
 - Vista do interior com tabliê, volante a rodar e espelho
 - Estacionar: desafio com pontuação pela precisão
@@ -51,5 +42,15 @@ continuar leve. Se o dono do jogo colar entretanto os 6 prompts do reel
 - Trânsito: dois carros encostam-se por vezes nos cruzamentos
 
 ## Rondas
+### 2026-12-27 (por validar)
+Dedicada ao realismo, como o dono do jogo confirmou.
+- Árvores: copas em tufos, folhas com nervura, casca e ramos (teste `arvores`)
+- Luz e sombras: penumbra, sombras de contacto, mais contraste (teste `sombras`)
+- Pessoas: corpo, cara, cabelo, roupa e mochilas, todas diferentes (teste `pessoas`)
+
+Peso no modo Leve, sem placa gráfica: rua 355 para 372 ms, parque cerca de 510 ms
+antes e depois. Num "não", retirar também o teste dessa funcionalidade. O teste
+`transito` falha às vezes (1 em 3), tal como na versão anterior.
+
 ### Antes das rondas diárias (já no `main`)
 - Condução, marcha-atrás, relevo, lombas, boneco, outros carros e símbolo
