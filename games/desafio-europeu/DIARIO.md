@@ -37,7 +37,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Assistências na tabela dos marcadores
 
 ## Rondas
-### 2026-12-27, pedido do dono (por validar): as seis técnicas de um vídeo sobre cenas 3D
+### 2026-12-27, pedido do dono (validado: sim): as seis técnicas de um vídeo sobre cenas 3D
 - Árvores com tronco e copa, ambiente refletido nos materiais, espelho real no relvado molhado, brilho em várias escalas, feixes de luz no ar e cor por clima
 - Está tudo atrás de `G.fx`, ligado só no arranque deste jogo: o Onze 04 usa o mesmo motor e fica como estava
 - `testes/climas.js` tira sempre as mesmas imagens em cada clima (com `JOGO=` compara versões)
