@@ -27,6 +27,16 @@ do Desafio Europeu: não mexer nesses jogos.
 - Sair a pé e conduzir qualquer outro carro
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
+## Pedido para a ronda de 2026-12-27 (confirmado pelo dono do jogo)
+As três funcionalidades são todas de realismo:
+1. Árvores e folhagem melhores
+2. Luz e sombras mais naturais
+3. Pessoas com mais detalhe
+
+Medir o peso antes e depois (`ren.info`), porque nos telemóveis o jogo tem de
+continuar leve. Se o dono do jogo colar entretanto os 6 prompts do reel
+"TRAIN" (realismo em three.js), ver o que acrescentam a estes três pontos.
+
 ## Ideias
 - Piscas do carro do jogador e buzina a afastar quem está à frente
 - Vista do interior com tabliê, volante a rodar e espelho
