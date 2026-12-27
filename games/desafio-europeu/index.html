@@ -2338,7 +2338,7 @@ float pud(vec2 p,float w){float a=vn2(p*vec2(.09,.13)+7.)*.5+vn2(p*.36+3.)*.32+v
 function mkGrass(T,sc){
   const n=42000,P=[],H=[],B=3,g=new T.InstancedBufferGeometry();for(let k=0;k<B;k++){const a=k*2.1+.4,c=Math.cos(a),q=Math.sin(a),w=.0075,ox=Math.cos(k*4)*.02,oz=Math.sin(k*4)*.02,l=.016*(k+1)/B;P.push(ox-c*w,0,oz-q*w,ox+c*w,0,oz+q*w,ox+q*l,1,oz-c*l);H.push(0,0,1)}
   g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aH',new T.Float32BufferAttribute(H,1));const o=new Float32Array(n*4);for(let i=0;i<n;i++)o.set([Math.random(),Math.random(),R(.6,1.25),Math.random()*6.283],i*4);g.setAttribute('aO',new T.InstancedBufferAttribute(o,4));g.instanceCount=n;
-  G.ru=G.ru||{uRef:{value:null},uRM:{value:new T.Matrix4()},uRK:{value:0},uRT:{value:0},uPW:{value:0}};
+  G.ru=G.ru||{uRef:{value:null},uRM:{value:new T.Matrix4()},uRK:{value:0},uRT:{value:0},uPW:{value:0},uPD:{value:G.poca??.5}};
   G.gu={uC:{value:new T.Vector2()},uHalf:{value:8},uMap:{value:null},uT:{value:0},uLit:{value:new T.Color(1,1,1)}};
   const m=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.fog]),fog:true,side:T.DoubleSide,vertexShader:`${GLP}attribute float aH;attribute vec4 aO;uniform vec2 uC;uniform float uHalf,uT,uRK,uPW;varying float vH;varying vec2 vU;varying float vR;
     #include <fog_pars_vertex>
@@ -2438,7 +2438,9 @@ function mkFx(T,sc){
 /* the ground seen from below the grass: what the wet pitch gives back */
 function mirror(cam,v){
   const R0=G.ru,wx=G.wx,r=G.r,T=THREE;R0.uRT.value=G.t%600;if(!wx||wx.k==='snow'||G.lite||wx.wet<.42||cam.position.y>36||cam.position.y<.15)return;
-  const q=(G.lv||0)>0||innerWidth<760?.34:.5,w=Math.max(64,Math.min(1024,Math.round(v.x*q))),h=Math.max(36,Math.round(w*v.y/v.x));if(!G.mrt||G.mrt.width!==w||G.mrt.height!==h){if(G.mrt)G.mrt.dispose();G.mrt=new T.WebGLRenderTarget(w,h,{minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,format:T.RGBAFormat,encoding:T.sRGBEncoding,stencilBuffer:false});G.mcam=new T.PerspectiveCamera()}
+  /* a game played with the pads can ask for a new reflection only every few frames */
+  if(G.espelho>1&&G.mrt&&R0.uRef.value&&(G.espN=(G.espN||0)+1)%G.espelho){R0.uRK.value=sm01(.42,.75,wx.wet);return}
+  const q=(G.lv||0)>0||innerWidth<760||G.espelho>1?.34:.5,w=Math.max(64,Math.min(1024,Math.round(v.x*q))),h=Math.max(36,Math.round(w*v.y/v.x));if(!G.mrt||G.mrt.width!==w||G.mrt.height!==h){if(G.mrt)G.mrt.dispose();G.mrt=new T.WebGLRenderTarget(w,h,{minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,format:T.RGBAFormat,encoding:T.sRGBEncoding,stencilBuffer:false});G.mcam=new T.PerspectiveCamera()}
   const c=G.mcam,p=cam.position,d=cam.getWorldDirection(new T.Vector3()),u=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion);c.position.set(p.x,-p.y,p.z);c.up.set(u.x,-u.y,u.z);c.lookAt(p.x+d.x,-p.y-d.y,p.z+d.z);c.near=cam.near;c.far=cam.far;c.projectionMatrix.copy(cam.projectionMatrix);c.projectionMatrixInverse.copy(cam.projectionMatrixInverse);c.updateMatrixWorld(true);c.matrixWorldInverse.copy(c.matrixWorld).invert();
   const hid=[G.pitch,G.grass,G.rain,G.city,G.lampsN,...G.under,...(G.trees||[])].filter(o=>o&&o.visible),su=r.shadowMap.autoUpdate;for(const o of hid)o.visible=false;r.shadowMap.autoUpdate=false;r.setRenderTarget(G.mrt);r.clear();r.render(G.sc,c);r.shadowMap.autoUpdate=su;for(const o of hid)o.visible=true;
   R0.uRM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);R0.uRef.value=G.mrt.texture;R0.uRK.value=sm01(.42,.75,wx.wet)}
@@ -2641,7 +2643,7 @@ function hairMat(){const m=new THREE.MeshStandardMaterial({color:0x2b1d14,roughn
   s.fragmentShader='varying vec3 vRest;\n'+GLN+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat hs=vn(vRest*vec3(420.,420.,90.));diffuseColor.rgb*=.55+.75*hs;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=bumpN(normal,-vViewPosition,hs*.0022*smoothstep(20.,5.,length(vViewPosition)));')};m.customProgramCacheKey=()=>'hair1';return m}
 /* turf: blades up close, mowing sheen that changes with the viewing direction */
 function turf(m,wx){const w=wx?wx.wet:0,sn=wx&&wx.k==='snow'?1:0;m.extensions={derivatives:true};m.onBeforeCompile=s=>{Object.assign(s.uniforms,G.ru);s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-  s.fragmentShader='varying vec3 vW;uniform sampler2D uRef;uniform mat4 uRM;uniform float uRK,uRT,uPW;\n'+GLN+GLP+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.fragmentShader='varying vec3 vW;uniform sampler2D uRef;uniform mat4 uRM;uniform float uRK,uRT,uPW,uPD;\n'+GLN+GLP+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
    float dist=length(vViewPosition),nr=smoothstep(45.,6.,dist);vec3 vd=normalize(vW-cameraPosition);
    float bl=vn(vec3(vW.x*38.,vW.z*38.,0.))*.5+vn(vec3(vW.x*95.,vW.z*80.,3.))*.5,pt=vn(vec3(vW.xz*1.1,7.))*.6+vn(vec3(vW.xz*4.3,2.))*.4;
    float str=sin(vW.x*3.14159/7.5)>0.?1.:-1.;diffuseColor.rgb*=mix(1.,1.+str*vd.x*.1,${(1-sn).toFixed(1)})*(.92+.16*pt);diffuseColor.rgb*=mix(1.,.72+.56*bl,nr*${sn?'.35':'.8'});
@@ -2658,7 +2660,7 @@ function turf(m,wx){const w=wx?wx.wet:0,sn=wx&&wx.k==='snow'?1:0;m.extensions={d
     if(uRK>0.){float pm=pud(vW.xz,uPW),f=pow(1.-min(1.,abs(vd.y)),2.5),kd=1./(1.+dist*.1);vec4 q=uRM*vec4(vW,1.);vec2 ru=q.xy/q.w;
      vec2 rp=vec2(vn(vec3(vW.xz*7.,uRT*2.4)),vn(vec3(vW.zx*7.+31.,uRT*2.4)))-.5;ru+=rp*vec2(.03,.07)*kd*mix(1.,.45,pm)+vec2(bl-.5,pt-.5)*vec2(.012,.03)*(1.-pm)*nr;
      float bi=mix(3.4,.4,pm),sp=mix(.045,.008,pm);vec3 wr=texture2D(uRef,ru,bi).rgb*.4+texture2D(uRef,ru+vec2(0.,sp),bi).rgb*.3+texture2D(uRef,ru-vec2(0.,sp),bi).rgb*.3;wr=pow(wr,vec3(2.2));
-     diffuseColor.rgb*=1.-uRK*(.16+.5*pm);totalEmissiveRadiance+=wr*uRK*(pm*(.2+.8*f)+(1.-pm)*.42*f);}
+     diffuseColor.rgb*=1.-uRK*(.16+uPD*pm);totalEmissiveRadiance+=wr*uRK*(pm*(.2+.8*f)+(1.-pm)*.42*f);}
     }`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 normal=bumpN(normal,-vViewPosition,gh*${(.02*(1-w*.8)).toFixed(4)});`)};m.customProgramCacheKey=()=>'turf8'+sn+w.toFixed(1);return m}
 function mkPlayer3D(){

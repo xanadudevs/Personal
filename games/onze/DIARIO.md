@@ -24,6 +24,12 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Marcadores e assistências da taça
 
 ## Rondas
+### 2026-12-27, pedido do dono (por validar): gráficos novos do motor
+- `G.fx=1` no arranque liga o relvado molhado que reflete, os feixes de luz, o
+  brilho das lâmpadas e a cor por clima do motor do Desafio Europeu
+- Só aqui: poças claras (`G.poca`) para a bola se ver e reflexo novo de 3 em 3
+  imagens (`G.espelho`); com `G.lite` o reflexo e os feixes desligam-se
+
 ### 2026-12-26 (validada: três sim)
 - Tabela: passar com Correr ligado faz arrancar quem passou
 - Prolongamento na taça, antes dos penáltis
