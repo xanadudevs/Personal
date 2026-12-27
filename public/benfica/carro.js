@@ -97,7 +97,8 @@ export function carroHeroi(tipo, cor, pol = false) {
   }
   const esp = new T.SphereGeometry(1, 14, 10), mp = patch(new T.MeshPhysicalMaterial({ color: cor, metalness: .4, roughness: .32, clearcoat: 1 }), 'peca2'); mp.color.set(pol ? 0xf2f2f2 : cor); for (const s of [1, -1]) { const e = new T.Mesh(esp, mp), z = k.L / 2 - (k.win[0] + .035) * k.L; e.scale.set(.1, .062, .055); e.position.set(s * (k.f.w(.36) + .1), k.f.yb(.36) + .075, z); e.castShadow = true; body.add(e); }
   let bar; if (pol) { bar = [0x2a5cff, 0x2a5cff].map((c, i) => { const q = new T.Mesh(new T.BoxGeometry(.5, .09, .18), new T.MeshBasicMaterial({ color: c })); q.position.set(i ? .28 : -.28, k.f.yr(.55) + .07, k.L / 2 - .55 * k.L); body.add(q); return q; }); }
-  return { G, body, rodas, luz: luz.value, k, tipo, cor, pinta: c => { paint.value.set(c); mp.color.set(c); }, bar };
+  const re = new T.Group(), br = new T.MeshBasicMaterial({ color: new T.Color(3.2, 3.2, 3), fog: false }); for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(.16, .035, .08), br); m.position.set(s * .56, k.f.yb(.98) - .175, -k.L / 2 - .015); re.add(m); } re.visible = false; body.add(re);
+  return { G, body, rodas, re, luz: luz.value, k, tipo, cor, pinta: c => { paint.value.set(c); mp.color.set(c); }, bar };
 }
 // Versão de uma só malha para o trânsito e os estacionados, com cor por instância.
 export function carroFrota(tipo, pol = false, leve = false) {

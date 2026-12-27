@@ -194,8 +194,9 @@ shooting brake inventada. Sem servidor: o progresso fica no aparelho.
 
 - **Jogar**: condução livre, entregas, boleias, a volta contrarrelógio, 18
   postais para descobrir, trânsito, peões, polícia, dia/noite e chuva.
-- **Comandos**: WASD ou setas, Espaço (travão de mão), F (sair/entrar), C
-  (câmara), M (mapa); também toque e comando de consola.
+- **Comandos**: WASD ou setas, Espaço (travão de mão), S com o carro parado ou
+  X (marcha-atrás, com câmara e sensores), E ou F (sair/entrar), V (câmara),
+  C (olhar para trás), M (mapa); também toque e comando de consola (B: marcha-atrás).
 - **Imagem**: Leve, Alta ou Máxima, no menu. Nos telemóveis começa em Leve.
 - **Código** em `public/benfica` (módulos simples, sem build). `three.js` é o
   three 0.180 empacotado com esbuild a partir de `games/benfica/mapa/three.entrada.js`.
