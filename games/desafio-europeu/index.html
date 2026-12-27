@@ -2439,15 +2439,15 @@ function mkFx(T,sc){
 function mirror(cam,v){
   const R0=G.ru,wx=G.wx,r=G.r,T=THREE;R0.uRT.value=G.t%600;if(!wx||wx.k==='snow'||G.lite||wx.wet<.42||cam.position.y>36||cam.position.y<.15)return;
   /* a game played with the pads can ask for a new reflection only every few frames */
-  if(G.espelho>1&&G.mrt&&R0.uRef.value&&(G.espN=(G.espN||0)+1)%G.espelho){R0.uRK.value=sm01(.42,.75,wx.wet);return}
+  if(G.espelho>1&&G.mrt&&R0.uRef.value&&(G.espN=(G.espN||0)+1)%G.espelho){R0.uRK.value=sm01(.42,.75,wx.wet)*(G.brando||1);return}
   const q=(G.lv||0)>0||innerWidth<760||G.espelho>1?.34:.5,w=Math.max(64,Math.min(1024,Math.round(v.x*q))),h=Math.max(36,Math.round(w*v.y/v.x));if(!G.mrt||G.mrt.width!==w||G.mrt.height!==h){if(G.mrt)G.mrt.dispose();G.mrt=new T.WebGLRenderTarget(w,h,{minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,format:T.RGBAFormat,encoding:T.sRGBEncoding,stencilBuffer:false});G.mcam=new T.PerspectiveCamera()}
   const c=G.mcam,p=cam.position,d=cam.getWorldDirection(new T.Vector3()),u=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion);c.position.set(p.x,-p.y,p.z);c.up.set(u.x,-u.y,u.z);c.lookAt(p.x+d.x,-p.y-d.y,p.z+d.z);c.near=cam.near;c.far=cam.far;c.projectionMatrix.copy(cam.projectionMatrix);c.projectionMatrixInverse.copy(cam.projectionMatrixInverse);c.updateMatrixWorld(true);c.matrixWorldInverse.copy(c.matrixWorld).invert();
   const hid=[G.pitch,G.grass,G.rain,G.city,G.lampsN,...G.under,...(G.trees||[])].filter(o=>o&&o.visible),su=r.shadowMap.autoUpdate;for(const o of hid)o.visible=false;r.shadowMap.autoUpdate=false;r.setRenderTarget(G.mrt);r.clear();r.render(G.sc,c);r.shadowMap.autoUpdate=su;for(const o of hid)o.visible=true;
-  R0.uRM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);R0.uRef.value=G.mrt.texture;R0.uRK.value=sm01(.42,.75,wx.wet)}
+  R0.uRM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);R0.uRef.value=G.mrt.texture;R0.uRK.value=sm01(.42,.75,wx.wet)*(G.brando||1)}
 function fxPass(cam,v,pass,plain){
   const P=G.post,f=P.fx,g=P.mG.uniforms,u=P.mF.uniforms,S=(t,k)=>{const a=Math.max(2,v.x>>k),b=Math.max(2,v.y>>k);if(t.width!==a||t.height!==b)t.setSize(a,b)};
   let src=P.a;[[f.c2,3],[f.c3,4],[f.c4,5]].forEach(([c,k],i)=>{S(c[0],k);S(c[1],k);const e=1<<k;g.t.value=src.texture;g.d.value.set(e/v.x,0);pass(P.mG,c[1]);g.t.value=c[1].texture;g.d.value.set(0,e/v.y);pass(P.mG,c[0]);u['b'+(i+2)].value=c[0].texture;src=c[0]});
-  const k=plain||G.lite||!G.gp?0:f.look[4]*(.8+.07*((G.lz||3)-1));u.vk.value=k;if(k<=0)return;S(f.v,2);S(P.b,2);
+  const k=plain||G.lite||!G.gp?0:(G.brando||1)*f.look[4]*(.8+.07*((G.lz||3)-1));u.vk.value=k;if(k<=0)return;S(f.v,2);S(P.b,2);
   const q=f.mV.uniforms,gp=G.gp,A=q.A.value,B=q.B.value,py=G.pylons.visible;q.ym.value=py?52:Math.max(24,gp.maxY+4);
   if(py)[[-78,-60],[78,-60],[-78,60],[78,60]].forEach(([x,z],i)=>{A[i].set(x*.93,50,z*.93,1);B[i].set(x*.93,50,z*.93,1)});
   else[['far',0],['near',0],['left',1],['right',1]].forEach(([n,e],i)=>{const rf=gp.roofOf(gp.PR[n]),s=i%2?1:-1,y=rf.yf-.4;if(e){const x=s*(52+gp.r0+rf.zf);A[i].set(x,y,-30,.9);B[i].set(x,y,30,.0)}else{const z=s*(34+gp.r0+rf.zf);A[i].set(-48,y,z,.0);B[i].set(48,y,z,1)}});
