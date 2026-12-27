@@ -24,7 +24,7 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Marcadores e assistências da taça
 
 ## Rondas
-### 2026-12-27, pedido do dono (por validar): gráficos novos do motor
+### 2026-12-27, pedido do dono (validado: sim): gráficos novos do motor
 - `G.fx=1` no arranque liga o relvado molhado que reflete, os feixes de luz, o
   brilho das lâmpadas e a cor por clima do motor do Desafio Europeu
 - Só aqui: reflexo e feixes brandos (`G.brando`, `G.poca`) para a bola se ver e
