@@ -14,9 +14,26 @@ export async function carregar(prog) {
   const buf = await blob.arrayBuffer(), jl = new Uint32Array(buf, 0, 1)[0], D = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, jl))), o = 4 + jl;
   Object.assign(M, D); M.buf = buf; M.off = o;
   M.H = new Uint16Array(buf, o + D.alt, D.nx * D.nz); M.mt = new Uint8Array(buf, o + D.mat, 4 * D.HX * D.HZ);
+  relevo();
   const f = k => new Float32Array(buf, o + D[k][1], D[k][0] * (k === 'trees' ? 4 : k === 'lamps' ? 5 : 3));
   M.treeA = f('trees'); M.lampA = f('lamps'); M.carA = f('cars');
   const t = new T.Texture(img); t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; U.uLuz.value = t; M.luzImg = img;
+}
+// Ondulação dos jardins e matas: o relevo real vem de uma malha larga, que ao perto parece lisa.
+// Só mexe onde há verde a mais de 14 m de ruas, prédios e tabuleiros, para nada ficar enterrado.
+function relevo() {
+  const w = M.HX, n = M.HZ, D = new Float32Array(w * n), verde = m => m === 2 || m === 3 || m === 9; // células de 2 m
+  for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) { const a = 2 * j * 2 * M.HX + 2 * i, b = a + 2 * M.HX; D[j * w + i] = verde(M.mt[a]) && verde(M.mt[a + 1]) && verde(M.mt[b]) && verde(M.mt[b + 1]) ? 1e6 : 0; }
+  const tapa = (x0, z0, x1, z1) => { for (let j = Math.max(0, (z0 + M.HZ) / 2 | 0); j <= Math.min(n - 1, (z1 + M.HZ) / 2 | 0); j++) for (let i = Math.max(0, (x0 + M.HX) / 2 | 0); i <= Math.min(w - 1, (x1 + M.HX) / 2 | 0); i++) D[j * w + i] = 0; };
+  for (const b of M.bld) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; const q = b[6][0]; for (let k = 0; k < q.length; k += 2) { x0 = Math.min(x0, q[k] / 16); x1 = Math.max(x1, q[k] / 16); z0 = Math.min(z0, q[k + 1] / 16); z1 = Math.max(z1, q[k + 1] / 16); } tapa(x0 - 1, z0 - 1, x1 + 1, z1 + 1); }
+  for (const [, hw, , p] of M.decks) for (let k = 0; k + 4 < p.length; k += 4) { const s = Math.ceil(Math.hypot(p[k + 4] - p[k], p[k + 5] - p[k + 1]) / 4); for (let q = 0; q <= s; q++) { const x = p[k] + (p[k + 4] - p[k]) * q / s, z = p[k + 1] + (p[k + 5] - p[k + 1]) * q / s; tapa(x - hw, z - hw, x + hw, z + hw); } }
+  for (const [x, z] of M.portals) tapa(x - 8, z - 8, x + 8, z + 8);
+  for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) { const k = j * w + i; if (i) D[k] = Math.min(D[k], D[k - 1] + 2); if (j) { D[k] = Math.min(D[k], D[k - w] + 2); if (i) D[k] = Math.min(D[k], D[k - w - 1] + 2.83); if (i < w - 1) D[k] = Math.min(D[k], D[k - w + 1] + 2.83); } }
+  for (let j = n - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) { const k = j * w + i; if (i < w - 1) D[k] = Math.min(D[k], D[k + 1] + 2); if (j < n - 1) { D[k] = Math.min(D[k], D[k + w] + 2); if (i) D[k] = Math.min(D[k], D[k + w - 1] + 2.83); if (i < w - 1) D[k] = Math.min(D[k], D[k + w + 1] + 2.83); } }
+  M.ondas = 0; for (let j = 1; j < M.nz - 1; j++) for (let i = 1; i < M.nx - 1; i++) {
+    const x = i * M.G - M.HX, z = j * M.G - M.HZ, d = D[Math.min(n - 1, j * M.G / 2) * w + Math.min(w - 1, i * M.G / 2)]; if (d <= 14.5) continue; const k = Math.min(1, (d - 14.5) / 22), y = (Math.sin(x * .093 + Math.sin(z * .041) * 1.7) * Math.cos(z * .107 - x * .023) + .55 * Math.sin(x * .19 + z * .153)) * 1.7 * k * (2 - k);
+    M.H[j * M.nx + i] = Math.max(0, M.H[j * M.nx + i] + y * 400); if (Math.abs(y) > .4) M.ondas++;
+  }
 }
 const h = (j, i) => M.H[j * M.nx + i] / 400 + 60;
 export function terra(x, z) {
@@ -35,7 +52,18 @@ export function piso(x, z, y = 1e9, out = S_) {
   const a = deckH.get(key(x, z)); if (a) for (const s of a) {
     const px = x - s.x, pz = z - s.z, t = (px * s.dx + pz * s.dz) / s.l; if (t < -.03 || t > 1.03) continue; const d = Math.abs(px * s.dz - pz * s.dx); if (d > s.hw + .1) continue;
     const q = s.y0 + (s.y1 - s.y0) * clamp(t, 0, 1); if (q <= y + 1.3 && q > out.y - .3) { out.y = q; out.deck = true; out.mat = s.rail ? 7 : 0; }
-  } return out;
+  }
+  if (!out.deck && m === 0) { const l = lombaH.get(key(x, z)); if (l) for (const s of l) { const px = x - s.x, pz = z - s.z, t = Math.abs(px * s.dx + pz * s.dz); if (t < 1.9 && Math.abs(px * s.dz - pz * s.dx) < s.hw) { const q = Math.min(1, (1.9 - t) / 1.15); out.y += .1 * q * q * (3 - 2 * q); } } }
+  return out;
+}
+// Lombas redutoras de velocidade: altura no piso e malha pintada.
+const lombaH = new Map(); export const lombas = [];
+export function lomba(x, z, dx, dz, hw) { const s = { x, z, dx, dz, hw }, r = hw + 2; lombas.push(s); hash(lombaH, x - r, z - r, x + r, z + r, s); }
+export function pintaLombas(scene) {
+  const G = new Geo(); for (const s of lombas) { const n = Math.max(2, Math.round(s.hw)), P_ = (t, w) => { const x = s.x + s.dx * t - s.dz * w, z = s.z + s.dz * t + s.dx * w; return [x, piso(x, z).y + .014, z]; };
+    for (let a = 0; a < 8; a++) for (let b = 0; b < n; b++) { const t0 = -1.88 + a * .47, t1 = t0 + .47, w0 = -s.hw + .06 + b * (2 * s.hw - .12) / n, w1 = w0 + (2 * s.hw - .12) / n, m = (t0 + t1) / 2, inc = Math.abs(m) > .75 ? -Math.sign(m) * .13 : 0, u = q => (q + s.hw) / 1, v = t => (t + 1.88) / 3.76; G.quad(P_(t0, w0), P_(t0, w1), P_(t1, w1), P_(t1, w0), [-s.dx * inc, 1, -s.dz * inc], [[u(w0), v(t0)], [u(w1), v(t0)], [u(w1), v(t1)], [u(w0), v(t1)]]); } }
+  if (!lombas.length) return; const t = tex(canvas(128, 256, g => { g.fillStyle = '#55524f'; g.fillRect(0, 0, 128, 256); const r = rnd(9); for (let i = 0; i < 1800; i++) { const l = 60 + r() * 50 | 0; g.fillStyle = `rgb(${l},${l - 2},${l - 5})`; g.fillRect(r() * 128, r() * 256, 2, 2); } g.fillStyle = '#d9d6cc'; for (const [a, b] of [[4, 84], [252, 172]]) { g.beginPath(); g.moveTo(26, a); g.lineTo(102, a); g.lineTo(64, b); g.fill(); } }), { rep: 1 });
+  const m = new T.Mesh(G.build(), patch(new T.MeshStandardMaterial({ map: t, roughness: .85, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }), 'lomba', { fc: 'diffuseColor.rgb*=(1.-.5*luz().r)*(1.-.42*uWet);', fr: 'roughnessFactor=mix(roughnessFactor,.34,uWet);' })); m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
 }
 export const paredes = (x, z) => wallH.get(key(x, z));
 export function parede(x0, z0, x1, z1, y0, y1) { hash(wallH, x0, z0, x1, z1, [x0, z0, x1, z1, y0, y1]); }
@@ -110,7 +138,7 @@ vec3 lz=luz();c*=1.-.5*lz.r;c*=1.-.22*lz.b;
 gP=0.;if(m<1.5||m>3.5&&m<4.5||m>5.5&&m<6.5||m>10.5){gP=smoothstep(.56,.68,vn(p*.17+3.)*.65+vn(p*.9)*.35)*uWet;c*=1.-.42*uWet;}else c*=1.-.25*uWet;
 diffuseColor.rgb=c;`,
     fr: `float m1=floor(vM+.5);roughnessFactor=m1<.5||m1>3.5&&m1<4.5?.86-.1*gH:m1>7.5&&m1<8.5?.05:m1<1.5?.78:.95;if(m1<1.5||m1>3.5&&m1<4.5||m1>5.5)roughnessFactor=mix(roughnessFactor,.34,uWet);roughnessFactor=mix(roughnessFactor,.03,gP);`,
-    fn: `if(length(vViewPosition)<70.){float kk=(1.-smoothstep(25.,70.,length(vViewPosition)))*(1.-gP);normal=bump(normal,gH,(vM>.5&&vM<1.5?.016:vM>1.5&&vM<3.5||vM>8.5&&vM<9.5?.05:vM>6.5&&vM<7.5?.05:.009)*kk);}
+    fn: `if(length(vViewPosition)<70.){float kk=(1.-smoothstep(25.,70.,length(vViewPosition)))*(1.-gP);normal=bump(normal,gH,(vM>.5&&vM<1.5?.034:vM>1.5&&vM<3.5||vM>8.5&&vM<9.5?.09:vM>6.5&&vM<7.5?.05:.014)*kk);}
 if(gP>.1&&uRain>.05){vec2 q=vW.xz*2.5;vec2 c0=floor(q);float t=fract(uTime*1.3+h21(c0));vec2 o=fract(q)-.5-.3*(vec2(h21(c0+3.),h21(c0+7.))-.5);float r=length(o);float w=sin((r-t*.5)*50.)*smoothstep(.08,.0,abs(r-t*.5))*(1.-t);normal=normalize(normal+.22*uRain*w*mat3(viewMatrix)*vec3(o.x,0.,o.y)/max(r,.02));}`,
   };
 }
@@ -222,7 +250,7 @@ float on=step(1.-.46*smoothstep(.05,.5,uNight),s1)*step(.02,uNight);if(L>7.5&&L<
 vec3 lc=mix(vec3(1.,.66,.34),vec3(.92,.95,1.),step(.74,s2));gE=rm*lc*on*(1.25-.55*zf)*gG*1.25;c=mix(c,rm*.055,gG);}
 diffuseColor.rgb=c*(1.-.16*uWet*step(L,9.5));`,
     fr: 'roughnessFactor=mix(vD.x>11.5?.85:.9,.06,gG);', fm: 'metalnessFactor=0.;',
-    fn: `if(gD<60.){float hh=dot(texture(uF,vec3(vU*.5,floor(vD.x+.5))).rgb,vec3(.33))*(1.-gG);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-(vD.x>11.5?.09:.02)*(1.-smoothstep(20.,60.,gD))*sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2));}`,
+    fn: `if(gD<60.){float hh=dot(texture(uF,vec3(vU*.5,floor(vD.x+.5))).rgb,vec3(.33))*(1.-gG);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-(vD.x>11.5?.12:.05)*(1.-smoothstep(20.,60.,gD))*sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2));}`,
     fe: 'totalEmissiveRadiance+=gE+diffuseColor.rgb*uLamp*luz().g*uNight*3.2*exp(-max(vD.z-2.,0.)*.2);',
     fo: '\n#ifdef USE_FOG\nif(gG>.01){vec3 I=normalize(vW-cameraPosition),Nn=normalize(vNw),Rr=reflect(I,Nn);float fr=.07+.8*pow(1.-max(dot(-I,Nn),0.),3.5);float hz=smoothstep(-.05,.25,Rr.y);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*mix(.32,1.05,hz),fr*gG);}\n#endif\ngl_FragColor.rgb+=gG*.10*uGlow*pow(max(dot(reflect(normalize(vW-cameraPosition),normalize(vNw)),uSun),0.),24.)*6.;',
   };

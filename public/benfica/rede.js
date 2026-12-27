@@ -1,6 +1,6 @@
 // Rede viária: ruas, GPS e trânsito.
 import { clamp, lerp, wrapA } from './base.js';
-import { M, piso, furar } from './mundo.js';
+import { M, piso, furar, material, lomba } from './mundo.js';
 export const N = { E: [], out: [], nodes: [] };
 const C = 40, H = new Map(), hk = (x, z) => Math.floor(x / C) * 5000 + Math.floor(z / C);
 export const VEL = [23, 17, 13.5, 11.5, 9, 8, 5, 5, 3, 5]; // m/s por classe
@@ -17,6 +17,11 @@ export function preparar(sinais) {
   for (let t = 0, i = 0; t < 12 && i < N.E.length; i += 97) { const e = N.E[i]; if (e.cls > 5) continue; t++; const f = varre(e.a, n => N.out[n].map(([o, k]) => k > 0 ? o.b : o.a)), b = varre(e.a, n => V[n]); let n = 0; for (let j = 0; j < f.length; j++) n += f[j] &= b[j]; if (n > mn) { mn = n; melhor = f; } if (n > f.length / 2) break; }
   for (const e of N.E) e.pr = e.cls < 8 && !!(melhor[e.a] && melhor[e.b]);
   for (const s of sinais) { const r = perto(s.px, s.pz, null, 8); if (!r) continue; const t = tang(r.e, r.s), d = t[0] * Math.sin(s.a) + t[1] * Math.cos(s.a) > 0 ? 1 : -1; r.e.sig.push({ s: r.s, d, cl: s.cl, ph: s.ph }); }
+}
+// Lombas nas ruas de bairro compridas (não há registo de onde ficam as verdadeiras).
+export function porLombas() {
+  for (const e of N.E) { e.lom = []; if (e.cls !== 4 || e.deck || e.link || e.priv || !e.nome || e.L < 95 || e.hw < 2.2 || e.hw > 7) continue; const n = e.L > 240 ? 2 : 1;
+    for (let k = 1; k <= n; k++) { const s = e.L * k / (n + 1), q = em(e, s), x = q[0], z = q[2]; let w = 0; while (w < e.hw + 2 && material(x - q[4] * w, z + q[3] * w) === 0 && material(x + q[4] * w, z - q[3] * w) === 0) w += .2; if (w < 1.8 || Math.abs(piso(x, z, q[1] + .5).y - q[1]) > .6) continue; lomba(x, z, q[3], q[4], w); e.lom.push(s); } }
 }
 export function perto(x, z, y = null, R = 60, ok) {
   let b = null, bd = R; const n = Math.ceil(R / C); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const l = H.get(hk(x + i * C, z + j * C)); if (l) for (const [e, k] of l) { if (ok && !ok(e)) continue; const a = e.p[k], q = e.p[k + 1], dx = q[0] - a[0], dz = q[2] - a[2], t = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1); let d = Math.hypot(a[0] + dx * t - x, a[2] + dz * t - z); if (y !== null) d += Math.max(0, Math.abs(lerp(a[1], q[1], t) - y) - 2) * 3; if (d < bd) { bd = d; b = { e, s: lerp(e.c[k], e.c[k + 1], t), d }; } } } return b;
@@ -51,7 +56,7 @@ export class Transito {
     const A = this.a; for (let i = A.length - 1; i >= 0; i--) { const c = A[i], D = Math.hypot(c.x - J.x, c.z - J.z); if (D > 380 || !c.nx && c.s > c.e.L - 2 || c.bat > 12 && D > 90) { A.splice(i, 1); } } let nv = 0; while (A.length < this.max && nv++ < 2) if (!this.nasce(J.x, J.z, Math.sin(J.a), Math.cos(J.a), this.novo)) break; this.novo = false;
     for (const c of A) {
       if (c.bat) { c.bat += dt; const k = Math.exp(-2.2 * dt); c.vx *= k; c.vz *= k; c.W *= k; c.x += c.vx * dt; c.z += c.vz * dt; c.a += c.W * dt; c.v = 0; c.brk = 1; c.seta = 2; c.y = lerp(c.y, piso(c.x, c.z, c.y + .6).y, Math.min(1, dt * 10)); if (c.bat > 5 && !c.dano) { c.bat = 0; const r = perto(c.x, c.z, c.y, 20, e => e.cls < 8); if (r) { c.e = r.e; c.d = r.e.ow || c.d; c.s = c.d > 0 ? r.s : r.e.L - r.s; c.fx = c.x + Math.sin(c.a) * 1.3; c.fz = c.z + Math.cos(c.a) * 1.3; c.rx = c.x - Math.sin(c.a) * 1.3; c.rz = c.z - Math.cos(c.a) * 1.3; this.prox(c); } } continue; }
-      let vt = c.e.v * c.vm; const rest = c.e.L - c.s; if (c.nx && Math.abs(c.cv) > .35) vt = Math.min(vt, Math.max(rest - 3, 0) * .55 + lerp(8, 3.6, Math.min(1, Math.abs(c.cv) / 1.5))); else if (!c.nx) vt = Math.min(vt, rest * .5);
+      let vt = c.e.v * c.vm; const rest = c.e.L - c.s; if (c.nx && Math.abs(c.cv) > .35) vt = Math.min(vt, Math.max(rest - 3, 0) * .55 + lerp(8, 3.6, Math.min(1, Math.abs(c.cv) / 1.5))); else if (!c.nx) vt = Math.min(vt, rest * .5); for (const l of c.e.lom) { const q = (c.d > 0 ? l : c.e.L - l) - c.s; if (q > -3 && q < 28) vt = Math.min(vt, 5.2 + Math.max(0, q - 2) * .35); }
       const sinal = (e, d, b) => { for (const g of e.sig) { if (g.d !== d) continue; const q = b + (d > 0 ? g.s : e.L - g.s) - c.s - 3.4; if (q > -1.5 && q < 45 && this.sem.estado(g.cl, g.ph, t) > (q > 12 ? 0 : 1)) vt = Math.min(vt, q < .8 ? 0 : q * .55); } }; sinal(c.e, c.d, 0); if (c.nx && rest < 40) sinal(c.nx[0], c.nx[1], c.e.L);
       const sa = Math.sin(c.a), ca = Math.cos(c.a), V = 7 + c.v * 1.5; for (const l of [A, outros]) for (const o of l) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 40 || Math.abs(dz) > 40) continue; const f = dx * sa + dz * ca; if (f < .5 || f > V + 3) continue; const la = Math.abs(dx * ca - dz * sa); if (la > 1.75 + (o.pe ? .4 : 0) || Math.abs((o.y || c.y) - c.y) > 3) continue; const dir = Math.cos((o.a || 0) - c.a); if (c.par > 7 && !o.jog || dir < -.4 && !o.jog && l === A) continue; const g = f - (o.pe ? 3 : 5.4); vt = Math.min(vt, Math.max(0, g * .75 + Math.max(0, (o.v || 0) * dir) * .6)); }
       const ac = clamp((vt - c.v) * 2.2, -8.5, 2.3); c.brk = ac < -1.2 || c.v < .3 ? 1 : 0; c.v = Math.max(0, c.v + ac * dt); c.par = c.v < .4 ? c.par + dt : c.par > 7 && c.par < 9 ? c.par + dt : 0; c.seta = c.nx && rest < 28 && Math.abs(c.cv) > .45 ? 1 : 0; c.s += c.v * dt; c.w += c.v * dt / .32;
