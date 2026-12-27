@@ -30,7 +30,7 @@ function newMatch(o){
   const T0=o.teams,k=kits(namedKit(T0[0].c1,T0[0].c2,T0[0].n),namedKit(T0[1].c1,T0[1].c2,T0[1].n)),form=o.form||['4-4-2','4-3-3'];
   match={o,st:'intro',phase:'intro',t:0,min:0,half:1,score:[0,0],goals:[],pl:[0,1].map(s=>mkTeam(slotsOf(form[s]),s)),refs:[mkEnt(2,0,52.5,28,'REF'),mkEnt(2,1,30,-1.2,'LIN'),mkEnt(2,2,75,69.2,'LIN')],
     ball:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,spin:0,cv:0},col:k,form:form.slice(),ment:[0,0],meta:{names:[T0[0].n,T0[1].n],kits:k,inf:{banc:1,luz:3},venue:T0[0].st},wx:o.wx,mud:[Array(11).fill(0),Array(11).fill(0)],hype:[.3,.3],
-    own:null,last:null,passTo:null,poss:0,pred:[],chase:[null,null],hum:(o.humans||[]).map(h=>({side:h.side,in:h.in,cur:9,ch:null,buf:null,lock:0,pt:0})),stat:[0,1].map(()=>({sh:0,on:0,pos:0,pas:0,ok:0,fl:0,co:0,yc:0,rc:0,sv:0})),rec:[],recT:0,subs:[0,0],rt:{},fed:null,ev:[],first:Math.random()<.5?0:1,D:o.humans&&o.humans.length?DIFF[o.diff][1]:.7};
+    own:null,last:null,passTo:null,poss:0,pred:[],chase:[null,null],hum:(o.humans||[]).map(h=>({side:h.side,in:h.in,cur:9,ch:null,buf:null,lock:0,pt:0})),stat:[0,1].map(()=>({sh:0,on:0,pos:0,pas:0,ok:0,fl:0,co:0,yc:0,rc:0,sv:0})),rec:[],recT:0,subs:[0,0],rt:{},fed:null,tn:o.treino?{k:o.treino,n:0,g:0,t:0,out:null}:null,ev:[],first:Math.random()<.5?0:1,D:o.humans&&o.humans.length?DIFF[o.diff][1]:.7};
   for(const s of[0,1]){const xi=eleven(T0[s],form[s]);match.pl[s].forEach((p,i)=>dress(p,xi[i],NUM[i]));match.pl[s].slice().sort((a,b)=>b.sk-a.sk)[0].cap=true}
   match.bench=[0,1].map(s=>roster(T0[s]).filter(x=>!match.pl[s].some(p=>p.src===x)).sort((a,b)=>b.sk-a.sk).slice(0,9));
   setPiece({k:'ko',side:match.first},true);match.st='intro';match.phase='intro';match.t=0;return match}
@@ -276,7 +276,7 @@ function setStep(dt){const M=match,S0=M.set,p=S0.p,b=M.ball,s=S0.side,h=humanOf(
     const c=ctl(q);if(c&&hyp(c.in.x,c.in.y)>.3){q.sprint=c.in.held.sprint;drive(q,dt,c.in.x,c.in.y,1,false)}else{const ox=q.x,oy=q.y;roam2(q,dt);if(S0.k==='throw'&&hyp(q.x-b.x,q.y-b.y)<14&&q.side===s)mv(q,dt,0,0,40)}
     if(q.side!==s){const d=hyp(q.x-b.x,q.y-b.y),r=S0.k==='throw'?3:9.2;if(d<r){q.x+=(q.x-b.x)/(d||1)*(r-d)*.2;q.y+=(q.y-b.y)/(d||1)*(r-d)*.2}}}
   M.hum.forEach(h=>command(h,dt));if(M.st!=='set')return;
-  if(h?M.t>14:M.t>(S0.k==='pen'?1.8:S0.k==='ko'?1.1:1.5)){/* o computador marca (e tu, se te esqueceres) */const D=hyp(105-uOf(s,b.x),34-vOf(s,b.y)),fwd=s?-Math.PI/2:Math.PI/2;
+  if(h?M.t>14&&!M.tn:M.t>(S0.k==='pen'?1.8:S0.k==='ko'?1.1:1.5)){/* o computador marca (e tu, se te esqueceres) */const D=hyp(105-uOf(s,b.x),34-vOf(s,b.y)),fwd=s?-Math.PI/2:Math.PI/2;
     if(S0.k==='pen')shoot(p,R(.25,.6),pick([-1,1])*R(.75,1));else if(S0.k==='corner')longBall(p,p.face,Math.random());else if(S0.k==='fk'&&D<27&&Math.abs(vOf(s,b.y)-34)<18)shoot(p,R(.4,.7),pick([-1,1])*R(.6,1),{fin:1});
     else if(S0.k==='gk'&&Math.random()<.55||S0.k==='fk'&&D<48&&D>27&&Math.random()<.6)longBall(p,fwd+R(-.5,.5),R(.5,1));else{const q=pickMate(p,S0.k==='throw'?p.face:S0.k==='ko'?-fwd:fwd,'pass',.2,true);q?passTo(p,q,{k:'pass',pow:.2}):longBall(p,fwd,.6)}}}
 
@@ -302,7 +302,7 @@ function finish(){const M=match;M.st='end';M.phase='end';M.t=0;sfx('whistle');em
 /* ---------- um passo de jogo ---------- */
 const halfEnd=()=>[45,90,105,120][match.half-1];
 const breakAt=min=>{const M=match;M.half++;M.min=min;M.st='half';M.phase='play';M.t=0;sfx('whistle');emit('half')};
-function clock(dt){const M=match;M.min+=dt*45/M.o.half;const end=halfEnd();if(M.min>=end){const b=M.ball,s=M.own?M.own.side:M.poss,hot=uOf(s,b.x)>74&&(M.own||M.passTo||M.shot);if(M.min>end+4||!hot&&M.min>end+.6){const tie=M.o.cup&&M.score[0]===M.score[1];if(M.half===1||M.half===3||M.half===2&&tie)breakAt(end);else if(tie){sfx('whistle');shootout()}else finish()}}}
+function clock(dt){const M=match;if(M.tn)return;M.min+=dt*45/M.o.half;const end=halfEnd();if(M.min>=end){const b=M.ball,s=M.own?M.own.side:M.poss,hot=uOf(s,b.x)>74&&(M.own||M.passTo||M.shot);if(M.min>end+4||!hot&&M.min>end+.6){const tie=M.o.cup&&M.score[0]===M.score[1];if(M.half===1||M.half===3||M.half===2&&tie)breakAt(end);else if(tie){sfx('whistle');shootout()}else finish()}}}
 function secondHalf(){const M=match;everyone().forEach(p=>p.sta=Math.min(100,p.sta+(M.half===2?18:10)));setPiece({k:'ko',side:M.half===3?M.first:1-M.first})}
 function step(dt){const M=match;M.t+=dt;
   for(const p of everyone()){for(const k of['kick','cd','tc','lock','trap','down','burst'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);if(p.jump>0)p.jump=Math.max(0,p.jump-dt*1.5);if(p.slide>0){slideStep(p,dt);p.slide=Math.max(0,p.slide-dt*1.15)}if(p.tk){p.tt+=dt/.62;if(p.tt>=1){p.tk=0;p.tt=0;p.burst=.7}}}
