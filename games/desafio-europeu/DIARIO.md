@@ -37,7 +37,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Assistências na tabela dos marcadores
 
 ## Rondas
-### 2026-12-27 (por validar)
+### 2026-12-27 (validada: três sim)
 - Lesões durante o jogo, com decisão do treinador
 - Melhores marcadores da liga na Classificação
 - Remates que procuram uma linha livre (bola a atravessar jogadores: de 15 para 6 em 400)
