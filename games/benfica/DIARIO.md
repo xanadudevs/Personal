@@ -42,7 +42,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trânsito: dois carros encostam-se por vezes nos cruzamentos
 
 ## Rondas
-### 2026-12-27 (por validar)
+### 2026-12-27 (validada: três sim)
 Dedicada ao realismo, como o dono do jogo confirmou.
 - Árvores: copas em tufos, folhas com nervura, casca e ramos (teste `arvores`)
 - Luz e sombras: penumbra, sombras de contacto, mais contraste (teste `sombras`)
