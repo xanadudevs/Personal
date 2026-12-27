@@ -1,0 +1,21 @@
+/* repetições, notas e treino. Uso: node ronda-2712.js d|l|p */
+const OUT=process.env.ONZE_IMG||require('os').tmpdir(),W=process.argv[2]||'d',mob=W!=='d',o={d:{},l:{viewport:{width:844,height:390},hasTouch:true,isMobile:true},p:{viewport:{width:390,height:844},hasTouch:true,isMobile:true}}[W];
+require('./abrir.js')(async p=>{let n=0;const tap=q=>mob?p.tap(q):p.click(q),ok=(n,v,x='')=>{console.log(v?'ok   ':'FALHA',n,x);if(!v)process.exitCode=1},J=(f,a)=>p.evaluate(f,a),foto=()=>p.screenshot({path:`${OUT}/r${W}${++n}.png`}),over=async q=>ok('cabe no ecrã: '+q,await J(()=>document.documentElement.scrollWidth<=innerWidth));
+await p.waitForTimeout(500);await foto();
+/* treino */
+await tap('[data-do=treino]');await foto();await over('treino');await tap('[data-do="op:diff"]');ok('nível no menu do treino',await p.isVisible('[data-do="treinar:pen"]'));
+await tap('[data-do="treinar:fk"]');await p.waitForFunction(()=>ONZE.m.tn&&ONZE.mode==='jogo');await J(()=>{ONZE.m.t=9});await p.waitForFunction(()=>ONZE.m.st==='set'&&ONZE.m.set.k==='fk',null,{timeout:20000});await p.waitForTimeout(900);await foto();
+if(mob){const b=await p.locator('[data-k=shot]').boundingBox();await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)}else{await p.keyboard.down('KeyD');await p.waitForTimeout(350);await p.keyboard.up('KeyD')}
+await p.waitForFunction(()=>ONZE.m.tn.n===1,null,{timeout:30000});await p.waitForFunction(()=>ONZE.m.st==='set',null,{timeout:30000});ok('livre marcado e vem outro',true,await p.textContent('#plc'));
+const r=await J(async()=>{const O=ONZE,M=O.m;const a=[];for(let i=0;i<40;i++){a.push([M.set.x,M.set.y,M.set.k].join());O.setPiece({k:'fk',side:0,x:80,y:30});break}return a});ok('posição do livre fora da área',+r[0].split(',')[0]<=87.01,r[0]);
+/* golo no treino: conta e não há repetição nem relógio */
+await J(()=>{const M=ONZE.m;M.st='live';M.phase='play';M.own=null;M.gkH=null;M.pl[1][0].y=44;Object.assign(M.ball,{x:103,y:33,z:.3,vx:16,vy:0,vz:0});M.last=M.pl[0][9]});await p.waitForFunction(()=>ONZE.m.tn.g===1,null,{timeout:20000});await p.waitForFunction(()=>ONZE.m.st==='set',null,{timeout:30000});ok('golo conta e segue sem repetição',await J(()=>!ONZE.m.rp&&ONZE.m.min===0&&ONZE.m.tn.n===2));
+await tap('#pausa');await p.waitForSelector('[data-do="op:rep"]');await foto();await tap('[data-do="op:rep"]');ok('repetição desligada na pausa',/Desligada/.test(await p.textContent('[data-do="op:rep"]')));await tap('[data-do=sair]');
+/* jogo: sem repetição, depois notas */
+await tap('[data-do="escolha:1"]');await tap('[data-do=jogar]');await p.waitForFunction(()=>ONZE.m.hum.length&&!ONZE.m.tn&&ONZE.mode==='jogo');await J(()=>{ONZE.m.t=9});await p.waitForFunction(()=>ONZE.m.st==='set',null,{timeout:20000});
+const sim=await J(()=>{const O=ONZE,M=O.m,I=M.hum;M.hum=[];let k=0;while(k++<15000&&M.min<40){O.step(1/60);for(const e of M.ev)if(e.k==='cut')O.setPiece(e.set);M.ev=[];if(M.st==='goal'&&M.t>3)O.setPiece({k:'ko',side:1-M.ce.side})}M.hum=I;return k});
+await J(()=>{const M=ONZE.m;ONZE.setPiece({k:'ko',side:0});M.st='live';M.phase='play';M.own=null;M.pl[1][0].y=44;M.rec=Array.from({length:80},()=>M.rec[0]||[]);window.__rp=0;window.__i=setInterval(()=>{if(ONZE.m.rp)window.__rp=1},15);const a=M.pl[0][8],b=M.pl[0][9];M.shot={s:0,p:b,t:0,sp:16,as:a};Object.assign(M.ball,{x:103,y:33,z:.3,vx:16,vy:0,vz:0});M.last=b});
+await p.waitForFunction(()=>ONZE.m.st==='goal',null,{timeout:20000});await p.waitForFunction(()=>ONZE.m.st==='set',null,{timeout:30000});ok('golo sem repetição',await J(()=>window.__rp===0));ok('assistência guardada',await J(()=>!!ONZE.m.goals.at(-1).as));
+await J(()=>{const M=ONZE.m;if(M.score[0]===M.score[1])M.score[0]++;M.half=2;M.st='live';M.phase='play';M.set=null;M.min=95});await p.waitForSelector('.mvp',{timeout:30000});await p.waitForTimeout(300);await foto();await over('fim do jogo');ok('melhor em campo',true,await p.textContent('.mvp'));
+await tap('[data-do=notas]');await p.waitForTimeout(200);await foto();await over('notas');const q=await J(()=>[...document.querySelectorAll('.notas td:last-child')].map(e=>parseFloat(e.textContent.replace(',','.'))));ok('22 notas entre 3 e 10',q.length===22&&q.every(v=>v>=3&&v<=10),q.join(' '));
+await tap('[data-do=fim]');ok('volta ao fim do jogo',await p.isVisible('.mvp'))},o);
