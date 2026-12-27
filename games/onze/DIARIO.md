@@ -29,7 +29,7 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Prolongamento na taça, antes dos penáltis
 - Dicas em jogo que desaparecem quando se aprende o comando
 
-### 2026-12-27 (por validar)
+### 2026-12-27 (validada: quatro sim)
 - Repetição dos golos: ligar ou desligar nas Opções e na pausa
 - Melhor em campo, notas dos jogadores e assistências no fim do jogo
 - Treino de livres e penáltis
