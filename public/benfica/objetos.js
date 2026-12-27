@@ -1,6 +1,6 @@
 // Árvores, candeeiros, semáforos, paragens, pessoas e comboio.
 import { T, U, patch, Geo, rnd, canvas, tex, clamp } from './base.js';
-import { leafTex, dot } from './pinturas.js';
+import { leafTex, cascaTex, dot } from './pinturas.js';
 import { M, terra, piso, material } from './mundo.js';
 const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
 export class Grupo { // instâncias preenchidas conforme a distância
@@ -9,29 +9,45 @@ export class Grupo { // instâncias preenchidas conforme a distância
   put(x, y, z, a, s = 1, cor) { if (this.n >= this.max) return -1; m4.compose(v3.set(x, y, z), q4.setFromAxisAngle(UP, a), s3.set(s, s, s)); this.m.setMatrixAt(this.n, m4); if (cor) this.m.setColorAt(this.n, cor); return this.n++; }
   fim() { this.m.count = this.n; this.m.instanceMatrix.needsUpdate = true; if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true; }
 }
-function arvore(k) {
-  const r = rnd(77 + k), W = new Geo(), F = new Geo(), H = [8.5, 9.5, 13][k], tr = [2.6, 3, 7][k], C = [[2.9, 2.8], [2.2, 3.5], [3.4, 2.1]][k], cy = [5.7, 6.2, 10.6][k];
-  const tubo = (a, b, ra, rb) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = new T.Vector3(0, 0, 1).cross(d).normalize(); if (u.lengthSq() < .1) u.set(1, 0, 0); const v = d.clone().cross(u); for (let i = 0; i < 6; i++) { const A = i / 6 * 6.2832, B = (i + 1) / 6 * 6.2832, P = (p, R, t) => [p[0] + (u.x * Math.cos(t) + v.x * Math.sin(t)) * R, p[1] + (u.y * Math.cos(t) + v.y * Math.sin(t)) * R, p[2] + (u.z * Math.cos(t) + v.z * Math.sin(t)) * R], c = (A + B) / 2; W.quad(P(a, ra, A), P(a, ra, B), P(b, rb, B), P(b, rb, A), [u.x * Math.cos(c) + v.x * Math.sin(c), 0, u.z * Math.cos(c) + v.z * Math.sin(c)]); } };
-  tubo([0, -.3, 0], [.08, tr, .05], .2, .14); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), l = C[0] * (.28 + r() * .25); tubo([.08, tr - r() * .5, .05], [Math.cos(a) * l, cy + (r() - .6) * 1.5, Math.sin(a) * l], .09, .03); }
-  for (let i = 0; i < [92, 86, 96][k]; i++) { const a = r() * 6.283, b = Math.acos(2 * r() - 1), R = .55 + .45 * Math.cbrt(r()), n = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)], c = [n[0] * C[0] * R, cy + n[1] * C[1] * R, n[2] * C[0] * R], s = [1.05, .95, 1.1][k] * (.75 + r() * .5), u = new T.Vector3(r() - .5, (r() - .5) * .8, r() - .5).normalize(), v = u.clone().cross(new T.Vector3(r() - .5, r() + .2, r() - .5)).normalize(), N = [n[0], n[1] * .8 + .45, n[2]], P = (x, y) => [c[0] + (u.x * x + v.x * y) * s, c[1] + (u.y * x + v.y * y) * s, c[2] + (u.z * x + v.z * y) * s]; F.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), N); }
+const LOBOS = [ // raio e altura da copa, quantos ramos com folha e tamanho de cada um
+  { H: 8.5, tr: 2.7, C: [2.9, 2.8], cy: 5.7, n: 9, rl: 1.45 }, { H: 9.5, tr: 3, C: [2.2, 3.5], cy: 6.2, n: 9, rl: 1.3 }, { H: 13, tr: 7.6, C: [3.4, 1.9], cy: 10.8, n: 9, rl: 1.4 }];
+function arvore(k, leve) {
+  const r = rnd(77 + k), W = new Geo(), F = new Geo({ color: 3 }), { H, tr, C, cy, n, rl } = LOBOS[k];
+  // tronco e ramos: tubo curvo com normais lisas
+  const tubo = (P, R, L) => {
+    const an = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = new T.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize(), v = d.clone().cross(u); return Array.from({ length: L + 1 }, (_, q) => { const t = q / L * 6.2832, x = Math.cos(t), y = Math.sin(t), N = [u.x * x + v.x * y, u.y * x + v.y * y, u.z * x + v.z * y]; return [[p[0] + N[0] * R[i], p[1] + N[1] * R[i], p[2] + N[2] * R[i]], N]; }); });
+    let s = 0; for (let i = 0; i < P.length - 1; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1], P[i + 1][2] - P[i][2]) * .5; for (let q = 0; q < L; q++) { const a = an[i][q], b = an[i][q + 1], d = an[i + 1][q + 1], e = an[i + 1][q]; W.quad(a[0], b[0], d[0], e[0], a[1].map((v, w) => v + b[1][w]), [[q / L, s], [(q + 1) / L, s], [(q + 1) / L, s + l], [q / L, s + l]]); W.n.splice(-12, 12, ...a[1], ...b[1], ...d[1], ...e[1]); } s += l; }
+  };
+  const tx = (r() - .5) * .35, tz = (r() - .5) * .35; tubo([[0, -.3, 0], [0, .12, 0], [tx * .3, tr * .35, tz * .4], [tx, tr * .75, tz * .8], [tx * .8, tr, tz], [tx * .5, cy, tz * .6]], [.36, .23, .18, .16, .15, .06], leve ? 5 : 8);
+  // a copa é feita de tufos, cada um na ponta de um ramo
+  const L = [[0, C[1] - rl * .72, 0, rl]]; for (let i = 0; i < n; i++) { const a = i * 2.4 + r() * .7, h = k == 2 ? (r() - .5) * .9 : 1 - 1.75 * (i + .5) / n, w = Math.sqrt(Math.max(0, 1 - h * h)), q = rl * (.82 + r() * .36), e = Math.max(0, C[0] - q * .8) * (.8 + r() * .3); L.push([Math.cos(a) * w * e, h * (C[1] - q * .7), Math.sin(a) * w * e, q]); }
+  L.forEach((l, i) => { if (!i) return; const b = tr * (.8 + r() * .22) + (l[1] > 0 ? (cy - tr) * .4 : 0); tubo([[tx * .8, b, tz * .8], [l[0] * .45 + tx * .4, (b + cy + l[1]) / 2 - .15, l[2] * .45 + tz * .4], [l[0] * .9, cy + l[1] * .95, l[2] * .9]], [.085, .055, .02], leve ? 3 : 4); });
+  const N0 = [118, 112, 116][k] * (leve ? .68 : 1), area = L.reduce((s, l) => s + l[3] * l[3], 0); for (const l of L) for (let i = Math.round(N0 * l[3] * l[3] / area); i > 0; i--) {
+    const a = r() * 6.283, y = 1 - 2 * r(), w = Math.sqrt(1 - y * y), R = l[3] * (.5 + .42 * Math.cbrt(r())), m = [w * Math.cos(a), y, w * Math.sin(a)], c = [l[0] + m[0] * R, l[1] + m[1] * R * .82, l[2] + m[2] * R], s = [.92, .84, .95][k] * (leve ? 1.14 : 1) * (.72 + r() * .5);
+    const fr = Math.min(1.1, Math.hypot(c[0] / C[0], c[1] / C[1], c[2] / C[0])), ao = (.36 + .64 * Math.min(1, Math.max(0, (fr - .3) / .6))) * (.8 + .2 * y) * (.9 + r() * .2), u = new T.Vector3(r() - .5, (r() - .5) * .8, r() - .5).normalize(), v = u.clone().cross(new T.Vector3(m[0] + r() - .5, m[1] + r() * .8, m[2] + r() - .5)).normalize();
+    const N = [m[0] * .6 + c[0] / C[0] * .6, m[1] * .6 + c[1] / C[1] * .5 + .35, m[2] * .6 + c[2] / C[0] * .6], P = (x, z) => [c[0] + (u.x * x + v.x * z) * s, cy + c[1] + (u.y * x + v.y * z) * s, c[2] + (u.z * x + v.z * z) * s]; F.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), N, undefined, { color: [ao, ao, ao * .94] });
+  }
   return [W.build(), F.build(), H, C];
 }
+// A média dos texels transparentes escurecia as folhas ao longe; de perfil, cada tufo desaparece.
+const FOLHA = 'if(diffuseColor.a>.02)diffuseColor.rgb/=diffuseColor.a;', PERFIL = 'vec3 fg=normalize(cross(dFdx(vW),dFdy(vW)));diffuseColor.a*=smoothstep(.04,.3,abs(dot(fg,normalize(vW-cameraPosition))));vec2 fq=fwidth(vMapUv)*512.;diffuseColor.a*=1.+.22*max(0.,log2(max(fq.x,fq.y)));';
 const VENTO = 'float wv=max(position.y-1.5,0.)*.012;vec3 wp0=vec3(instanceMatrix[3][0],0.,instanceMatrix[3][2]);transformed.x+=sin(uTime*1.3+wp0.x*.3+position.y*.6)*wv;transformed.z+=cos(uTime*1.1+wp0.z*.3+position.x*.7)*wv;';
+const TOM = Array.from({ length: 16 }, (_, i) => new T.Color(.86 + (i * 7 % 16) / 16 * .3, .9 + (i * 5 % 16) / 16 * .2, .8 + (i * 3 % 16) / 16 * .25)), tom = i => TOM[i * 11 & 15];
 export class Arvores {
   constructor(scene, ren, nivel) {
     this.R = [90, 130, 170][nivel]; this.F = [650, 1100, 1700][nivel]; const max = [160, 340, 600][nivel]; this.t = []; this.n = M.treeA.length / 4; this.y = new Float32Array(this.n); for (let i = 0; i < this.n; i++) this.y[i] = terra(M.treeA[4 * i], M.treeA[4 * i + 1]) + .08;
     for (let k = 0; k < 3; k++) {
-      const [w, f, H, C] = arvore(k), lt = leafTex(k), cw = [0x75644f, 0x8d8478, 0x6b4a35][k], bark = patch(new T.MeshStandardMaterial({ color: cw, roughness: 1 }), 'casca'), fol = patch(new T.MeshStandardMaterial({ map: lt, alphaTest: .42, side: T.DoubleSide, roughness: .8 }), 'folha', { vb: VENTO, fn: 'normal=normalize(vNormal);', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*1.6;float tl=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uGlow*tl*.9;' }); fol.shadowSide = T.DoubleSide;
+      const [w, f, H, C] = arvore(k, !nivel), lt = leafTex(k), cb = cascaTex(k), cw = [0x75644f, 0x8d8478, 0x6b4a35][k], bark = patch(new T.MeshStandardMaterial({ color: cw, map: cb, bumpMap: nivel ? cb : null, bumpScale: 3, roughness: 1 }), 'casca'), fol = patch(new T.MeshStandardMaterial({ map: lt, alphaTest: .42, side: T.DoubleSide, roughness: 1, vertexColors: true }), 'folha', { fo: 'gl_FragColor.rgb-=(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*.85;', vb: VENTO, fc: FOLHA + PERFIL, fn: 'normal=normalize(vNormal);', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*1.6;float tl=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uGlow*tl*.9;' }); fol.shadowSide = T.DoubleSide;
       const a = new Grupo(scene, w, bark, max, { sombra: 1 }), b = new Grupo(scene, f, fol, max, { sombra: 1 });
       // retrato da árvore para as distantes
-      const sc = new T.Scene(); sc.add(new T.AmbientLight(0xffffff, 2.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(.4, 1, .6); sc.add(dl); sc.add(new T.Mesh(w, new T.MeshLambertMaterial({ color: cw })), new T.Mesh(f, new T.MeshLambertMaterial({ map: lt, alphaTest: .4, side: T.DoubleSide })));
+      const lam = new T.MeshLambertMaterial({ map: lt, alphaTest: .4, side: T.DoubleSide, vertexColors: true }); lam.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + FOLHA); }; const sc = new T.Scene(); sc.add(new T.AmbientLight(0xffffff, 2.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(.4, 1, .6); sc.add(dl); sc.add(new T.Mesh(w, new T.MeshLambertMaterial({ color: cw, map: cb })), new T.Mesh(f, lam));
       const hw = C[0] + 1.2, top = H + 1.4, cam = new T.OrthographicCamera(-hw, hw, top, 0, .1, 60); cam.position.set(0, 0, 25); const rt = new T.WebGLRenderTarget(256, 256, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, colorSpace: T.SRGBColorSpace }); const ocl = ren.getClearAlpha(), oc = ren.getClearColor(new T.Color()); ren.setClearColor([0x4b5a2e, 0x50623a, 0x35491f][k], 0); ren.setRenderTarget(rt); ren.clear(); ren.render(sc, cam); ren.setRenderTarget(null); ren.setClearColor(oc, ocl);
       const g = new T.PlaneGeometry(2 * hw, top).translate(0, top / 2, 0), im = patch(new T.MeshStandardMaterial({ map: rt.texture, alphaTest: .32, roughness: 1, side: T.DoubleSide }), 'retrato', { vb: 'vec2 cd=normalize(cameraPosition.xz-vec2(instanceMatrix[3][0],instanceMatrix[3][2]));transformed=vec3(position.x*cd.y,position.y,-position.x*cd.x);', vn: 'objectNormal=vec3(0.,1.,0.);', fc: 'diffuseColor.rgb*=.9;', fn: 'normal=normalize(vNormal+vec3(0.,0.,.35));' });
       this.t.push([a, b, new Grupo(scene, g, im, 9000, { recebe: false })]);
     }
   }
   refaz(x, z) {
-    for (const g of this.t) g.forEach(q => q.zero()); const A = M.treeA, R2 = this.R ** 2, F2 = this.F ** 2, R1 = (this.R * .5) ** 2; for (let i = 0; i < this.n; i++) { const dx = A[4 * i] - x, dz = A[4 * i + 1] - z, d = dx * dx + dz * dz; if (d > F2) continue; const [a, b, c] = this.t[A[4 * i + 2]], s = A[4 * i + 3]; if (d < R2 && a.n < a.max * (d < R1 ? 1 : .75)) { a.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); b.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); } else c.put(A[4 * i], this.y[i], A[4 * i + 1], 0, s); }
+    for (const g of this.t) g.forEach(q => q.zero()); const A = M.treeA, R2 = this.R ** 2, F2 = this.F ** 2, R1 = (this.R * .5) ** 2; for (let i = 0; i < this.n; i++) { const dx = A[4 * i] - x, dz = A[4 * i + 1] - z, d = dx * dx + dz * dz; if (d > F2) continue; const [a, b, c] = this.t[A[4 * i + 2]], s = A[4 * i + 3]; if (d < R2 && a.n < a.max * (d < R1 ? 1 : .75)) { a.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); b.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s, tom(i)); } else c.put(A[4 * i], this.y[i], A[4 * i + 1], 0, s, tom(i)); }
     for (const g of this.t) g.forEach(q => q.fim());
   }
 }
