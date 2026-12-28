@@ -31,12 +31,16 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Resumo com os golos no fim do jogo
 - Entrada das equipas para a 2.ª parte
 - Bola que ainda atravessa jogadores (6 em 400 jogadas): passes e defesas já lançados
-- Um jogador comprado pelo dono do jogo não devia continuar no clube antigo quando é adversário
-- Lesões também na equipa adversária
 - Notas ao intervalo
-- Assistências na tabela dos marcadores
+- Penáltis a mais: cerca de um em cada quatro golos nos jogos vistos (o normal é um em dez)
 
 ## Rondas
+### 2026-12-28 (por validar)
+- Transferências que se notam: quem compras sai do clube antigo, quem vendes joga no clube novo (`S.mv`, `clubL`), com aviso de reencontro no onze provável
+- Assistências: a do filme é a que conta (`M.lp`, `lastPass`); entram no relato, no resultado, nas notas, na ficha do jogador e na Classificação
+- Lesões também no adversário (`planOpp` com `hurt`), cerca de um jogo em cada cinco
+- Testes novos: `transferencias.js`, `assistencias.js`, `lesao-rival.js`
+
 ### 2026-12-27, pedido do dono (validado: sim): as seis técnicas de um vídeo sobre cenas 3D
 - Árvores com tronco e copa, ambiente refletido nos materiais, espelho real no relvado molhado, brilho em várias escalas, feixes de luz no ar e cor por clima
 - Está tudo atrás de `G.fx`, ligado só no arranque deste jogo: o Onze 04 usa o mesmo motor e fica como estava
