@@ -1,5 +1,5 @@
 // O mundo: lê dados/mundo.bin (feito a partir do OpenStreetMap) e constrói Benfica.
-import { T, U, Q, patch, Geo, rnd, clamp, tex, canvas } from './base.js';
+import { T, U, Q, patch, Geo, rnd, clamp, tex, canvas, solta, soltaTela } from './base.js';
 import * as P from './pinturas.js';
 import { preparaEstadio, estadio, est } from './estadio.js';
 import { centros } from './centro.js';
@@ -102,8 +102,8 @@ export async function construir(scene, tick) {
 function lojasDaRua(scene, sinais) {
   const par = [], S = M.sinais, usadas = new Set(), L = M.lojas.rua; S.forEach((s, i) => L.forEach((l, j) => { const d = Math.hypot(s[0].x - l[2], s[0].z - l[3]); if (d < 32) par.push([d, i, j]); })); par.sort((a, b) => a[0] - b[0]); const reais = [];
   for (const [, i, j] of par) { const p = S[i][0]; if (p.loja || usadas.has(j)) continue; usadas.add(j); p.loja = { nome: L[j][0], g: L[j][1] }; reais.push(S[i]); } for (const s of S) if (!s[0].loja) sinais.quad(...s[1], s[2], s[3]); M.reais = reais.length;
-  const N = 160; for (let k = 0; k < reais.length; k += N) { const l = reais.slice(k, k + N), G = new Geo(); l.forEach((s, i) => { const u = i % 5 / 5, v = 1 - (Math.floor(i / 5) + 1) / 32; G.quad(...s[1], s[2], [[u, v], [u + .2, v], [u + .2, v + 1 / 32], [u, v + 1 / 32]]); });
-    const m = new T.Mesh(G.build(), patch(new T.MeshStandardMaterial({ map: P.nomesTex(l.map(s => s[0].loja)), roughness: .5, side: T.DoubleSide }), 'letreiro', { fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*.95;' })); m.frustumCulled = false; scene.add(m); }
+  const N = 384; for (let k = 0; k < reais.length; k += N) { const l = reais.slice(k, k + N), G = new Geo(); l.forEach((s, i) => { const h = 42 / 2048, u = i % 8 / 8, v = 1 - (Math.floor(i / 8) + 1) * h; G.quad(...s[1], s[2], [[u, v], [u + .125, v], [u + .125, v + h], [u, v + h]]); });
+    const m = new T.Mesh(G.build(), patch(new T.MeshStandardMaterial({ map: soltaTela(P.nomesTex(l.map(s => s[0].loja), M.leve ? 1024 : 2048)), roughness: .5, side: T.DoubleSide }), 'letreiro', { fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*.95;' })); m.frustumCulled = false; scene.add(m); }
 }
 function chunk(scene, c, chao, marca) {
   const [i, j, nv, ov, om, ni, oi, nq, oq] = c, x0 = -M.HX + i * M.CH, z0 = -M.HZ + j * M.CH;
@@ -255,7 +255,7 @@ async function predios(scene, tick) {
     if (sp === 2) for (const [x, z] of [[b.box[0], b.box[1]], [b.box[2], b.box[1]], [b.box[0], b.box[3]], [b.box[2], b.box[3]]]) { G.box(x, base, z, 0, .9, ht + 2.4, .9, { aD: [11, seed, 2, 2], aC: [.95, .93, .86] }); for (const q of [-1, 1]) for (const w of [-1, 1]) G.box(x + q * .65, base + ht + 2.4, z + w * .65, 0, .24, .5, .24, e); }
     if (sp === 3) { const [x, z] = [ex[0] / 16, ex[1] / 16]; G.box(x, base, z, .3, 2, ht + 8, 2, { aD: [10, seed, 9, 9], aC: c }); const y = base + ht + 8, q = [[-2.2, -2.2], [2.2, -2.2], [2.2, 2.2], [-2.2, 2.2]]; for (let k = 0; k < 4; k++) { const a = q[k], d = q[(k + 1) % 4]; G.quad([x + a[0], y, z + a[1]], [x + d[0], y, z + d[1]], [x, y + 4, z], [x, y + 4, z], [(a[0] + d[0]) / 5, .5, (a[1] + d[1]) / 5], [[0, 0], [1, 0], [.5, 1], [.5, 1]], { aD: [12, seed, 60, 60], aC: c }); } }
   }
-  for (const G of groups.values()) { if (!G.c) continue; const m = new T.Mesh(G.build(), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); M.recorte.push(m); }
+  for (const G of groups.values()) { if (!G.c) continue; const m = new T.Mesh(solta(G.build()), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); M.recorte.push(m); }
   lojasDaRua(scene, sinais); sombraPe(scene, pe); M.fmat = mat; const s = new T.Mesh(sinais.build(), patch(new T.MeshStandardMaterial({ map: P.signTex(), roughness: .5, side: T.DoubleSide }), 'letreiro', { fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*.95;' })); s.frustumCulled = false; scene.add(s);
 }
 // Sombra suave onde a parede encontra o chão.

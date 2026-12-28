@@ -3,13 +3,13 @@ import * as T from './three.js';
 import { patch, clamp, lerp, Q, U } from './base.js';
 const B = 21, PAI = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18, 19], G_ = Math.PI / 180, TAU = Math.PI * 2;
 let MOD = null; export const uRel = { value: 0 };
-export async function carregaGente(url = n => new URL(n, import.meta.url).href) {
+export async function carregaGente(leve, url = n => new URL(n, import.meta.url).href) {
   const d = await (await fetch(url('./pessoas.bin'))).arrayBuffer(), n = new DataView(d).getUint32(0, true), L = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, n))), tl = new T.TextureLoader();
   MOD = await Promise.all(L.map(async m => {
     const o = 4 + n + m.off, V = new DataView(d, o), N = m.nv, p = new Float32Array(N * 3), nn = new Int8Array(N * 3), uv = new Float32Array(N * 2), os = new Uint8Array(N * 3), w = new Uint8Array(N * 3), mt = new Uint8Array(N);
     for (let i = 0; i < N; i++) { const k = i * 24; for (let q = 0; q < 3; q++) { p[3 * i + q] = m.mn[q] + V.getUint16(k + 2 * q, true) / 65535 * (m.mx[q] - m.mn[q]); nn[3 * i + q] = V.getInt8(k + 8 + q); os[3 * i + q] = V.getUint8(k + 16 + q); w[3 * i + q] = V.getUint8(k + 20 + q); } mt[i] = V.getUint16(k + 6, true); uv[2 * i] = V.getUint16(k + 12, true) / 65535; uv[2 * i + 1] = V.getUint16(k + 14, true) / 65535; }
     const geo = (a, c) => { const g = new T.BufferGeometry(), A = (n, v, s, z) => g.setAttribute(n, new T.BufferAttribute(v, s, z)); A('position', p, 3); A('normal', nn, 3, true); A('uv', uv, 2); A('aB', os, 3); A('aG', w, 3, true); A('aM', mt, 1); g.setIndex(new T.BufferAttribute(new Uint16Array(d.slice(o + N * 24 + a * 2, o + N * 24 + (a + c) * 2)), 1)); return g; };
-    const carga = async (f, cor) => { const t = await tl.loadAsync(url(f)); t.flipY = false; t.colorSpace = cor ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 4; return t; }; const [map, nor] = await Promise.all([carga(`./p_${m.nome}.webp`, 1), carga(`./p_${m.nome}n.webp`, 0)]);
+    const carga = async (f, cor) => { const t = leve ? new T.Texture(await createImageBitmap(await (await fetch(url(f))).blob(), { resizeWidth: cor ? 512 : 256, resizeHeight: cor ? 512 : 256, resizeQuality: 'high', colorSpaceConversion: 'none' })) : await tl.loadAsync(url(f)); t.needsUpdate = true; t.flipY = false; t.colorSpace = cor ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 4; return t; }; const [map, nor] = await Promise.all([carga(`./p_${m.nome}.webp`, 1), carga(`./p_${m.nome}n.webp`, 0)]);
     const J = m.juntas; // da posição de descanso, com os braços abertos, para os braços ao longo do corpo
     m.A = [6, 10].map(k => { const v = new T.Vector3(...J[k + 1]).sub(new T.Vector3(...J[k])).normalize(), e = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(v, new T.Vector3(0, -1, 0))).elements; return [e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]]; });
     // o cotovelo e o pulso do descanso vêm meio dobrados: S endireita-os

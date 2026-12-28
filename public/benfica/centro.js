@@ -1,7 +1,7 @@
 // Centros comerciais por dentro: Centro Colombo (três pisos) e Fonte Nova, com lojas verdadeiras.
 // Nome e piso vêm dos dados abertos (Overture Maps); o lugar no corredor segue a posição no mapa, à medida desta planta.
 import * as T from './three.js';
-import { U, patch, Geo, clamp, rnd, tex, canvas } from './base.js';
+import { U, patch, Geo, clamp, rnd, tex, canvas, soltaTela } from './base.js';
 import { M, piso, paredes, parede, tiraParede, furar, planos, recorta, chaoRua } from './mundo.js';
 import { avanca } from './gente.js';
 const AP = 5, PD = 4.4; // altura de piso a piso e pé-direito
@@ -94,7 +94,7 @@ function monta(c) {
     const L = c.L, vm = Math.max(...c.cor.map(q => Math.abs(q[0]) + q[1])); for (const s of [-1, 1]) { if (c.porta.du === s) continue; mu(L * s, -vm, L * s, vm, y, PD, [-s, 0], [.86, .84, .8]); W(L * s, -vm, L * s, vm, y, 4.8); }
     if (c.vazio) { if (f) { mu(102.6, 25, 113, 25, y, PD, [0, -1], [.86, .84, .8]); W(102.6, 25, 113, 25, y, 4.8); } else { mu(109, 25, 113, 25, y, PD, [0, -1], [.86, .84, .8]); W(109, 25, 113, 25, y, 4.8); W(102.6, 25, 103, 25, y, 4.8); } for (const s of [-1, 1]) for (const n of [-1, 1]) { mu(22 * s, 0, 22 * s, 16 * n, y, PD, [-s, 0], [.86, .84, .8]); W(22 * s, 0, 22 * s, 16 * n, y, 4.8); mu(104 * s, 0, 104 * s, 16 * n, y, PD, [s, 0], [.86, .84, .8]); W(104 * s, 0, 104 * s, 16 * n, y, 4.8); } }
     // painel com a lista de lojas
-    for (const [u, v] of c.vazio ? [[101, 20.5], [-12, 12.5], [12, -12.5], [-101, -20.5]] : [[-37, 0]]) { cx(u, y, v, .09, 2, .5, [.12, .14, .16]); cx(u, y + .55, v, .1, 1.3, .42, [.5, .75, .85], 5); W(u, v - .5, u, v + .5, y, 1.9); c.act.push({ u, v, f, al: 1.7, txt: () => 'procurar uma loja', f_: 0 }); }
+    for (const [u, v] of c.vazio ? [[101, 20.5], [-12, 12.5], [12, -12.5], [-101, -20.5]] : [[-37, 0]]) { cx(u, y, v, .09, 2, .5, [.12, .14, .16]); cx(u, y + .55, v, .1, 1.3, .42, [.5, .75, .85], 5); W(u, v - .5, u, v + .5, y, 1.9); c.act.push({ u, v, f, al: 2.5, txt: () => 'procurar uma loja', f_: 0 }); }
   }
   // túnel da entrada
   const q = c.tun.map(p => loc(c, ...p)), n4 = (a, b) => { const x = b[1] - a[1], z = a[0] - b[0], l = Math.hypot(x, z); return [x / l, z / l]; }; G.quad(...q.map(p => [p[0], 0, p[1]]), [0, 1, 0], undefined, e(PED, 1)); G.quad(...q.map(p => [p[0], 3.4, p[1]]), [0, -1, 0], undefined, e([1, .97, .9], 5)); for (const [a, b] of [[0, 1], [2, 3]]) { mu(q[a][0], q[a][1], q[b][0], q[b][1], 0, 3.4, n4(q[a], q[b]), [.88, .86, .82]); W(q[a][0], q[a][1], q[b][0], q[b][1], 0, 4.8); } G.quad([q[0][0], 3.4, q[0][1]], [q[3][0], 3.4, q[3][1]], [q[3][0], PD, q[3][1]], [q[0][0], PD, q[0][1]], n4(q[0], q[3]), undefined, e(TET));
@@ -114,7 +114,7 @@ function monta(c) {
     c.act.push({ u: s.bal[0], v: s.bal[1], f: s.f, al: 1.9, loja: s, txt: () => `falar ao balcão (${s.nome})` });
   }
   const põe = (g, m, o) => { const x = new T.Mesh(g, m); R.partes.push(x); R.raiz.add(x); if (o) x.renderOrder = o; return x; }; R.raiz.position.set(c.cx, c.Y, c.cz); R.raiz.rotation.y = -c.an; põe(G.build(), mat);
-  for (let f = 0; f < c.pisos; f++) { const l = S.filter(q => q[0].f === f), g = new Geo(), H = 78, col = 4; l.forEach(([, p, n], i) => { const u = i % col / col, v = 1 - (Math.floor(i / col) + 1) * H / 2048; g.quad(...p, [n[0], 0, n[1]], [[u, v], [u + 1 / col, v], [u + 1 / col, v + H / 2048], [u, v + H / 2048]]); }); const t = letreiro(l.map(q => q[0]), 512, H, col, C.nivel ? 2048 : 1024); põe(g.build(), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, color: 0xffffff })).userData.t = t; }
+  for (let f = 0; f < c.pisos; f++) { const l = S.filter(q => q[0].f === f), g = new Geo(), H = 78, col = 4; l.forEach(([, p, n], i) => { const u = i % col / col, v = 1 - (Math.floor(i / col) + 1) * H / 2048; g.quad(...p, [n[0], 0, n[1]], [[u, v], [u + 1 / col, v], [u + 1 / col, v + H / 2048], [u, v + H / 2048]]); }); const t = letreiro(l.map(q => q[0]), 512, H, col, C.nivel ? 2048 : 1024); soltaTela(t); põe(g.build(), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, color: 0xffffff })).userData.t = t; }
   põe(V.build(), vidro, 3); cena.add(R.raiz);
 }
 function desmonta(c) { for (const w of c.R.w) tiraParede(w); cena.remove(c.R.raiz); for (const p of c.R.partes) { p.geometry.dispose(); if (p.userData.t) { p.userData.t.dispose(); p.material.dispose(); } } c.R = null; }

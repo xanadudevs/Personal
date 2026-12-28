@@ -71,6 +71,9 @@ export function patch(m, key, o = {}) {
   return m;
 }
 export const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); f && f(g, w, h); return c; };
+// Depois de enviados para a placa gráfica, os dados do que não mexe saem da memória.
+export const solta = g => { const n = g.attributes.normal; if (n?.array instanceof Float32Array) g.setAttribute('normal', new T.BufferAttribute(Int8Array.from(n.array, v => Math.round(clamp(v, -1, 1) * 127)), 3, true)); const f = function () { this.array = null; }; for (const k in g.attributes) g.attributes[k].onUpload(f); g.index?.onUpload(f); return g; };
+export const soltaTela = t => { t.onUpdate = () => { t.image.width = t.image.height = 1; t.onUpdate = null; }; return t; };
 export function tex(c, o = {}) { const t = new T.CanvasTexture(c); t.colorSpace = o.lin ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = 8; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
 // Várias telas numa só textura em camadas. O canal alfa vem de uma segunda tela.
 export function arrayTex(list, size, lin) {

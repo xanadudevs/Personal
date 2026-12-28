@@ -43,7 +43,22 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
-### 2026-12-28, pedido do dono do jogo (por validar)
+### 2026-12-28, pedidos do dono do jogo (por validar)
+- Pisos térreos à cota da rua, portas que abrem para casas e lojas, estádio com portões e relvado,
+  polícia que só vem quando alguém liga (testes `portas`, `estadio`, `queixas`)
+- Missões com história no menu, oito ao todo (teste `missoes`)
+- Pessoas novas (MakeHuman, CC0; receita em `pessoas/`), conversas e controlos: comando, rato preso,
+  setas ou manche, sensibilidade (testes `pessoas`, `conversas`)
+- Pistola inventada, sem sangue: quem é atingido cai e levanta-se; quem está perto foge; a polícia
+  responde a partir de duas luzes; guarda-se dentro de casas e lojas (teste `pistola`)
+- Lojas verdadeiras (`lojas.json`, feito por `mapa/4-lojas.py`): 741 na rua, 232 no Centro Colombo em
+  três pisos e 23 no Fonte Nova (teste `centro`). Certo: nomes, e o piso quando a morada traz o número
+  da loja. Aproximado: o sítio no corredor, a planta interior e o piso das que não trazem número
+  (perto de metade). Só nomes em texto, sem logótipos.
+
+Peso em Leve, sem placa gráfica: rua 228 para 256 ms por imagem; dentro do Colombo 147. Memória ao
+abrir 1,61 para 1,72 GB nesta máquina. Os testes correm em dois grupos de cada vez, não em quatro:
+com quatro falta memória.
 - Árvores e candeeiros vão abaixo quando se bate com força (teste `quedas`, ficheiro `quedas.js`).
   Candeeiros a partir de uns 18 km/h, árvores a partir de 20 a 32 conforme o tamanho e o carro.
   O carro perde velocidade e fica com dano; o candeeiro apaga-se; o trânsito trava para o que
