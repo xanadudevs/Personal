@@ -38,6 +38,7 @@ h1,h2,#rua,#kmh,#gt,.f{font-family:"Barlow Condensed","Arial Narrow",sans-serif;
 #vol{width:116px;height:116px;margin:-58px 0 0 -58px;border:2px solid rgba(244,239,226,.55);border-radius:50%;display:grid;place-items:center}#vol i{width:50px;height:50px;border-radius:50%;background:rgba(244,239,226,.75)}
 #menu{position:fixed;inset:0;overflow:auto;display:flex;z-index:5}#folha{margin:auto auto auto 0;width:min(500px,100%);min-height:100%;background:rgba(16,37,44,.93);padding:calc(var(--t) + 20px) 28px calc(var(--b) + 20px) calc(var(--s) + 14px);display:flex;flex-direction:column;gap:20px;justify-content:center}
 #folha h1{font-size:clamp(46px,7vw,72px)}#folha p{margin:8px 0 0;color:#c9d6d4;max-width:42ch}#bJ{background:var(--l);color:#1d1005;font:700 26px/1 "Barlow Condensed";padding:16px 26px;border-radius:6px;align-self:start;min-width:210px}#bJ:hover{background:#ff9140}
+#miss{display:grid;gap:2px;margin-top:8px}#miss button{text-align:left;padding:11px 14px;background:#1a3842;border-radius:4px}#miss button:hover:not(:disabled){background:#25505d}#miss button.agora{background:#5a2f12}#miss button.agora:hover{background:#74400f}#miss button:disabled{opacity:.55}#miss b{display:block;font:600 21px/1.15 "Barlow Condensed"}#miss small{font-size:14px;color:#d6dcd8}
 #serv{display:grid;gap:2px;margin-top:8px}#serv button{text-align:left;padding:11px 14px;background:#1a3842;border-radius:4px}#serv button:hover{background:#25505d}#serv b{display:block;font:600 21px/1.15 "Barlow Condensed"}#serv small{font-size:14px;color:#c9d6d4}
 #folha h2{font-size:23px;font-weight:600}#cores{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#cores button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px #45626b}#cores button[aria-pressed=true]{border-color:var(--n);box-shadow:0 0 0 3px var(--l)}
 #ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-top:10px;font-size:15px}#ops label{display:flex;align-items:center;gap:10px;min-height:44px}#ops .w{grid-column:1/-1}input[type=range]{flex:1;accent-color:var(--l)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--l)}select{background:#1a3842;border:1px solid #45626b;border-radius:4px;padding:9px;font-size:16px;flex:1}
@@ -68,6 +69,7 @@ h1,h2,#rua,#kmh,#gt,.f{font-family:"Barlow Condensed","Arial Narrow",sans-serif;
 <div id="menu" hidden><div id="folha">
   <div><h1>Volta a Benfica</h1><p>O bairro inteiro à tua frente, com as ruas, os prédios e as subidas no sítio certo.</p></div>
   <button id="bJ">Conduzir</button>
+  <div><h2>Missões</h2><div id="miss"></div></div>
   <div><h2>Serviços</h2><div id="serv"></div></div>
   <button id="bD" hidden>Desistir do serviço</button>
   <div><h2>Cor da Andorinha</h2><div id="cores"></div></div>
