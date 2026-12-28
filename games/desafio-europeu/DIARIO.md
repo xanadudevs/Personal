@@ -35,7 +35,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Penáltis a mais: cerca de um em cada quatro golos nos jogos vistos (o normal é um em dez)
 
 ## Rondas
-### 2026-12-28 (por validar)
+### 2026-12-28 (validada: três sim)
 - Transferências que se notam: quem compras sai do clube antigo, quem vendes joga no clube novo (`S.mv`, `clubL`), com aviso de reencontro no onze provável
 - Assistências: a do filme é a que conta (`M.lp`, `lastPass`); entram no relato, no resultado, nas notas, na ficha do jogador e na Classificação
 - Lesões também no adversário (`planOpp` com `hurt`), cerca de um jogo em cada cinco
