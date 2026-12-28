@@ -25,9 +25,11 @@ do Desafio Europeu: não mexer nesses jogos.
 - Condução firme; marcha-atrás com câmara, linhas-guia e sensores
 - Relevo nos jardins e lombas
 - Sair a pé e conduzir qualquer outro carro
+- Árvores e candeeiros vão abaixo quando se bate (28/12)
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
+- Semáforos, paragens e ecopontos também irem abaixo
 - Conduzir o autocarro ou viajar nele como passageiro
 - Espelhos laterais e mãos no volante, na vista de dentro
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
@@ -41,6 +43,12 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
+### 2026-12-28, pedido do dono do jogo (por validar)
+- Árvores e candeeiros vão abaixo quando se bate com força (teste `quedas`, ficheiro `quedas.js`).
+  Candeeiros a partir de uns 18 km/h, árvores a partir de 20 a 32 conforme o tamanho e o carro.
+  O carro perde velocidade e fica com dano; o candeeiro apaga-se; o trânsito trava para o que
+  está caído; voltam ao sítio quando se está longe, 45 s depois.
+
 ### 2026-12-28 (validada: três sim)
 - Vista ao volante: tabliê, volante, painel, navegação e espelho, nos cinco carros (teste `interior`)
 - Autocarros nas paragens do mapa, com passageiros à espera que entram (teste `autocarros`)

@@ -33,9 +33,10 @@ function arvore(k, leve) {
 const FOLHA = 'if(diffuseColor.a>.02)diffuseColor.rgb/=diffuseColor.a;', PERFIL = 'vec3 fg=normalize(cross(dFdx(vW),dFdy(vW)));diffuseColor.a*=smoothstep(.04,.3,abs(dot(fg,normalize(vW-cameraPosition))));vec2 fq=fwidth(vMapUv)*512.;diffuseColor.a*=1.+.22*max(0.,log2(max(fq.x,fq.y)));';
 const VENTO = 'float wv=max(position.y-1.5,0.)*.012;vec3 wp0=vec3(instanceMatrix[3][0],0.,instanceMatrix[3][2]);transformed.x+=sin(uTime*1.3+wp0.x*.3+position.y*.6)*wv;transformed.z+=cos(uTime*1.1+wp0.z*.3+position.x*.7)*wv;';
 const TOM = Array.from({ length: 16 }, (_, i) => new T.Color(.86 + (i * 7 % 16) / 16 * .3, .9 + (i * 5 % 16) / 16 * .2, .8 + (i * 3 % 16) / 16 * .25)), tom = i => TOM[i * 11 & 15];
+export { tom };
 export class Arvores {
   constructor(scene, ren, nivel) {
-    this.R = [90, 130, 170][nivel]; this.F = [650, 1100, 1700][nivel]; const max = [160, 340, 600][nivel]; this.t = []; this.n = M.treeA.length / 4; this.y = new Float32Array(this.n); for (let i = 0; i < this.n; i++) this.y[i] = terra(M.treeA[4 * i], M.treeA[4 * i + 1]) + .08;
+    this.fora = new Set(); this.R = [90, 130, 170][nivel]; this.F = [650, 1100, 1700][nivel]; const max = [160, 340, 600][nivel]; this.t = []; this.n = M.treeA.length / 4; this.y = new Float32Array(this.n); for (let i = 0; i < this.n; i++) this.y[i] = terra(M.treeA[4 * i], M.treeA[4 * i + 1]) + .08;
     for (let k = 0; k < 3; k++) {
       const [w, f, H, C] = arvore(k, !nivel), lt = leafTex(k), cb = cascaTex(k), cw = [0x75644f, 0x8d8478, 0x6b4a35][k], bark = patch(new T.MeshStandardMaterial({ color: cw, map: cb, bumpMap: nivel ? cb : null, bumpScale: 3, roughness: 1 }), 'casca'), fol = patch(new T.MeshStandardMaterial({ map: lt, alphaTest: .42, side: T.DoubleSide, roughness: 1, vertexColors: true }), 'folha', { fo: 'gl_FragColor.rgb-=(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*.85;', vb: VENTO, fc: FOLHA + PERFIL, fn: 'normal=normalize(vNormal);', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*1.6;float tl=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uGlow*tl*.9;' }); fol.shadowSide = T.DoubleSide;
       const a = new Grupo(scene, w, bark, max, { sombra: 1 }), b = new Grupo(scene, f, fol, max, { sombra: 1 });
@@ -47,7 +48,7 @@ export class Arvores {
     }
   }
   refaz(x, z) {
-    for (const g of this.t) g.forEach(q => q.zero()); const A = M.treeA, R2 = this.R ** 2, F2 = this.F ** 2, R1 = (this.R * .5) ** 2; for (let i = 0; i < this.n; i++) { const dx = A[4 * i] - x, dz = A[4 * i + 1] - z, d = dx * dx + dz * dz; if (d > F2) continue; const [a, b, c] = this.t[A[4 * i + 2]], s = A[4 * i + 3]; if (d < R2 && a.n < a.max * (d < R1 ? 1 : .75)) { a.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); b.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s, tom(i)); } else c.put(A[4 * i], this.y[i], A[4 * i + 1], 0, s, tom(i)); }
+    for (const g of this.t) g.forEach(q => q.zero()); const A = M.treeA, R2 = this.R ** 2, F2 = this.F ** 2, R1 = (this.R * .5) ** 2; for (let i = 0; i < this.n; i++) { const dx = A[4 * i] - x, dz = A[4 * i + 1] - z, d = dx * dx + dz * dz; if (d > F2 || this.fora.has(i)) continue; const [a, b, c] = this.t[A[4 * i + 2]], s = A[4 * i + 3]; if (d < R2 && a.n < a.max * (d < R1 ? 1 : .75)) { a.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); b.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s, tom(i)); } else c.put(A[4 * i], this.y[i], A[4 * i + 1], 0, s, tom(i)); }
     for (const g of this.t) g.forEach(q => q.fim());
   }
 }
@@ -65,14 +66,14 @@ export class Contacto {
 const cil = (r0, r1, h, x, y, z) => new T.CylinderGeometry(r1, r0, h, 8).translate(x, y + h / 2, z);
 function juntar(l) { const p = [], n = [], u = [], c = []; for (const [g, cor, e = 0] of l) { const q = g.index ? g.toNonIndexed() : g; p.push(...q.attributes.position.array); n.push(...q.attributes.normal.array); const k = q.attributes.position.count, C = new T.Color(cor); for (let i = 0; i < k; i++) { c.push(C.r, C.g, C.b); u.push(e, 0); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; }
 const bx = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
-const corMat = (key, o = {}) => patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15, ...o }), key, { vp: 'varying float vE;', vb: 'vE=uv.x;', fp: 'varying float vE;', fe: 'totalEmissiveRadiance+=vE*vec3(1.,.74,.42)*uNight*9.;totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*.7;' });
+export const corMat = (key, { apagado, ...o } = {}) => patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15, ...o }), key, { vp: 'varying float vE;', vb: 'vE=uv.x;', fp: 'varying float vE;', fe: (apagado ? '' : 'totalEmissiveRadiance+=vE*vec3(1.,.74,.42)*uNight*9.;') + 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*.7;' });
 export class Candeeiros {
   constructor(scene, nivel) {
-    const p = juntar([[cil(.09, .06, 6.4, 0, 0, 0), 0x6d7073], [bx(.07, .07, 1.5, 0, 6.35, .7), 0x6d7073], [bx(.24, .1, .6, 0, 6.3, 1.5), 0x55585b], [bx(.2, .03, .5, 0, 6.27, 1.5), 0xeeeeee, 1]]), g = juntar([[cil(.13, .08, 10.4, 0, 0, 0), 0x7d8083], [bx(.09, .09, 2.2, 0, 10.35, 1), 0x7d8083], [bx(.3, .12, .8, 0, 10.3, 2.2), 0x55585b], [bx(.26, .03, .7, 0, 10.27, 2.2), 0xeeeeee, 1]]), mt = corMat('poste');
+    this.fora = new Set(); const p = juntar([[cil(.09, .06, 6.4, 0, 0, 0), 0x6d7073], [bx(.07, .07, 1.5, 0, 6.35, .7), 0x6d7073], [bx(.24, .1, .6, 0, 6.3, 1.5), 0x55585b], [bx(.2, .03, .5, 0, 6.27, 1.5), 0xeeeeee, 1]]), g = juntar([[cil(.13, .08, 10.4, 0, 0, 0), 0x7d8083], [bx(.09, .09, 2.2, 0, 10.35, 1), 0x7d8083], [bx(.3, .12, .8, 0, 10.3, 2.2), 0x55585b], [bx(.26, .03, .7, 0, 10.27, 2.2), 0xeeeeee, 1]]), mt = corMat('poste');
     this.g = [new Grupo(scene, p, mt, 700, { sombra: nivel > 0 }), new Grupo(scene, g, mt, 300, { sombra: nivel > 0 })]; const A = M.lampA, n = A.length / 5; this.n = n; this.y = new Float32Array(n); const pos = []; for (let i = 0; i < n; i++) { const [x, z, a, b, y] = A.subarray(5 * i, 5 * i + 5); this.y[i] = y > -90 ? y : terra(x, z) + .1; const s = b ? 2.2 : 1.5; pos.push(x + Math.sin(a) * s, this.y[i] + (b ? 10.2 : 6.2), z + Math.cos(a) * s); }
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); this.pts = new T.Points(G, new T.PointsMaterial({ map: dot(), size: 3.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffb066, fog: true })); this.pts.frustumCulled = false; scene.add(this.pts);
   }
-  refaz(x, z) { this.g.forEach(g => g.zero()); const A = M.lampA; for (let i = 0; i < this.n; i++) { const dx = A[5 * i] - x, dz = A[5 * i + 1] - z; if (dx * dx + dz * dz < 67600) this.g[A[5 * i + 3]].put(A[5 * i], this.y[i], A[5 * i + 1], A[5 * i + 2]); } this.g.forEach(g => g.fim()); }
+  refaz(x, z) { this.g.forEach(g => g.zero()); const A = M.lampA; for (let i = 0; i < this.n; i++) { const dx = A[5 * i] - x, dz = A[5 * i + 1] - z; if (dx * dx + dz * dz < 67600 && !this.fora.has(i)) this.g[A[5 * i + 3]].put(A[5 * i], this.y[i], A[5 * i + 1], A[5 * i + 2]); } this.g.forEach(g => g.fim()); }
 }
 export class Semaforos {
   constructor(scene) {
