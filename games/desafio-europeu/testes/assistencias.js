@@ -4,7 +4,7 @@ await p.goto('file://'+C.copia('assist.html'));await p.click('[data-c="13"]');aw
 const o=await run(`(()=>{const out=[],ok=(n,v,x='')=>out.push((v?'ok    ':'FALHA ')+n+' '+x);SOUND=false;window.requestAnimationFrame=()=>0;const cura=()=>{S.squad.forEach(q=>{q.inj=0;q.fit=95;delete q.sus});S.board=80};
 /* jogos vistos do princípio ao fim */
 const T0=performance.now();let gl=0,pen=0,as=0,fala=0,mau=[],n=0;const say0=say;let txt='';
-while(performance.now()-T0<30000&&n<12){n++;cura();S.week=0;goTo('inicio');$('play').click();VIEW='tv';init3D();startKickoff(match.first,true);const M=match,L=M.meta.live,f=M.onEnd;M.hl=true;let last=0;for(let i=0;i<90000&&match&&M.phase!=='end';i++){step(.02);if(!match)break;if(M.paused){if($('hstay'))$('hstay').click();else{M.paused=false;hideModal()}}
+while(performance.now()-T0<30000&&n<12){n++;cura();S.week=0;goTo('inicio');$('play').click();VIEW='tv';init3D();startKickoff(match.first,true);const M=match,L=M.meta.live,f=M.onEnd;M.onEnd=()=>{};M.hl=true;let last=0;for(let i=0;i<90000&&match&&M.phase!=='end';i++){step(.02);if(!match)break;if(M.paused){if($('hstay'))$('hstay').click();else{M.paused=false;hideModal()}}
  if(M.phase==='goal'&&last!==M.ce){last=M.ce;const e=M.ce,o=e.src||e;if((e.as||null)!==(o.as||null))mau.push('cópia do VAR');if(e.as&&e.as===M.scorer.nm)mau.push('assistiu o próprio golo '+e.as);if(e.as&&!M.pl[e.side].some(q=>q.nm===e.as))mau.push('não está em campo '+e.as);if(e.as&&e.as!==M.lp.nm)mau.push('não foi quem passou')}}
  for(const e of M.evs)if(e.goal){gl++;if(e.pen)pen++;if(e.as){as++;if(e.pen)mau.push('assistência de penálti');if(e.as===e.who)mau.push('a si próprio '+e.who);if((e.side===L.mySide)!==(e.apid!=null))mau.push('identidade')}}
  hideModal();closeMatch();render()}

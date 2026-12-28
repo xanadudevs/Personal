@@ -919,7 +919,7 @@ function say(t){$('tick').textContent=t;$('stage').style.setProperty('--tk',$('t
 function stepMatch(dt){if(!match||match.paused)return;let tot=Math.min(dt,.05)*match.spd;while(tot>0&&match&&!match.paused&&match.phase!=='end'){const d=Math.min(tot,.04);tot-=d;step(d)}}
 function step(dt){
   const M=match;M.t+=dt;for(const s of[0,1])for(const p of M.pl[s])if(p.off){p.x=52.5;p.y=-40;p.hidden=true}if(M.wp){wipeStep(dt);if(!match)return}
-  if(M.phase==='play'&&!(M.wp&&M.wp.fn)){oppSubs();assistStep();startHurt();if(!match||match.paused)return}
+  if(M.phase==='play'&&!(M.wp&&M.wp.fn)){oppSubs();if(M.phase==='play'){assistStep();startHurt()}if(!match||match.paused)return}
   if(M.subQ&&M.subQ.length&&!(M.wp&&M.wp.fn)&&(M.phase==='play'||M.phase==='cut'||M.phase==='kickoff')){startSubs();}
   const wxm=M.wx&&M.wx.mud>.2?M.wx.mud:0;
   for(const p of allPl()){if(p.down>0)p.down=Math.max(0,p.down-dt);if(wxm&&(p.slide>0||p.dive>0||p.down>0))M.mud[p.side][p.i]=Math.min(1,M.mud[p.side][p.i]+dt*.9*wxm);if(p.beat>0)p.beat=Math.max(0,p.beat-dt);if(p.trap>0)p.trap=Math.max(0,p.trap-dt);if(p.kick>0)p.kick=Math.max(0,p.kick-dt);if(p.wu>0)p.wu=Math.max(0,p.wu-dt);if(p.i===0&&p.gd)gkStep(p,dt);else if(p.i===0&&p.dive>0&&!p.gd){p.dive=0}if(p.jump>0)p.jump=Math.max(0,p.jump-dt*1.5);if(p.slide>0)p.slide=Math.max(0,p.slide-dt*1.4)}
@@ -1523,22 +1523,27 @@ function subPanel(Q){const e=$('vr');e.className='vr sub';e.innerHTML=`<i aria-h
 /* the other bench: three to five changes from the 55th minute on, tired legs first, somebody for the same position */
 function planOpp(name,xi,s){const L=clubL(name);if(!L||!xi)return [];const inn=new Set(xi.map(x=>x&&x.name)),off=REAL_OFF[name]||0,bench=L.filter(x=>!inn.has(x.n)&&x.pos!=='GR').sort((a,b)=>b.r-a.r),n=RI(3,5),out=new Set(),r=[];let m=R(55,64);
   for(let k=0;k<n&&m<88;k++){const c=xi.map((x,i)=>({x,i})).filter(o=>o.x&&o.i&&!out.has(o.i)&&bench.some(b=>b.pos===o.x.pos)).map(o=>({...o,w:({AV:3,MC:2.4,DF:1}[o.x.pos]||1)*Math.random()*(o.x.cap?.3:1)})).sort((a,b)=>b.w-a.w)[0];if(!c)break;const j=bench.findIndex(b=>b.pos===c.x.pos),b=bench.splice(j,1)[0];out.add(c.i);r.push({m,s,i:c.i,no:12+k,nm:b.n,sk:b.r+off,pos:b.pos});if(Math.random()>.4)m+=R(5,13)}
+  /* now and then the first change is forced: an injury, at any time */
+  if(r.length&&Math.random()<.2){r[0].m=R(10,82);r[0].hurt=1;r.sort((a,b)=>a.m-b.m)}
   return r}
-function oppSubs(){const M=match,L=M.meta.live;if(!L||!L.opp)return;while(L.opp.length&&M.min>=L.opp[0].m){const q=L.opp.shift(),p=M.pl[q.s][q.i],xi=M.meta.xi[q.s];if(p.off||!p.nm)continue;q.out=p.nm;q.quiet=M.hl;
+function oppSubs(){const M=match,L=M.meta.live;if(!L||!L.opp)return;while(L.opp.length&&M.min>=L.opp[0].m){const h=L.opp[0];if(h.hurt&&!h.seen&&!M.pl[h.s][h.i].off&&M.pl[h.s][h.i].nm){if(M.subQ&&M.subQ.length)return;h.seen=1;M.hurt={opp:1,i:h.i,t:0};return hurtScene(h.s,h.i,M.pl[h.s][h.i].nm)}const q=L.opp.shift(),p=M.pl[q.s][q.i],xi=M.meta.xi[q.s];if(p.off||!p.nm)continue;q.out=p.nm;q.quiet=M.hl;
     /* what was already drawn for the man who leaves passes to the one who comes on; old bookings stay behind */
     const nx=M.evs.splice(M.ei).filter(e=>!(e.card&&e.side===q.s&&e.oi===q.i));for(const e of nx)if(e.side===q.s){if(e.oi===q.i)e.who=q.nm;if(e.ai===q.i)e.as=q.nm}for(const e of M.evs)if(e.card&&e.side===q.s&&e.oi===q.i)e.oi=-1-q.i;M.evs.push(...nx);xi[q.i]={name:q.nm,sk:q.sk,pos:q.pos};
     say(`${Math.floor(M.min)}' Substituição no ${M.meta.names[q.s]}: entra ${q.nm}, sai ${q.out}.`);(M.subQ=M.subQ||[]).push(q)}}
 /* an injury in my team: he stays down, the referee stops play and the bench decides */
 function startHurt(){const M=match,L=M.meta.live,h=L&&L.hurt;if(!h||M.min<h.m||M.subQ&&M.subQ.length)return;L.hurt=null;const s=L.mySide,C=L.ctx.lineup.map((q,i)=>({i,p:S.squad.find(z=>z.id===q.id)})).filter(o=>o.i&&o.p&&!M.pl[s][o.i].off&&!L.enter[o.p.id]).map(o=>({...o,w:Math.random()*(125-liveCond(L,o.p,M.min))})).sort((a,b)=>b.w-a.w)[0];L.ctx.pend=false;if(!C)return;
-  L.ctx.hurt={id:C.p.id,n:RI(1,3)};M.hurt={i:C.i,p:C.p,t:0};say(`${Math.floor(M.min)}' ${C.p.name} fica no chão agarrado à perna. O jogo está parado.`);sfx('whistle');
+  L.ctx.hurt={id:C.p.id,n:RI(1,3)};M.hurt={i:C.i,p:C.p,t:0};hurtScene(s,C.i,C.p.name)}
+function hurtScene(s,i,name){const M=match;say(`${Math.floor(M.min)}' ${name} fica no chão agarrado à perna. O jogo está parado.`);sfx('whistle');
   if(!vSee()||M.spd>4)return hurtAsk();
-  const b=M.ball,p=M.pl[s][C.i];$('fade').classList.remove('on');setCap(null);for(const z of allPl())resetP(z);M.owner=null;M.passTo=null;M.plan=null;M.dr=M.wind=M.xf=null;M.phase='hurt';M.csnap=1;
+  const b=M.ball,p=M.pl[s][i];$('fade').classList.remove('on');setCap(null);for(const z of allPl())resetP(z);M.owner=null;M.passTo=null;M.plan=null;M.dr=M.wind=M.xf=null;M.phase='hurt';M.csnap=1;
   p.x=clamp(p.x,14,91);p.y=clamp(p.y,10,54);p.face=toL(s)?-1.2:1.2;p.down=99;M.sub={p,k:0};Object.assign(b,{x:p.x+2.6,y:p.y-1.4,z:0,vx:0,vy:0,vz:0});let k=0;for(const z of allPl())if(z!==p){const d=Math.hypot(z.x-p.x,z.y-p.y);if(d<4.5){const a=p.face+Math.PI+(k++-1)*.7;z.x=p.x+Math.sin(a)*3.6;z.y=p.y+Math.cos(a)*3.6}z.face=Math.atan2(p.x-z.x,p.y-z.y)}
   const r=M.refs[0],a=p.face+2.3;Object.assign(r,{x:p.x+Math.sin(a)*2.1,y:p.y+Math.cos(a)*2.1,vx:0,vy:0,face:a+Math.PI,hidden:false});
-  const e=$('vr');e.className='vr sub';e.innerHTML=`<i aria-hidden="true"><svg viewBox="0 0 24 24" width="24"><path d="M12 5v14M5 12h14" stroke="#ff5a66"/></svg></i><div><b>Lesão</b><span><strong>${esc(C.p.name)}</strong> · ${esc(M.meta.names[s])}</span></div>`;e.hidden=false;$('cap').hidden=true;
+  const e=$('vr');e.className='vr sub';e.innerHTML=`<i aria-hidden="true"><svg viewBox="0 0 24 24" width="24"><path d="M12 5v14M5 12h14" stroke="#ff5a66"/></svg></i><div><b>Lesão</b><span><strong>${esc(name)}</strong> · ${esc(M.meta.names[s])}</span></div>`;e.hidden=false;$('cap').hidden=true;
   $('skipi').innerHTML='Continuar';$('skipi').hidden=false;$('tacb').hidden=true}
 function hurtStep(dt){const M=match;if(!M.hurt)return goOn(M.poss);M.hurt.t+=dt;if(M.hurt.t>3.4||M.spd>4)hurtAsk()}
 function hurtAsk(){const M=match,L=M.meta.live,H=M.hurt,ctx=L.ctx,scene=M.phase==='hurt';if(!H)return;M.hurt=null;$('vr').hidden=true;$('skipi').hidden=true;
+  /* theirs: the other bench has already chosen */
+  if(H.opp){for(const z of allPl())z.down=0;M.sub=null;$('tacb').hidden=false;oppSubs();if(scene)goOn(M.poss);return}
   const busy=new Set([...ctx.lineup.map(q=>q.id),...ctx.off.map(o=>o.id)]),r=roleOf(ctx.lineup[H.i],H.i),val=q=>q.sk*(.7+.3*q.fit/100)*(q.pos===r?1:.8),B=L.subs>=5?[]:S.squad.filter(q=>!busy.has(q.id)&&!q.inj&&q.pos!=='GR').sort((a,b)=>val(b)-val(a)).slice(0,3),
     done=id=>{if(id)doSwap(H.i,id,1);else{(L.sore=L.sore||{})[H.p.id]=30;ctx.hurt.n+=RI(1,2);say(`${Math.floor(M.min)}' ${H.p.name} levanta-se e continua, mas em esforço.`)}for(const z of allPl())z.down=0;M.sub=null;$('tacb').hidden=false;hideModal();resumeLive();if(scene)goOn(M.poss)};
   if(M.spd>4)return done(B[0]&&B[0].id);
