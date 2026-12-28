@@ -43,7 +43,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
-### 2026-12-28, pedidos do dono do jogo (por validar)
+### 2026-12-28, pedidos do dono do jogo (validada: seis sim, com as árvores e candeeiros)
 - Pisos térreos à cota da rua, portas que abrem para casas e lojas, estádio com portões e relvado,
   polícia que só vem quando alguém liga (testes `portas`, `estadio`, `queixas`)
 - Missões com história no menu, oito ao todo (teste `missoes`)
