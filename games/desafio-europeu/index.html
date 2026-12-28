@@ -216,6 +216,7 @@ html{scroll-padding:80px 0 110px}
 @media(max-width:520px){.toto{font-size:13px}.coupon{padding:12px 10px}.bento>.t-s,.bento>.t-g{grid-column:1/-1!important}.oh b{font-size:22px}.oh .cash{font-size:17px}.panel{padding:16px 14px}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--card:#1c1c1ef5}.t,.nav,.board{background:#17191ff5}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none!important}#bg{transition:none}button:active{transform:none}}
+.tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 24px}.tops>div{min-width:0}
 </style>
 </head>
 <body>
@@ -470,10 +471,14 @@ function pickScorer(c){
   const xi=xiOf(c).filter(o=>!o.sub&&o.r!=='GR'&&!o.p.inj);
   const w=xi.map(o=>({AV:5,MC:2,DF:.6}[o.r])*(o.p.sk/70)*(o.p.a?(.6+o.p.a.fin/25):1));let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<w.length-1&&(r-=w[i])>0)i++;return xi[i]?.p;
 }
+/* who gave the last pass: names with a weight by position; with penalties and solo goals, about three in ten have none */
+const ASW={AV:3,MC:4,DF:1.5};
+function pickAssist(L,no){const c=L.filter(x=>x&&x.r!=='GR'&&x.n!==no);if(!c.length||Math.random()>.87)return null;let r=Math.random()*c.reduce((a,x)=>a+ASW[x.r]*x.w,0),i=0;while(i<c.length-1&&(r-=ASW[c[i].r]*c[i].w)>0)i++;return c[i]}
+const asXi=xi=>xi.map((x,i)=>x&&{n:x.name,r:x.pos,w:x.sk/70,i}),asSq=c=>xiOf(c).filter(o=>!o.sub&&!o.p.inj).map(o=>({n:o.p.name,r:o.r,w:o.p.sk/70*(o.p.a?.5+o.p.a.pas/20:1),id:o.p.id}));
 function rateTeam(c,evs,s,gf,ga){
   const r={},res=gf>ga?.5:gf<ga?-.5:0;
   xiOf(c).forEach(o=>{const p=o.p,role=o.r;
-    let x=6+res+(p.sk-72)/18+R(-.7,.7)+(POSF[p.pos][role]<1?-.6:0)-(o.sub?.2:0);const gl=evs.filter(e=>e.side===s&&e.goal&&e.pid===p.id).length;x+=gl*1.1-evs.filter(e=>e.side===s&&e.pen&&!e.goal&&e.pid===p.id).length*.8;
+    let x=6+res+(p.sk-72)/18+R(-.7,.7)+(POSF[p.pos][role]<1?-.6:0)-(o.sub?.2:0);const gl=evs.filter(e=>e.side===s&&e.goal&&e.pid===p.id).length;x+=gl*1.1+evs.filter(e=>e.side===s&&e.goal&&e.apid===p.id).length*.6-evs.filter(e=>e.side===s&&e.pen&&!e.goal&&e.pid===p.id).length*.8;
     {const c=evs.filter(e=>e.card&&e.side===s&&e.pid===p.id);x-=c.some(e=>e.card==='r')?1.6:c.some(e=>e.card==='y')?.25:0}
     if(role==='GR')x+=(ga===0?1:-(ga-1)*.5)+evs.filter(e=>e.side!==s&&e.kind==='save').length*.25;
     if(role==='DF')x+=ga===0?.7:-(ga-1)*.35;if(role==='AV'&&!gl)x-=.3;
@@ -506,7 +511,7 @@ function runSim(st,from){
     for(const s of[0,1]){const x=cur[s],y=cur[1-s],xa=x.att*Math.pow(.74,men[s]),yd=y.def*Math.pow(.8,men[1-s]);if(Math.random()>=.1*xa/(xa+yd)*2*(x.rate||1)*(y.orate||1))continue;
       const pen=Math.random()<.065,xg=pen?.76:clamp(.15+(x.att-y.gk)/140+(men[1-s]-men[s])*.035,.06,.36),goal=Math.random()<xg,e={m:+(m+Math.random()*.9).toFixed(2),side:s,goal,xg:+xg.toFixed(2),kind:goal?'goal':(r=>pen?(r<.68?'save':r<.93?'wide':'post'):r<.54?'save':r<.965?'wide':'post')(Math.random())};
       if(pen)e.pen=1;const xi=st.xi&&st.xi[s];
-      if(goal||pen){if(goal)sc[s]++;const gone=sentOff(st,s,m+1),c0=st.ctx[s]&&gone.length?{...st.ctx[s],squad:st.ctx[s].squad.filter(p=>!gone.some(g=>g.pid===p.id))}:st.ctx[s],p=c0&&(pen?penTaker(c0):pickScorer(c0));if(p){e.pid=p.id;e.who=p.name}else if(xi){const k=xiPick(gone.length?xi.map((x,i)=>gone.some(g=>g.oi===i)?null:x):xi,pen);e.oi=k;e.who=xi[k].name}else e.who=pick(FIRST)[0]+'. '+pick(LAST)}varSim(e);st.evs.push(e)}}
+      if(goal||pen){if(goal)sc[s]++;const gone=sentOff(st,s,m+1),c0=st.ctx[s]&&gone.length?{...st.ctx[s],squad:st.ctx[s].squad.filter(p=>!gone.some(g=>g.pid===p.id))}:st.ctx[s],p=c0&&(pen?penTaker(c0):pickScorer(c0));if(p){e.pid=p.id;e.who=p.name}else if(xi){const k=xiPick(gone.length?xi.map((x,i)=>gone.some(g=>g.oi===i)?null:x):xi,pen);e.oi=k;e.who=xi[k].name}else e.who=pick(FIRST)[0]+'. '+pick(LAST);if(!pen){const q=c0?asSq(c0):xi?asXi(xi).filter(x=>x&&!gone.some(g=>g.oi===x.i)):[],h=pickAssist(q,e.who);if(h){e.as=h.n;if(h.id)e.apid=h.id;else e.ai=h.i}}}varSim(e);st.evs.push(e)}}
   st.evs.sort((a,b)=>a.m-b.m);st.score=sc;return st;
 }
 function matchStats(evs,poss){const P=Math.round(poss??50),f=s=>{const c=evs.filter(e=>e.side===s&&e.kind!=='tac');return [c.length,c.filter(e=>e.kind==='goal'||e.kind==='save').length,c.reduce((a,e)=>a+(e.xg||.2),0)]},a=f(0),b=f(1);
@@ -519,10 +524,13 @@ function fixtures(n,double){
   return double?rounds.concat(rounds.map(m=>m.map(([a,b])=>[b,a]))):rounds;
 }
 /* the league's goalscorers (solo): name -> [club, goals]. A season already under way starts from the goals each club has */
-function ensureSc(){if(S.sc&&S.sc.s===S.season)return S.sc.g;S.sc={s:S.season,g:{}};S.teams.forEach((t,i)=>{if(i===S.me){const L=S.squad.filter(p=>p.g>0),tot=L.reduce((a,p)=>a+p.g,0),k=tot>t.F?t.F/tot:1;let q=0,u=0;L.forEach(p=>{q+=p.g*k;const n=Math.round(q)-u;u+=n;if(n)S.sc.g[p.name]=[i,n]})}else scGoals(i,t.F)});return S.sc.g}
+function ensureSc(){if(S.sc&&S.sc.s===S.season)return S.sc.g;S.sc={s:S.season,g:{}};if(!S.week)S.sc.a={};S.teams.forEach((t,i)=>{if(i===S.me){const L=S.squad.filter(p=>p.g>0),tot=L.reduce((a,p)=>a+p.g,0),k=tot>t.F?t.F/tot:1;let q=0,u=0;L.forEach(p=>{q+=p.g*k;const n=Math.round(q)-u;u+=n;if(n)S.sc.g[p.name]=[i,n]})}else scGoals(i,t.F)});return S.sc.g}
+/* a season saved before assists were kept gets likely ones for the goals already scored */
+function ensureAs(){ensureSc();if(S.sc.a)return S.sc.a;S.sc.a={};S.teams.forEach((t,i)=>{const L=i===S.me?asSq({squad:S.squad,lineup:S.lineup,off:[]}):asXi(xiFor(CLUBS[i][0])||[]);for(let k=0;k<t.F;k++){const h=pickAssist(L);if(h){asAdd(h.n,i);const p=i===S.me&&S.squad.find(q=>q.id===h.id);if(p)p.as=(p.as||0)+1}}});return S.sc.a}
+function asAdd(n,c){const g=S.sc.a;if(g[n]){g[n][0]=c;g[n][1]++}else g[n]=[c,1]}
 function scAdd(n,c){const g=S.sc.g;if(g[n]){g[n][0]=c;g[n][1]++}else g[n]=[c,1]}
-function scGoals(c,n,pens=0){if(!n)return;const xi=xiFor(CLUBS[c][0])||[];if(!xi.some(Boolean))return;for(let k=0;k<n;k++){const x=xi[xiPick(xi,k<pens)];if(x)scAdd(x.name,c)}}
-const scTop=n=>Object.entries(ensureSc()).map(([k,[c,g]])=>({n:k,c,g})).sort((a,b)=>b.g-a.g||a.n.localeCompare(b.n)).slice(0,n);
+function scGoals(c,n,pens=0){if(!n)return;const xi=xiFor(CLUBS[c][0])||[];if(!xi.some(Boolean))return;for(let k=0;k<n;k++){const x=xi[xiPick(xi,k<pens)];if(x){scAdd(x.name,c);const h=S.sc.a&&k>=pens&&pickAssist(asXi(xi),x.name);if(h)asAdd(h.n,c)}}}
+const scTop=(n,as)=>Object.entries(as?ensureAs():ensureSc()).map(([k,[c,g]])=>({n:k,c,g})).sort((a,b)=>b.g-a.g||a.n.localeCompare(b.n)).slice(0,n);
 const zeroStats=()=>({P:0,W:0,D:0,L:0,F:0,A:0,pts:0,fm:''});
 function record(T,i,j,gi,gj){const a=T[i],b=T[j];a.P++;b.P++;a.F+=gi;a.A+=gj;b.F+=gj;b.A+=gi;if(gi>gj){a.W++;a.pts+=3;b.L++}else if(gi<gj){b.W++;b.pts+=3;a.L++}else{a.D++;b.D++;a.pts++;b.pts++}
   a.fm=((a.fm||'')+(gi>gj?'V':gi<gj?'D':'E')).slice(-5);b.fm=((b.fm||'')+(gj>gi?'V':gj<gi?'D':'E')).slice(-5)}
@@ -603,7 +611,7 @@ function newGame(club,len,keep){
 }
 function seasonRoll(){
   const out=[];
-  S.squad.forEach(p=>{ensureP(p);Object.assign(p,{fit:100,inj:0,g:0,apps:0,rs:0,rc:0});p.age++;p.yrs--;
+  S.squad.forEach(p=>{ensureP(p);Object.assign(p,{fit:100,inj:0,g:0,as:0,apps:0,rs:0,rc:0});p.age++;p.yrs--;
     if(p.age>=31)['vel','res','for'].forEach(k=>{p.a[k]=clamp(p.a[k]-RI(0,2),1,20)});p.sk=ovr(p);if(p.yrs<=0)out.push(p)});
   if(out.length){S.squad=S.squad.filter(p=>!out.includes(p));out.forEach(p=>moveTo(p,buyerFor(p)));mail('ti','Secretaria técnica','Saídas em fim de contrato',`Saíram do clube: ${out.map(p=>p.name).join(', ')}.`)}
   const al=lvl('acad')-1,ys=Array.from({length:al>=4?4:al>=2?3:2},(_,i)=>mkPlayer(pick(i?['GR','DF','MC','AV']:['DF','MC','AV']),RI(49,57)+al*2,RI(16,17)));
@@ -644,6 +652,7 @@ function applyPlayed(res,my,gf,ga,ctx){
     if(used.includes(p.id)){p.apps++;p.fit=clamp(p.fit-RI(10,18)*dr,30,100);if(rt[p.id]){p.rs+=rt[p.id];p.rc++}
       if(ctx.live?ctx.hurt&&ctx.hurt.id===p.id:Math.random()<.02*dr*(ctx.home?1-.12*(lvl('relv')-1):1)){p.inj=ctx.live?ctx.hurt.n:RI(1,3);mail('ti','Departamento médico','Lesão: '+p.name,`${p.name} lesionou-se durante o jogo e vai falhar ${p.inj} jogo${p.inj>1?'s':''}.`)}}
     p.fit=clamp(p.fit+(100-p.fit)*rec,0,100);
+    p.as=(p.as||0)+res.evs.filter(e=>e.side===my&&e.goal&&e.apid===p.id).length;
     p.g+=res.evs.filter(e=>e.side===my&&e.goal&&e.pid===p.id).length;
     if(res.evs.some(e=>e.card==='r'&&e.side===my&&e.pid===p.id)&&!p.inj){p.inj=1;p.sus=1;mail('ti','Liga','Castigo: '+p.name,`${p.name} foi expulso e cumpre um jogo de castigo.`)}});
   const d=gf>ga?5:gf<ga?-5:0;S.moral=clamp(S.moral+d,5,100);S.fans=clamp(S.fans+d*.8,5,100);
@@ -1107,7 +1116,7 @@ function liveStep(dt){
     while(e&&(e.kind==='tac'&&!vCard(e)||quiet(e))&&M.min>=e.m){if(e.card)applyCard(e);else if(e.kind==='tac')say(`${Math.floor(e.m)}' No banco: o ${M.meta.names[e.side]} passa a jogar com mentalidade ${e.txt.toLowerCase()}.`);else say(`${Math.floor(e.m)}' ${M.meta.names[e.side]}: ${pick(['remate ao lado, sem perigo','tentativa de longe, muito por cima','remate prensado num defesa'])}.`);M.ei++;e=M.evs[M.ei]}
     if(M.hl){const to=nextTo(M);if(to-M.min>1.5){startCut(to);return}}
     if(e&&vCard(e)&&M.min>=e.m-1){M.ei++;const c={...e,vp:e.v};if(vSee())wipe(()=>startVar(c));else varDecide(c);return}
-    if(e&&e.kind!=='tac'&&!quiet(e)&&M.min>=e.m-2){M.ce=e=ceOf(e);M.ei++;M.attT=0;M.shooterEnt=pickShooter(e);if(e.pen)wipe(()=>startPen(e));else{const k=planFor(e);if(k==='corner'||k==='fk')wipe(()=>startAttack(e,k));else startAttack(e,k)}}
+    if(e&&e.kind!=='tac'&&!quiet(e)&&M.min>=e.m-2){const e0=e;M.ce=e=ceOf(e);if(e!==e0)e.src=e0;M.ei++;M.lp=null;M.attT=0;M.shooterEnt=pickShooter(e);if(e.pen)wipe(()=>startPen(e));else{const k=planFor(e);if(k==='corner'||k==='fk')wipe(()=>startAttack(e,k));else startAttack(e,k)}}
     else if(M.min>=90&&!M.evs.slice(M.ei).some(liveE)){M.min=90;return endMatch()}
   }
   if(M.phase==='attack')M.attT+=dt;
@@ -1198,7 +1207,7 @@ function choosePass(o,mode){
 }
 /* curl on a pass: leaves to one side and comes back to the target */
 function bend(m){const b=match.ball,v=Math.hypot(b.vx,b.vy);if(v<5)return;const T=Math.min(1.5,(b.tl||12)/v),nx=-b.vy/v,ny=b.vx/v,ac=8*m/(T*T);if(ac*T/2>v*.45)return;const sg=(()=>{let L=0,Q=0;for(const p of allPl()){const dx=p.x-b.x,dy=p.y-b.y,f=(dx*b.vx+dy*b.vy)/v;if(f<1||f>v*T)continue;const l=dx*nx+dy*ny;if(Math.abs(l)<2.2)l>0?L++:Q++}return L>Q?-1:Q>L?1:Math.random()<.5?-1:1})();b.vx+=nx*sg*ac*T/2;b.vy+=ny*sg*ac*T/2;b.cu={x:-nx*sg*ac,y:-ny*sg*ac,t:T}}
-function kick(o,tx,ty,sp,loft){const M=match,b=M.ball,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;b.vx=dx/d*sp;b.vy=dy/d*sp;b.vz=loft?4.9*(d/sp):.3;b.bk=loft?.5:0;b.bt=0;b.cu=null;b.tl=d;M.owner=null;o.kick=.34;sfx('kick',loft?.5:.3)}
+function kick(o,tx,ty,sp,loft){const M=match,b=M.ball,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;b.vx=dx/d*sp;b.vy=dy/d*sp;b.vz=loft?4.9*(d/sp):.3;b.bk=loft?.5:0;b.bt=0;b.cu=null;b.tl=d;M.owner=null;M.lp=o;o.kick=.34;sfx('kick',loft?.5:.3)}
 /* how much a straight ball from a to b is in somebody's way */
 function lane(ax,ay,bx,by,skip,pad=.95){const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1;let w=0,at=0;for(const p of allPl()){if(skip.includes(p)||p.hidden)continue;const t=((p.x-ax)*dx+(p.y-ay)*dy)/l;if(t<.9||t>l-.7)continue;const c=Math.abs((p.x-ax)*dy-(p.y-ay)*dx)/l;if(c<pad&&pad-c>w){w=pad-c;at=t}}return{w,at,l}}
 function pass(o,q,intP){
@@ -1335,7 +1344,7 @@ function cross(o){
   const M=match,C=M.cn,s=C.s,edge=C.kind==='edge',X=sendIn(o,C.sh,C.tgt[0]+R(-.6,.6),C.tgt[1]+R(-.6,.6),edge?17:R(17,20),edge?.14:1.95);
   if(edge){X.how='volley'}C.T=X.T;C.ft=0;C.stage='flight';
   for(const[p,a]of C.A){if(a.ru==null||p===C.taker||p===C.sh)continue;const[pu,pv]=W2(s,p.x,p.y);if(Math.hypot(a.ru-X.u,a.rv-X.v)<1.6){a.ru=X.u-1.8;a.rv=X.v+(a.rv<X.v?-1.8:1.8)}a.rs=clamp(Math.hypot(a.ru-pu,a.rv-pv)/Math.max(C.T-.1,.45),3,8.2)}
-  if(o===C.taker)C.taker.kick=.34;
+  M.lp=o;if(o===C.taker)C.taker.kick=.34;
 }
 function shotStep(dt){
   const M=match,sh=M.shot,b=M.ball,gk=M.pl[1-sh.s][0],u=toL(sh.s)?b.x:105-b.x,d=toL(sh.s)?-1:1;
@@ -1353,11 +1362,15 @@ function shotStep(dt){
   }
 }
 function toRestart(){const M=match;M.pkWas=!!M.pk;M.pk=null;M.wind=M.xf=null;M.shT=M.shot?M.shot.k:'';M.rpDone=0;for(const p of allPl())p.busy=false;M.phase='restart';M.t=0;M.rOwn=0;M.passTo=null;M.poss=1-M.ce.side}
+function lastPass(e){const M=match,L=M.meta.live,p=M.lp,c=M.scorer;if(e.pen||!L||!c||c.side!==e.side)return;const h=p&&p.side===e.side&&p!==c&&p.nm&&p.nm!==e.who&&(!M.shot||M.shot.how!=='fk')?p:null;delete e.as;delete e.apid;delete e.ai;if(!h)return;e.as=h.nm;if(e.side===L.mySide)e.apid=L.ctx.lineup[h.i]&&L.ctx.lineup[h.i].id;else e.ai=h.i}
+/* the VAR works on a copy of the chance: the sheet of the match gets the pass too */
+function keepPass(e){lastPass(e);const o=e.src;if(o)for(const k of['as','apid','ai'])if(e[k]==null)delete o[k];else o[k]=e[k]}
 function resolveChance(e){
+  if(!e.vd&&(e.goal||e.vp))keepPass(e);
   const M=match,team=M.meta.names[e.side],nm=(M.scorer&&M.scorer.side===e.side&&M.scorer.nm)||e.who||`O ${team}`,gkn=M.pl[1-e.side][0].nm||'o guarda-redes',mn=Math.floor(e.m)+"'";
   if(e.vp&&!e.vd){if(M.spd>2)return varDecide(e);if(e.vp==='ok'||e.vp==='off'){$('ban').classList.add('on');setTimeout(()=>$('ban').classList.remove('on'),1400);sfx('roar');setMsg('Golo!!',1);say(`${mn} ${nm} mete a bola na baliza! Festa do ${team}...`);return}if(e.how0){setMsg('Entrou?!',1);sfx('oh');say(`${mn} ${nm} acerta na barra e a bola bate no chão... terá entrado?`);return}}
   if(e.goal){M.score[e.side]++;$('ban').classList.add('on');setTimeout(()=>$('ban').classList.remove('on'),M.spd>2?300:1400);sfx('roar');setMsg(pick(['Que golaço!','Golo!!','Que golo!','Grande golo!']),1);
-    say(e.pen?`${mn} GOLO de penálti! ${e.who} ${PKG[(M.pk&&M.pk.sty)||'power']}. ${M.score[0]}–${M.score[1]}`:`${mn} GOLO! ${e.who} marca para o ${team}! ${M.score[0]}–${M.score[1]}`)}
+    say(e.pen?`${mn} GOLO de penálti! ${e.who} ${PKG[(M.pk&&M.pk.sty)||'power']}. ${M.score[0]}–${M.score[1]}`:`${mn} GOLO! ${e.who} marca para o ${team}${e.as&&M.meta.live?', com assistência de '+e.as:''}! ${M.score[0]}–${M.score[1]}`)}
   else if(e.pen){setMsg(e.kind==='save'?'Penálti defendido!':'Penálti falhado!',1);sfx('oh');say(`${mn} ${e.kind==='save'?`Penálti defendido! O guarda-redes adivinha o lado de ${e.who||'o marcador'}!`:e.kind==='post'?`Penálti ao poste! ${e.who||''} não acredita.`:`Penálti falhado! ${e.who||'O marcador'} atira ${M.pk&&M.pk.over?'por cima':'ao lado'}.`}`)}
   else{const h=e.how,T={save:{held:['Defesa segura!',`${gkn} agarra sem dar hipóteses a ${nm}.`],over:['Que defesa!',`${gkn} vai buscá-la lá acima e desvia por cima da barra!`],parry:['Grande defesa!',`${gkn} estica-se todo e nega o golo a ${nm}!`]}[h]||['Grande defesa!',`${gkn} evita o golo do ${team}!`],
       wide:{over:['Por cima!',`${nm} atira por cima da barra.`],blk:['Bloqueado!',`Remate de ${nm}, mas há um defesa a meter o corpo à bola!`]}[h]||['Ao lado!',`${nm} remata a rasar o poste. Tão perto!`],
@@ -1513,7 +1526,7 @@ function planOpp(name,xi,s){const L=clubL(name);if(!L||!xi)return [];const inn=n
   return r}
 function oppSubs(){const M=match,L=M.meta.live;if(!L||!L.opp)return;while(L.opp.length&&M.min>=L.opp[0].m){const q=L.opp.shift(),p=M.pl[q.s][q.i],xi=M.meta.xi[q.s];if(p.off||!p.nm)continue;q.out=p.nm;q.quiet=M.hl;
     /* what was already drawn for the man who leaves passes to the one who comes on; old bookings stay behind */
-    const nx=M.evs.splice(M.ei).filter(e=>!(e.card&&e.side===q.s&&e.oi===q.i));for(const e of nx)if(e.side===q.s&&e.oi===q.i)e.who=q.nm;for(const e of M.evs)if(e.card&&e.side===q.s&&e.oi===q.i)e.oi=-1-q.i;M.evs.push(...nx);xi[q.i]={name:q.nm,sk:q.sk,pos:q.pos};
+    const nx=M.evs.splice(M.ei).filter(e=>!(e.card&&e.side===q.s&&e.oi===q.i));for(const e of nx)if(e.side===q.s){if(e.oi===q.i)e.who=q.nm;if(e.ai===q.i)e.as=q.nm}for(const e of M.evs)if(e.card&&e.side===q.s&&e.oi===q.i)e.oi=-1-q.i;M.evs.push(...nx);xi[q.i]={name:q.nm,sk:q.sk,pos:q.pos};
     say(`${Math.floor(M.min)}' Substituição no ${M.meta.names[q.s]}: entra ${q.nm}, sai ${q.out}.`);(M.subQ=M.subQ||[]).push(q)}}
 /* an injury in my team: he stays down, the referee stops play and the bench decides */
 function startHurt(){const M=match,L=M.meta.live,h=L&&L.hurt;if(!h||M.min<h.m||M.subQ&&M.subQ.length)return;L.hurt=null;const s=L.mySide,C=L.ctx.lineup.map((q,i)=>({i,p:S.squad.find(z=>z.id===q.id)})).filter(o=>o.i&&o.p&&!M.pl[s][o.i].off&&!L.enter[o.p.id]).map(o=>({...o,w:Math.random()*(125-liveCond(L,o.p,M.min))})).sort((a,b)=>b.w-a.w)[0];L.ctx.pend=false;if(!C)return;
@@ -1614,7 +1627,7 @@ function assistStep(){const M=match,L=M.meta.live;if(!L||M.spd>4)return;const k=
 function doSwap(i,id,hurt){const M=match,L=M.meta.live,ctx=L.ctx,m=M.min;const s=ctx.lineup[i],pout=S.squad.find(q=>q.id===s.id),pin=S.squad.find(q=>q.id===id);
     ctx.off.push({id:s.id,r:roleOf(s,i)});s.id=pin.id;L.enter[pin.id]=m;L.subs++;(M.subQ=M.subQ||[]).push({hurt,i,s:L.mySide,no:11+L.subs,nm:pin.name,sk:pin.sk,pos:pin.pos,out:pout.name});
     /* chances already drawn for the next minutes pass to whoever comes on, and his bookings go away with him */
-    {const k=M.ei,nx=M.evs.splice(k).filter(e=>!(e.card&&e.side===L.mySide&&e.pid===pout.id));for(const e of nx)if(e.side===L.mySide&&e.pid===pout.id){e.pid=pin.id;e.who=pin.name}M.evs.push(...nx)}
+    {const k=M.ei,nx=M.evs.splice(k).filter(e=>!(e.card&&e.side===L.mySide&&e.pid===pout.id));for(const e of nx)if(e.side===L.mySide){if(e.pid===pout.id){e.pid=pin.id;e.who=pin.name}if(e.apid===pout.id){e.apid=pin.id;e.as=pin.name}}M.evs.push(...nx)}
     say(`${Math.floor(m)}' Substituição no ${CLUBS[S.me][0]}: entra ${pin.name}, sai ${pout.name}.`);}
 function openTactics(){const M=match;if(!M||!M.meta.live||M.phase==='end'||M.paused)return;M.paused=true;tSel=null;drawTactics()}
 function liveCond(L,p,m){return Math.round(clamp(p.fit-(L.sore&&L.sore[p.id]||0)-Math.max(0,m-(L.enter[p.id]||0))*.13*PRESS[L.tac.p][2],25,100))}
@@ -1661,8 +1674,8 @@ function finishSolo(ev,res,my,o,ctx,home){
   S.board=clamp(S.board+boardShift(gf,ga,S.teams[S.me].rt-o.rt),0,100);
   let gain=0;
   if(ev.type==='liga'){
-    const hi=ev.home?S.me:ev.opp,aw=ev.home?ev.opp:S.me;ensureSc();record(S.teams,hi,aw,a,b);
-    const cp=coupon(),out={};res.evs.forEach(e=>{if(e.goal)scAdd(e.who,e.side?aw:hi)});S.fx[S.week].forEach(([h,w],k)=>{if(h===S.me||w===S.me){out[k]=[a,b];return}const r=simulate(ai(S.teams[h].rt),ai(S.teams[w].rt));[h,w].forEach((c,s)=>scGoals(c,r.score[s],r.evs.filter(e=>e.goal&&e.pen&&e.side===s).length));record(S.teams,h,w,...r.score);out[k]=r.score});
+    const hi=ev.home?S.me:ev.opp,aw=ev.home?ev.opp:S.me;ensureAs();record(S.teams,hi,aw,a,b);
+    const cp=coupon(),out={};res.evs.forEach(e=>{if(e.goal){scAdd(e.who,e.side?aw:hi);if(e.as)asAdd(e.as,e.side?aw:hi)}});S.fx[S.week].forEach(([h,w],k)=>{if(h===S.me||w===S.me){out[k]=[a,b];return}const r=simulate(ai(S.teams[h].rt),ai(S.teams[w].rt));[h,w].forEach((c,s)=>scGoals(c,r.score[s],r.evs.filter(e=>e.goal&&e.pen&&e.side===s).length));record(S.teams,h,w,...r.score);out[k]=r.score});
     weekly(ev.home,out,S.week);settleToto(cp,out);gain=S.finW.gate;
     S.log.unshift({w:S.week+1,txt:`${CLUBS[hi][1]} ${a}–${b} ${CLUBS[aw][1]}`,r:gf>ga?'V':gf<ga?'D':'E'});S.week++;
   }else{
@@ -1693,7 +1706,7 @@ function totoResult(T){
 }
 function resultModal(o,next){
   const t=o.won?'Vitória!':o.gf<o.ga||(o.pens&&!o.won)?'Derrota.':'Empate.';
-  const sc=o.res.evs.filter(e=>e.goal).map(e=>`${Math.floor(e.m)}' ${e.who}`),W=S.finW;
+  const sc=o.res.evs.filter(e=>e.goal).map(e=>`${Math.floor(e.m)}' ${e.who}${e.as?` (assist. ${shortName(e.as)})`:e.pen?' (g.p.)':''}`),W=S.finW;
   showModal(`<h2>${t} ${o.gf}–${o.ga}${esc(o.pens||'')}</h2><p class="mute">contra ${esc(o.opp)}</p>${sc.length?`<p>Golos: ${sc.map(esc).join(' · ')}</p>`:''}
   ${o.liga&&W?`<p>Semana: bilheteira <b class="ok">${fmt(W.gate||0)}</b> · TV e patrocínios <b class="ok">${fmt(W.tv||0)}</b> · salários <b class="bad">${fmt(W.wages||0)}</b></p>`:o.gain?`<p>Receitas: <b class="ok">${fmt(o.gain)}</b></p>`:''}
   ${statsTable(o.res.stats,o.names)}${ratingsTable(o.res.ratings[o.my],o.ctx)}${o.toto?totoResult(o.toto):''}
@@ -3430,7 +3443,7 @@ function openProfile(id){
   <p class="mute">${own?`Salário ${fmt(p.wage)} por semana · contrato por mais ${p.yrs} época${p.yrs>1?'s':''} · valor de mercado ${fmt(value(p))}`:`${p.free?'Sem clube: não há transferência a pagar':`Pedem ${fmt(p.ask)}${p.listed?' (está na lista de transferências)':''}`} · ${p.free?'':`contrato por mais ${p.yrs} época${p.yrs===1?'':'s'} · `}valor estimado ${known?fmt(value(p)):'por observar'} · conhecimento ${Math.round(known?100:p.kn||0)}%${g?`</p><p>Parecer do olheiro: <span class="grade g${g[0]}">${g[0]}</span> <b>${g[1]}</b>`:''}`}</p>
   <div class="attrs">${col('Técnicos',AGRP.tec)}${col('Mentais',AGRP.men)}${col('Físicos',AGRP.fis)}${p.pos==='GR'?col('Guarda-redes',AGRP.gr):''}</div>
   ${known?`<p>Melhor função: <b>${best[0][0]}</b> (${Math.round(best[0][1])})${best[1]?`, depois ${best[1][0]} (${Math.round(best[1][1])})`:''}.</p>`:`<p class="mute">${ob?'Um olheiro está a observá-lo: o relatório chega nas próximas semanas.':'Manda um olheiro para conhecer os valores exatos e o potencial.'}</p>`}
-  ${own?`<p class="mute">Esta época: ${p.apps} jogos, ${p.g} golos${p.rc?`, média ${(p.rs/p.rc).toFixed(1)}`:''}. Condição física ${Math.round(p.fit)}%.</p>`:''}
+  ${own?`<p class="mute">Esta época: ${p.apps} jogos, ${p.g} golos, ${p.as||0} assistências${p.rc?`, média ${(p.rs/p.rc).toFixed(1)}`:''}. Condição física ${Math.round(p.fit)}%.</p>`:''}
   <div class="row">${own?`<button id="prn">Renovar contrato</button><button id="psell">Vender já (${fmt(sellPrice(p))})</button><button id="pname">Mudar o nome</button>`:`<button id="pstar">${sh?'★ Na lista de observação':'☆ Lista de observação'}</button>${known?'':`${ob?'':`<button id="pobs">Mandar olheiro</button>`}<button id="psc" ${S.money<SCOUT?'disabled':''}>Relatório imediato (${fmt(SCOUT)})</button>`}<button class="go" id="pbid" ${S.squad.length>=28?'disabled':''}>${p.free?'Contratar':'Fazer proposta'}</button>`}<button id="pcl">Fechar</button></div>`);
   const on=(i,f)=>{const e=$(i);if(e)e.onclick=f};
   on('pcl',hideModal);on('psc',()=>{scout(p);openProfile(id)});on('pbid',()=>bidOrSign(p));on('pstar',()=>{toggleShort(p.id);openProfile(id);render()});on('pobs',()=>{if(assignObs(p)){openProfile(id);render()}});on('prn',()=>openContract(p,0,true));
@@ -3470,7 +3483,7 @@ function openContract(p,fee,renew){
         msg='<p class="bad">O jogador recusou. Ainda há margem para negociar.</p>';return draw()}
       if(renew){p.wage=w;p.yrs=y;mail('ti','Secretaria técnica','Renovação: '+p.name,`${p.name} renovou por ${y} época${y>1?'s':''} com um salário de ${fmt(w)} por semana.`)}
       else{if(fee>S.money){msg='<p class="bad">Já não tens saldo para a transferência.</p>';return draw()}
-        S.money-=fee;fin('compras',-fee);S.market=S.market.filter(q=>q!==p);['from','sc','ask','min','talks','dem','kn','listed','free','disc','reg'].forEach(k=>delete p[k]);if(S.short)S.short=S.short.filter(x=>x!==p.id);Object.assign(p,{wage:w,yrs:y,fit:100,inj:0,g:0,apps:0,rs:0,rc:0});S.squad.push(p);if(S.mv)delete S.mv[p.name];
+        S.money-=fee;fin('compras',-fee);S.market=S.market.filter(q=>q!==p);['from','sc','ask','min','talks','dem','kn','listed','free','disc','reg'].forEach(k=>delete p[k]);if(S.short)S.short=S.short.filter(x=>x!==p.id);Object.assign(p,{wage:w,yrs:y,fit:100,inj:0,g:0,as:0,apps:0,rs:0,rc:0});S.squad.push(p);if(S.mv)delete S.mv[p.name];
         mail('ti','Secretaria técnica','Contratação: '+p.name,`${p.name} assinou por ${y} época${y>1?'s':''}: ${fmt(fee)} de transferência e ${fmt(w)} por semana.`)}
       save();showModal(`<h2>${renew?'Contrato renovado':'Negócio fechado!'}</h2><p>${esc(p.name)} ${renew?'renovou':'é reforço do '+esc(CLUBS[S.me][0])}.</p><div class="row"><button class="go" id="pcl">Continuar</button></div>`);$('pcl').onclick=()=>{hideModal();render()}}};
   draw();
@@ -3486,7 +3499,8 @@ function vTrain(){
   <div class="meters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${meter('Efetividade tática',tacEff(S).v)}${meter('Condição média',af)}</div><div class="meters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${meter('Sistema '+S.form,(S.fam||{})[S.form]??30)}${meter('Bolas paradas',S.sp??40)}</div>
   <h3>Evolução recente</h3>${(S.prog||[]).length?`<table>${S.prog.map(x=>`<tr><td class="mute">J${x.w}</td><td>${esc(x.name)}</td><td>${ANAME[x.k]}</td><td class="n ${x.d>0?'ok':'bad'}">${x.d>0?'+':''}${x.d}</td></tr>`).join('')}</table>`:'<p class="mute">Ainda sem mudanças. Os atributos evoluem no fim de cada jornada.</p>'}`;
 }
-function vScorers(){const L=scTop(15);return `<h3>Melhores marcadores</h3>${L.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Jogador</th><th>Clube</th><th class="n">Golos</th></tr></thead><tbody>${L.map((x,i)=>`<tr class="${x.c===S.me?'me':''}"><td>${i&&L[i-1].g===x.g?'':L.findIndex(q=>q.g===x.g)+1}</td><td>${esc(x.n)}</td><td><i class="crest" style="${crestCss(x.c)}"></i> ${esc(CLUBS[x.c][0])}</td><td class="n"><b>${x.g}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">Ainda não houve golos na liga.</p>'}`}
+function vScorers(){const tb=(h,col,L,no)=>`<div><h3>${h}</h3>${L.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Jogador</th><th>Clube</th><th class="n">${col}</th></tr></thead><tbody>${L.map((x,i)=>`<tr class="${x.c===S.me?'me':''}"><td>${i&&L[i-1].g===x.g?'':L.findIndex(q=>q.g===x.g)+1}</td><td>${esc(x.n)}</td><td><i class="crest" style="${crestCss(x.c)}"></i> ${esc(CLUBS[x.c][0])}</td><td class="n"><b>${x.g}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="mute">${no}</p>`}</div>`;
+  return `<div class="tops">${tb('Melhores marcadores','Golos',scTop(12),'Ainda não houve golos na liga.')}${tb('Mais assistências','Assist.',scTop(12,1),'Ainda não houve assistências na liga.')}</div>`}
 function vTable(){
   return `<h2>Premier League</h2><p class="mute">Os três últimos descem de divisão.</p><div class="scroll"><table><thead><tr><th>#</th><th>Clube</th><th class="n">J</th><th class="n">V</th><th class="n">E</th><th class="n">D</th><th class="n hide-s">GM</th><th class="n hide-s">GS</th><th class="n">DG</th><th class="n">Pts</th><th class="hide-s">Forma</th></tr></thead><tbody>
   ${table().map((t,i)=>`<tr class="${t.i===S.me?'me':''}"><td>${i+1}</td><td><i class="crest" style="${crestCss(t.i)}"></i> ${esc(CLUBS[t.i][0])}${S.mode==='online'&&humanAt(t.i)&&t.i!==S.me?' <span class="tag">humano</span>':''}</td><td class="n">${t.P}</td><td class="n">${t.W}</td><td class="n">${t.D}</td><td class="n">${t.L}</td><td class="n hide-s">${t.F}</td><td class="n hide-s">${t.A}</td><td class="n">${t.F-t.A}</td><td class="n"><b>${t.pts}</b></td><td class="hide-s">${formStr(t.fm)}</td></tr>`).join('')}</tbody></table></div>${S.mode==='solo'?vScorers():''}`;
