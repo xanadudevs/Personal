@@ -28,11 +28,11 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Nada de emblemas, logótipos ou publicidade reais
 
 ## Ideias
+- **Pedido do dono para a ronda de 29 de dezembro, em primeiro lugar:** menos penáltis. Hoje são cerca de um em cada quatro golos nos jogos vistos e o normal é um em dez; compensar com golos de bola corrida, para os resultados ficarem parecidos (medir antes e depois com `equilibrio.js`, contando também os penáltis do VAR)
 - Resumo com os golos no fim do jogo
 - Entrada das equipas para a 2.ª parte
 - Bola que ainda atravessa jogadores (6 em 400 jogadas): passes e defesas já lançados
 - Notas ao intervalo
-- Penáltis a mais: cerca de um em cada quatro golos nos jogos vistos (o normal é um em dez)
 
 ## Rondas
 ### 2026-12-28 (validada: três sim)
