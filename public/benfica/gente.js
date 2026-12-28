@@ -71,7 +71,7 @@ export class Pessoas {
   zero(t = 0, cam) { this.dt = clamp(t - (this.t ?? t), 0, .1); this.t = t; this.n = 0; if (cam) this.cam = cam; for (const l of this.g) for (const m of l) m.count = 0; }
   put(p) {
     if (this.n >= this.max) return; const i = veste(p), m = MOD[i], c = this.cam?.position, d = c ? Math.hypot(p.x - c.x, p.z - c.z, p.y + 1 - c.y) : 0; let l = p.tu || d < this.longe ? 0 : 1; if (!l && this.g[i][0].count >= this.g[i][0].nx) l = 1;
-    const M = this.g[i][l], k = M.count++, r = this.n++, o = pose(p, m, this.t, this.dt), D = this.d, z = r * B * 12; for (let b = 0; b < B; b++) for (let q = 0; q < 12; q++) D[z + b * 12 + q] = o[b][q]; const e = p.t || 1; M.setMatrixAt(k, m4.compose(v3.set(p.x, p.y, p.z), q4.setFromAxisAngle(UP, p.a), s3.set(e, e, e))); M.iT.setXYZW(k, ...p.c1, r); if (p.mao) p.mao(m4, o[12], m.juntas[12]); if (p.vv) p.vv.set(p.x, p.y + 1.95 * e, p.z);
+    const M = this.g[i][l], k = M.count++, r = this.n++, o = pose(p, m, this.t, this.dt), D = this.d, z = r * B * 12; for (let b = 0; b < B; b++) for (let q = 0; q < 12; q++) D[z + b * 12 + q] = o[b][q]; const e = p.t || 1; M.setMatrixAt(k, m4.compose(v3.set(p.x, p.y, p.z), q4.setFromAxisAngle(UP, p.a), s3.set(e, e, e))); M.iT.setXYZW(k, ...p.c1, r); if (p.tu) p.osso = o[12].slice();
   }
   fim() { this.tex.needsUpdate = true; for (const l of this.g) for (const m of l) if (m.visible = m.count > 0) { m.instanceMatrix.needsUpdate = true; m.iT.needsUpdate = true; } }
 }
