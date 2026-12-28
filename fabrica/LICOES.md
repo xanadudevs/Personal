@@ -1,0 +1,14 @@
+# Lições
+
+Uma linha por regra, com o motivo. Só entram coisas que aconteceram. Se uma lição puder
+virar teste, vira teste e sai daqui. Máximo de 30: para entrar mais uma, junta-se ou retira-se outra.
+
+- As versões de teste do Vercel usam a base de dados verdadeira: mudança em `prisma/schema.prisma` só se envia depois de um "sim". Um ramo desatualizado chegava a apagar tabelas novas (`scripts/db-push.mjs`).
+- Juntar o `main` ao ramo antes de começar, para não trabalhar sobre uma versão velha.
+- Um commit por novidade: um "não" resolve-se com `git revert`, e o teste dessa novidade sai também.
+- Se duas novidades dependem uma da outra, dizer no cartão: retirar só uma pode exigir acerto à mão (Benfica, 28 de dezembro).
+- O Onze 04 usa o motor do Desafio Europeu: mexer em `games/desafio-europeu/index.html` obriga a testar os dois.
+- Ver sempre as imagens em tamanho de telemóvel: botões sobrepostos já foram criticados em mais de um jogo.
+- Medir antes e depois quando se mexe em desenho ou desempenho, e escrever os dois números.
+- Um teste que às vezes falha (`transito` do Benfica, 1 em 3) corre-se também na versão anterior antes de culpar a mudança. Nunca se desliga.
+- Há testes que escrevem a falha mas saem com código 0: ler o texto, não só o código.

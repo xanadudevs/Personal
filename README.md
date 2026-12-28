@@ -233,3 +233,6 @@ fechado de janeiro a março e **provisório** a partir de abril (separador
 "2027 · provisório desde abril", dias mais claros e aviso no cartão do dia). Está em `src/lib/miudosData.ts` (`BASE_S_2027`,
 `BASE_NOTES_2027`, `HOLIDAYS_2027`). Quando for confirmado, muda
 `PROVISIONAL_FROM` para uma data futura (ex.: `"9999-01-01"`) para tirar a marca.
+
+## Fábrica
+Como se passa de um pedido a uma novidade no site, e como o sistema aprende: `fabrica/README.md`.
