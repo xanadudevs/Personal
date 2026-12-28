@@ -179,7 +179,7 @@ const golos=r=>Math.max(0,Math.round(gauss()*1.1+1.2+(r-79)*.09));
 ACT.liga=()=>{if(mode==='jogo')attract();mode='menu';flow=null;const c=store.get('liga',null);if(!c||c.v!==1){prova='liga';cupPick();return}ligaView(c)};
 ACT.sortliga=()=>{const me=CFG.home,T=[me,...TEAMS.map((t,i)=>i).filter(i=>i!==me&&TEAMS[i].r>=74).sort(()=>Math.random()-.5).slice(0,7)],o=T.slice().sort(()=>Math.random()-.5),fix=[];
   /* a primeira equipa fica parada e as outras rodam: cada par joga uma vez */
-  for(let r=0;r<7;r++){const L=[o[0],...o.slice(1).map((_,i)=>o[1+(i+r)%7])];fix.push([0,1,2,3].map(i=>(r+(i?1:0)*i)%2?[L[7-i],L[i]]:[L[i],L[7-i]]))}
+  for(let r=0;r<7;r++){const L=[o[0],...o.slice(1).map((_,i)=>o[1+(i+r)%7])];fix.push([0,1,2,3].map(i=>(i||r)%2?[L[7-i],L[i]]:[L[i],L[7-i]]))}
   const c={v:1,me,T,r:0,fix,res:[]};store.set('liga',c);ligaView(c)};
 ACT.novaliga=()=>{store.set('liga',null);prova='liga';cupPick()};
 ACT.jogoliga=()=>{const c=store.get('liga'),f=c.fix[c.r].find(f=>f.includes(c.me));start({teams:f.map(i=>TEAMS[i]),humans:[{side:f[0]===c.me?0:1,in:INP[0]}],liga:true,sub:`Campeonato, ${c.r+1}.ª jornada`})};

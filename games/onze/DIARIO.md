@@ -44,7 +44,7 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
   entra cerca de 1 em cada 10
 - Correção do prolongamento já validado: o ecrã de golo mostrava 90' depois dos 90
 
-### 2026-12-28 (por validar)
+### 2026-12-28 (validada: três sim)
 - Campeonato de oito equipas, sete jornadas, com classificação guardada
 - Melhores marcadores da taça e do campeonato
 - Mais cantos e lançamentos: extremos abertos, cortes para a linha e defesas para
