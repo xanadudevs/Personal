@@ -3,7 +3,7 @@ import * as T from './three.js';
 export { T };
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 },
-  uLuz: { value: null }, uPo: { value: new T.Vector4() }, uPh: { value: new T.Vector4() }, uSa: { value: new T.Vector4(0, 1, 0, 0) }, uSb: { value: new T.Vector4() }, uDen: { value: 0 }, uWorld: { value: new T.Vector2(1760, 1310) },
+  uLuz: { value: null }, uPo: { value: new T.Vector4() }, uPh: { value: new T.Vector4() }, uSa: { value: new T.Vector4(0, 1, 0, 0) }, uSb: { value: new T.Vector4() }, uSc: { value: new T.Vector4(0, 0, 1, 0) }, uSd: { value: new T.Vector2() }, uDen: { value: 0 }, uWorld: { value: new T.Vector2(1760, 1310) },
   uSun: { value: new T.Vector3(0, 1, 0) }, uGlow: { value: new T.Color(1, .8, .6) },
   uCube: { value: null }, uCubeOn: { value: 0 }, uLamp: { value: new T.Color(1, .72, .42) },
 };

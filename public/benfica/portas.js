@@ -1,6 +1,7 @@
 // Portas de rua que abrem e as salas por trás delas, feitas à medida da planta real de cada prédio.
 import { T, U, patch, Geo, clamp, rnd, tex, canvas } from './base.js';
 import { M, dentro, parede, tiraParede, poeParede, paredes, planos, recorta, chaoRua } from './mundo.js';
+import * as Cc from './centro.js';
 import { LOJAS, pintaPorta } from './pinturas.js';
 const mapa = new Map(), ck = (x, z) => (Math.floor(x / 12) + 900) * 2000 + Math.floor(z / 12) + 900;
 let cena, mat, matP, brilho = 1; export const sala = { a: null };
@@ -29,7 +30,9 @@ function cabe(p) {
   while (D < 3 && linha(-L, R, D + .45)) D += .25; const lm = loja ? 4 : 3.6; for (let g = 1; g;) { g = 0; if (L < lm && col(-L - .45, D)) { L += .25; g = 1; } if (R < lm && col(R + .45, D)) { R += .25; g = 1; } } const Dm = loja ? 7.5 : 9; while (D < Dm && linha(-L, R, D + .45)) D += .25;
   return p.t = D < (loja ? 3.4 : 2.4) || L + R < 2.4 ? null : { L, R, D };
 }
-export const serve = p => !!cabe(p), nomeLoja = p => LOJAS[p.nome] || '';
+export const serve = p => !!cabe(p), nomeLoja = p => p.loja?.nome || LOJAS[p.nome] || '';
+const PAL = { c: 'SAPATEIRO', d: 'SAPATEIRO', r: 'CERVEJARIA', k: 'CAFÉ PASTELARIA PADARIA', s: 'MERCEARIA FRUTARIA TALHO', f: 'FARMÁCIA', h: 'CABELEIREIRO', b: 'CABELEIREIRO', l: 'PAPELARIA FLORISTA', x: 'FERRAGENS', j: 'ÓTICA', v: 'LAVANDARIA TABACARIA' };
+export const ramoLoja = p => p.loja ? PAL[p.loja.g] || '' : LOJAS[p.nome] || '';
 export function perto(x, z, y, r = 1.9) { let b = null, bd = r; const i = Math.floor(x / 12) + 900, j = Math.floor(z / 12) + 900; for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) for (const p of mapa.get(a * 2000 + c) || []) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd && Math.abs(p.y - y) < 2.2) { bd = d; b = p; } } return b; }
 const C = { br: [.93, .92, .88], mad: [.44, .27, .15], mc: [.68, .5, .32], met: [.62, .64, .66], pr: [.06, .06, .07], al: [.9, .88, .82] };
 function monta(p) {
@@ -43,10 +46,10 @@ function monta(p) {
   const quadro = (u, w, n) => { const c = [r(), r() * .7, r()].map(v => .25 + v * .5); if (n) cx(u, 1.35, w, .02, .5, .36, C.mad), cx(u + n * .02, 1.4, w, .012, .4, .3, c); else cx(u, 1.35, w, .36, .5, .02, C.mad), cx(u, 1.4, w - .02, .3, .4, .012, c); };
   act(h + .35, F + .1, () => s.luz ? 'apagar a luz' : 'acender a luz', () => { s.luz = s.luz ? 0 : 1; }, 1.0); cx(h + .35, 1.15, F + .01, .045, .09, .012, [.97, .97, .95]);
   if (loja) {
-    const nome = LOJAS[p.nome], cw = D - 1.9, u0 = -L + .95; cx((u0 + R) / 2, 0, cw, (R - u0) / 2, 1.0, .3, C.mc, 1); cx((u0 + R) / 2, 1.0, cw, (R - u0) / 2 + .04, .05, .36, [.25, .24, .23]); solido(u0, cw - .33, R, cw + .33, 1); cx(R - .6, 1.05, cw, .16, .24, .14, C.pr); cx(u0 + .7, 1.05, cw, .5, .34, .22, [.75, .84, .86], 7); for (let q = 0; q < 6; q++) cx(u0 + .35 + q * .14, 1.08, cw - .23, .05, .07, .01, [.85, .55 + r() * .2, .2]);
+    const nome = nomeLoja(p), cw = D - 1.9, u0 = -L + .95; cx((u0 + R) / 2, 0, cw, (R - u0) / 2, 1.0, .3, C.mc, 1); cx((u0 + R) / 2, 1.0, cw, (R - u0) / 2 + .04, .05, .36, [.25, .24, .23]); solido(u0, cw - .33, R, cw + .33, 1); cx(R - .6, 1.05, cw, .16, .24, .14, C.pr); cx(u0 + .7, 1.05, cw, .5, .34, .22, [.75, .84, .86], 7); for (let q = 0; q < 6; q++) cx(u0 + .35 + q * .14, 1.08, cw - .23, .05, .07, .01, [.85, .55 + r() * .2, .2]);
     const pv = (u, w, a) => { const v = r(); return [.25 + .7 * r(), .2 + .6 * v, .15 + .6 * r()]; }; for (const q of [-1, 1]) { const u = q < 0 ? -L + .2 : R - .2, w1 = cw - .7; if (w1 < 1.8) continue; for (let y = 0; y < 4; y++) { cx(u, .12 + y * .5, (1.2 + w1) / 2, .18, .03, (w1 - 1.2) / 2, C.br); for (let w = 1.3; w < w1 - .1; w += .19) if (r() < .86) cx(u - q * .02, .15 + y * .5, w, .11, .14 + r() * .22, .07, pv()); } cx(u + q * .17, 0, (1.2 + w1) / 2, .02, 2.1, (w1 - 1.2) / 2, C.al); solido(u - .2, 1.2, u + .2, w1, 2); }
     for (let y = 0; y < 3; y++) { cx(0, 1.05 + y * .45, D - .14, Math.min(L, R) - .3, .03, .13, C.mad); for (let u = -Math.min(L, R) + .5; u < Math.min(L, R) - .4; u += .16) if (r() < .85) cx(u, 1.08 + y * .45, D - .14, .045, .14 + r() * .16, .045, pv()); }
-    const [x, z] = mundo(clamp((u0 + R) / 2, u0 + .5, R - .5), D - 1.05); s.gente = { x, z, y: p.y, a: an + Math.PI, f: 0, amp: 0, br: 0, pele: r() * .6, c1: [.85, .85, .82], c2: [.1, .1, .12], est: r(), t: 1 }; act(clamp((u0 + R) / 2, u0 + .5, R - .5), cw - .7, () => `falar ao balcão (${nome[0] + nome.slice(1).toLowerCase()})`, j => j.compra(nome), 1.9); if (h + 1.7 < R) quadro(h + .9, F + .03);
+    const [x, z] = mundo(clamp((u0 + R) / 2, u0 + .5, R - .5), D - 1.05); s.gente = { x, z, y: p.y, a: an + Math.PI, f: 0, amp: 0, br: 0, pele: r() * .6, c1: [.85, .85, .82], c2: [.1, .1, .12], est: r(), t: 1 }; act(clamp((u0 + R) / 2, u0 + .5, R - .5), cw - .7, () => `falar ao balcão (${p.loja ? nome : nome[0] + nome.slice(1).toLowerCase()})`, j => p.loja ? Cc.balcao(p.loja) : j.compra(nome), 1.9); if (h + 1.7 < R) quadro(h + .9, F + .03);
   } else {
     const qd = D >= 7.2 ? 3.1 : 0, S = D - qd, amp = L + R; if (-h - L < -1.5) janela(-(L + h) / 2 - .1, Math.min(.62, (L - h) / 2 - .35)); if (R - h > 2.1) janela((R + h) / 2 + .35, .5);
     if (amp > 3.2 && S > 3) { // sofá, tapete, mesa de centro e televisão
@@ -75,8 +78,8 @@ export function usa(p) { // abre ou fecha; devolve o que aconteceu
   const s = sala.a; if (s && s.p === p) { s.alvo = s.alvo ? 0 : 1; return s.alvo ? 'abre' : 'fecha'; } if (!cabe(p)) return 'trancada'; larga(); const n = sala.a = monta(p); vao(n); n.tapa = fecho(n); const [cx, cz] = n.mundo((n.R - n.L) / 2, n.D / 2), tx = Math.cos(n.an), tz = -Math.sin(n.an);
   U.uPo.value.set(p.x, p.z, tx, tz); U.uPh.value.set(p.hw, p.y - .01, p.y + p.h, 1); U.uSa.value.set(cx, cz, tx, tz); U.uSb.value.set((n.L + n.R) / 2, n.D / 2, 0, 0); recorta(p.x, p.z, true); passo(0, p); return 'abre';
 }
-export const abriga = f => { const s = sala.a; if (!s) return false; const [u, w] = s.loc(f.x, f.z); return w > .05 && w < s.D && u > -s.L && u < s.R && Math.abs(f.y - s.y) < 1.5; };
-export function acao(f) { const s = sala.a; if (!s || !abriga(f)) return null; const [u, w] = s.loc(f.x, f.z); let b = null, bd = 9; for (const a of s.acoes) { const d = Math.hypot(a.u - u, a.w - w); if (d < a.al && d < bd) { bd = d; b = a; } } const dp = Math.hypot(u, w); if (dp < 1.3 && dp < bd) return null; return b; }
+export const abriga = f => { if (Cc.dentro(f)) return true; const s = sala.a; if (!s) return false; const [u, w] = s.loc(f.x, f.z); return w > .05 && w < s.D && u > -s.L && u < s.R && Math.abs(f.y - s.y) < 1.5; };
+export function acao(f) { if (Cc.dentro(f)) return Cc.acao(f); const s = sala.a; if (!s || !abriga(f)) return null; const [u, w] = s.loc(f.x, f.z); let b = null, bd = 9; for (const a of s.acoes) { const d = Math.hypot(a.u - u, a.w - w); if (d < a.al && d < bd) { bd = d; b = a; } } const dp = Math.hypot(u, w); if (dp < 1.3 && dp < bd) return null; return b; }
 export function passo(dt, f) {
   const s = sala.a; if (!s) return; if (Math.hypot(f.x - s.p.x, f.z - s.p.z) > 16 && !abriga(f)) return larga(); const vai = (o, v) => clamp(o + Math.sign(v - o) * Math.min(Math.abs(v - o), dt * 2.4), 0, 1), su = v => v * v * (3 - 2 * v);
   s.ab = vai(s.ab, s.alvo); const q = su(s.ab) * 1.75; s.f[0].rotation.y = -q; if (s.f[1]) s.f[1].rotation.y = Math.PI + q; const livre = s.ab > .45; if (livre && s.tapa) { tiraParede(s.tapa); s.tapa = null; } else if (!livre && !s.tapa && !(Math.abs(s.loc(f.x, f.z)[1]) < .45 && Math.abs(s.loc(f.x, f.z)[0]) < 1)) s.tapa = fecho(s);
