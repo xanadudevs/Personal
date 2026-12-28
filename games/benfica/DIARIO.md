@@ -41,7 +41,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
-### 2026-12-28 (por validar)
+### 2026-12-28 (validada: três sim)
 - Vista ao volante: tabliê, volante, painel, navegação e espelho, nos cinco carros (teste `interior`)
 - Autocarros nas paragens do mapa, com passageiros à espera que entram (teste `autocarros`)
 - Trânsito com prioridade nos cruzamentos e distância na fila (teste `cruzamentos`)
