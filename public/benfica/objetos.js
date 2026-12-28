@@ -117,7 +117,7 @@ export class Pessoas {
     const at = s => new T.InstancedBufferAttribute(new Float32Array(max * s), s); this.iS = at(4); this.iA = at(3); this.iB = at(3); this.iE = at(1); for (const k of ['iS', 'iA', 'iB', 'iE']) g.setAttribute(k, this[k]);
     // iE escolhe o aspeto: cabelo comprido, mochila, mangas, cor do cabelo e barba
     const VP = 'attribute vec2 aP;attribute vec4 iS;attribute vec3 iA,iB;attribute float iE;varying vec3 vC;varying vec3 vL;varying vec4 vQ;vec3 rx(vec3 p,float y,float a){float c=cos(a),s=sin(a);p.y-=y;return vec3(p.x,y+p.y*c+p.z*s,-p.y*s+p.z*c);}\n';
-    const POSE = 'float am=iS.y,ph=iS.x,k=aP.x,sg=mod(k,2.)>.5?1.:-1.;float hip=sin(ph)*sg*am*.62,kn=max(0.,sin(ph+(sg>0.?0.:3.1416)+1.9))*am*1.05,om=hip*.8-iS.z*2.6,co=-(.16+am*.75+iS.z*.35);float e1=fract(iE*7.13),e2=fract(iE*13.7),e3=fract(iE*29.3),e4=fract(iE*51.9);';
+    const POSE = 'float se=step(1.5,iS.z),zB=iS.z*(1.-se),am=iS.y,ph=iS.x,k=aP.x,sg=mod(k,2.)>.5?1.:-1.;float hip=sin(ph)*sg*am*.62,kn=max(0.,sin(ph+(sg>0.?0.:3.1416)+1.9))*am*1.05,om=hip*.8-zB*2.6-se*.55,co=-(.16+am*.75+zB*.35+se*.8);hip=mix(hip,-1.45,se);kn=mix(kn,-1.4,se);float e1=fract(iE*7.13),e2=fract(iE*13.7),e3=fract(iE*29.3),e4=fract(iE*51.9);';
     const MOVE = 'if(k>.5&&k<2.5)transformed=rx(transformed,.9,-hip);else if(k>2.5&&k<4.5){transformed=rx(transformed,.48,kn);transformed=rx(transformed,.9,-hip);}else if(k>4.5){if(k>6.5)transformed=rx(transformed,1.14,co);transformed=rx(transformed,1.4,om);}else if(transformed.y>1.05){float tw=sin(ph)*am*.1;transformed.xz=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*transformed.xz;}if(aP.y>5.5&&aP.y<6.5&&e1<.55)transformed=vec3(0.,1.62,0.);if(aP.y>6.5&&aP.y<7.5&&e2<.72)transformed=vec3(0.,1.2,0.);if(aP.y>4.5&&aP.y<5.5&&position.y>1.64)transformed+=normal*(.004+.007*fract(sin(dot(floor(position*60.),vec3(12.9,78.2,37.7)))*437.5))*(.5+e4);transformed.y+=abs(sin(ph))*am*.035;';
     const m = patch(new T.MeshStandardMaterial({ roughness: .85 }), 'gente', {
       vp: VP, vn: POSE + 'if(k>.5&&k<2.5)objectNormal=rx(objectNormal,0.,-hip);else if(k>2.5&&k<4.5)objectNormal=rx(objectNormal,0.,kn-hip);else if(k>6.5)objectNormal=rx(objectNormal,0.,co+om);else if(k>4.5)objectNormal=rx(objectNormal,0.,om);',
@@ -133,7 +133,7 @@ if(q<1.5&&vQ.y<.5){diffuseColor.rgb*=.86+.22*vn(l.xy*vec2(16.,9.)+l.z*8.);if(vQ.
 if(q>1.5&&q<2.5){diffuseColor.rgb*=.84+.26*vn(vec2(l.x*26.+l.z*13.,l.y*11.));if(vQ.y>.5)diffuseColor.rgb*=1.-.3*smoothstep(.004,.001,abs(l.z));}
 if(q>7.5&&vQ.w<.5&&l.y>1.09)diffuseColor.rgb*=.75;
 if(q>3.5&&q<4.5&&l.y<.026)diffuseColor.rgb=mix(vec3(.55),vec3(.03),step(vC.r,.2)*.8);`,
-      fr: 'roughnessFactor=vQ.x>2.5&&vQ.x<3.5?.58:vQ.x>4.5&&vQ.x<6.5?.5:.9;',
+      fr: 'roughnessFactor=vQ.x>2.5&&vQ.x<3.5?.58:vQ.x>4.5&&vQ.x<6.5?.5:.9;', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*(uLamp*luz().g*uNight*4.2+uDen*vec3(1.,.88,.72)*(.45+1.3*uNight));',
     });
     this.G = new Grupo(scene, g, m, max, { sombra: 1 });
     const dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); dm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + POSE + MOVE); }; dm.customProgramCacheKey = () => 'genteS'; this.G.m.customDepthMaterial = dm; // a sombra acompanha o passo

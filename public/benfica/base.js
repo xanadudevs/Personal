@@ -3,7 +3,7 @@ import * as T from './three.js';
 export { T };
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 },
-  uLuz: { value: null }, uWorld: { value: new T.Vector2(1760, 1310) },
+  uLuz: { value: null }, uPo: { value: new T.Vector4() }, uPh: { value: new T.Vector4() }, uSa: { value: new T.Vector4(0, 1, 0, 0) }, uSb: { value: new T.Vector4() }, uDen: { value: 0 }, uWorld: { value: new T.Vector2(1760, 1310) },
   uSun: { value: new T.Vector3(0, 1, 0) }, uGlow: { value: new T.Color(1, .8, .6) },
   uCube: { value: null }, uCubeOn: { value: 0 }, uLamp: { value: new T.Color(1, .72, .42) },
 };
@@ -28,7 +28,7 @@ export const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function rnd(seed) { let s = seed >>> 0 || 1; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export const GL = `
-uniform float uTime,uNight,uWet,uRain,uCubeOn; uniform sampler2D uLuz; uniform vec2 uWorld; uniform vec3 uSun,uGlow,uLamp;
+uniform float uDen,uTime,uNight,uWet,uRain,uCubeOn; uniform sampler2D uLuz; uniform vec2 uWorld; uniform vec3 uSun,uGlow,uLamp;
 varying vec3 vW;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
