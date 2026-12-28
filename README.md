@@ -196,7 +196,8 @@ shooting brake inventada. Sem servidor: o progresso fica no aparelho.
   postais para descobrir, trânsito, peões, polícia, dia/noite e chuva.
 - **Comandos**: WASD ou setas, Espaço (travão de mão), S com o carro parado ou
   X (marcha-atrás, com câmara e sensores), E ou F (sair/entrar em qualquer carro
-  estacionado ou parado no trânsito), V (câmara),
+  estacionado ou parado no trânsito), V (câmara, com vista
+  ao volante),
   C (olhar para trás), M (mapa); também toque e comando de consola (B: marcha-atrás).
 - **Imagem**: Leve, Alta ou Máxima, no menu. Nos telemóveis começa em Leve.
 - **Código** em `public/benfica` (módulos simples, sem build). `three.js` é o
