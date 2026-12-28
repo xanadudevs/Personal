@@ -28,20 +28,30 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
+- Conduzir o autocarro ou viajar nele como passageiro
+- Espelhos laterais e mãos no volante, na vista de dentro
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Piscas do carro do jogador e buzina a afastar quem está à frente
-- Vista do interior com tabliê, volante a rodar e espelho
 - Estacionar: desafio com pontuação pela precisão
-- Autocarros a parar nas paragens verdadeiras
 - Carro a sujar-se fora de estrada, e lavagem
 - Bomba de gasolina e oficina para reparar os danos
 - Escolher o carro no menu e guardar uma garagem
 - Fotografia: parar o jogo e enquadrar livremente
 - Mais serviços: táxi com várias paragens, reboque
 - Trovoada e nevoeiro
-- Trânsito: dois carros encostam-se por vezes nos cruzamentos
 
 ## Rondas
+### 2026-12-28 (por validar)
+- Vista ao volante: tabliê, volante, painel, navegação e espelho, nos cinco carros (teste `interior`)
+- Autocarros nas paragens do mapa, com passageiros à espera que entram (teste `autocarros`)
+- Trânsito com prioridade nos cruzamentos e distância na fila (teste `cruzamentos`)
+
+Sobreposições de carros por medição: 0,056 antes, 0,005 agora. Causa principal: quem
+esperava mais de 7 s deixava de ver o carro da frente. Ao volante, no modo Leve, cada
+imagem demora cerca de 25% mais (o espelho desenha a rua outra vez); nas outras câmaras
+não muda. Os autocarros assentam nas regras do trânsito: se só o trânsito levar "não",
+o `git revert` precisa de ser acertado à mão. Num "não", retirar também o teste.
+
 ### 2026-12-27 (validada: três sim)
 Dedicada ao realismo, como o dono do jogo confirmou.
 - Árvores: copas em tufos, folhas com nervura, casca e ramos (teste `arvores`)
