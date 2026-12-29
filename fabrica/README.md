@@ -20,7 +20,8 @@ pedido -> triagem -> construir -> verificar -> rever -> cartão sim/não -> main
 | Melhorar a própria fábrica | quando pedires: `/melhorar-fabrica` | `.claude/skills/melhorar-fabrica/SKILL.md` |
 
 ## Peças
-- `PEDIDOS.md`: a fila de trabalho das apps. Os jogos têm a deles no diário.
+- Painel: onde o dono vê tudo, responde sim/não e gere a fila das apps. Regras em `PAINEL.md`.
+  Os jogos continuam com a fila deles no diário.
 - `LICOES.md`: o que já correu mal e a regra que ficou. O `CLAUDE.md` carrega-o em todas as sessões.
 - `verificar.mjs`: a inspeção. `node fabrica/verificar.mjs` vê o que mudou; `--tudo` vê tudo.
 

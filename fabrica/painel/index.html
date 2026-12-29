@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<title>Painel da fábrica</title>
+<meta name="claude:search" content="Painel de controlo de uma fábrica de software feita por agentes. Mostra a linha de produção, as decisões à espera de sim ou não, a fila de pedidos, os ciclos diários, a última inspeção e as lições. A pessoa responde às decisões e acrescenta ou ordena pedidos. Faixa petróleo com caixas num tapete rolante. Também: quadro de aprovações, backlog, kanban.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a1c);--ink:light-dark(#10262a,#e9f2f1);--soft:light-dark(#4c6266,#a3b8b9);--line:light-dark(#cfdcdc,#2a4043);--field:light-dark(#e4efee,#13292c);--petrol:light-dark(#0c4a50,#0a363b);--box:#ff7a4d;--act:light-dark(#0c4a50,#8fd6d2);--onact:light-dark(#fff,#08282b);--bad:light-dark(#b3261e,#ff9a8c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:28px;margin-bottom:16px}h3{font-size:21px}
+p{margin:6px 0;max-width:68ch;overflow-wrap:anywhere}small,.soft{color:var(--soft);font-size:14px}
+header{background:var(--petrol);color:#fff;padding-bottom:0!important}
+.line{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:20px}
+.st{display:flex;flex-direction:column;align-items:center;min-height:132px}
+.st b{font:700 clamp(24px,4vw,34px)/1 "Barlow Semi Condensed",sans-serif}.st span{font-size:clamp(13px,2vw,16px);margin-bottom:8px}
+.crates{display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:3px;max-width:104px;margin-top:auto}
+.crates i{width:22px;height:22px;background:#8fd6d2;box-shadow:inset 0 -5px #5fb0ac,inset 0 0 0 2px #5fb0ac}
+.now .crates i{background:var(--box);box-shadow:inset 0 -5px #d4552b,inset 0 0 0 2px #d4552b}
+.belt{height:26px;max-width:none!important;margin-inline:calc(-1*max(5vw,16px))!important;border-top:5px solid #06282c;background:radial-gradient(circle at 50% 50%,#b9d3d2 0 6px,#06282c 6.5px 9px,transparent 9.5px) 0 0/34px 21px repeat-x #0f5f66}
+.card{padding:20px 0;border-top:1px solid var(--line)}.card:last-child{border-bottom:1px solid var(--line)}
+#dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}.dec{background:var(--field);border:0!important;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button,.btn{font:600 16px/1.2 Barlow,sans-serif;min-height:44px;padding:10px 18px;border:2px solid var(--act);background:transparent;color:var(--act);border-radius:4px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.go{background:var(--act);color:var(--onact)}.big{min-width:112px;justify-content:center;font-size:18px}
+.txt{border-color:transparent;padding-inline:8px;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--box);outline-offset:2px}
+input,select,textarea{font:16px/1.4 Barlow,sans-serif;width:100%;min-height:44px;padding:10px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);color:var(--ink)}
+textarea{min-height:76px;resize:vertical}label{display:block;font-weight:600;font-size:15px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:12px;background:var(--field);padding:20px;margin-bottom:8px}form>:nth-child(n+3){justify-self:start}
+.cy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}.cy article{border-top:4px solid var(--act);padding-top:12px}
+.chk{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) auto;gap:6px 12px;align-items:center;max-width:680px}.chk i{height:16px;background:var(--act)}.chk .no{background:var(--bad)}
+a{color:var(--act)}ol{padding-left:22px;margin:0;columns:2 340px;column-gap:40px}li{break-inside:avoid;margin-bottom:10px;overflow-wrap:anywhere}
+#wait{background:var(--box);color:#2b0d02}#wait .btn{border-color:#2b0d02;color:#2b0d02}#wait p{font-weight:600;margin:0}#wait>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:4px;display:flex;gap:12px;align-items:center;justify-content:space-between}#toast button{color:inherit;border-color:currentColor}
+[hidden]{display:none!important}summary{cursor:pointer;min-height:44px;font-weight:600;padding:10px 0}
+@media(max-width:600px){form{grid-template-columns:minmax(0,1fr)}.st{min-height:112px}.crates i{width:18px;height:18px}.crates{max-width:62px}}
+</style></head><body>
+<header class="band"><h1 id="tit">Painel da fábrica</h1><p id="sub" role="status">A abrir…</p><div class="line" id="line"></div><div class="belt"></div></header>
+<section class="band" id="wait" style="padding-block:16px" hidden><div><p id="waitt"></p><button class="btn" id="copy">Copiar mensagem para o Claude</button></div></section>
+<main>
+<section class="band"><h2>Para decidires</h2><div id="dec"></div></section>
+<section class="band"><h2>Pedidos para as apps</h2>
+<form id="novo"><label for="ptexto">O que queres?<textarea id="ptexto" maxlength="2000" required></textarea></label>
+<label for="parea">Onde<select id="parea"><option>Miúdos<option>Pagamentos<option>Viagens<option>Casa<option>Tagarela<option>Onze 04<option>Desafio Europeu<option>Volta a Benfica<option>Nortada<option>Fábrica<option>App nova</select></label>
+<button class="go">Pôr na fila</button></form><div id="ped"></div></section>
+<section class="band"><h2>Ciclos</h2><div class="cy" id="cic"></div></section>
+<section class="band"><h2>Última inspeção</h2><div id="ins"></div></section>
+<section class="band"><h2>Lições que todos os ciclos leem</h2><ol id="lic"></ol></section>
+<section class="band"><h2>Decisões fechadas</h2><div id="hist"></div></section>
+</main>
+<div id="toast" role="status" hidden><span></span><button>Anular</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dia=t=>t?new Date(t).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const url=(u,t)=>/^https:\/\//.test(u||'')?`<a class="btn" href="${esc(u)}">${t}</a>`:'';
+const D={decisoes:[],pedidos:[],ciclos:[],estado:[]},ok={},ocup=new Set();
+let db=null,S={r:{},e:{}},tempo;            // r: rascunhos por campo; e: pedido a ser editado
+const NOMES={sim:'sim',nao:'não'};
+const ordem=(a,b)=>(a.ordem??0)-(b.ordem??0);
+const EST={novo:'À espera',pronto:'Pronto a começar','falta decidir':'Falta decidires','em curso':'Em curso','por validar':'Por validar'};
+
+function toast(t,anular){$('toast').firstChild.textContent=t;const b=$('toast').lastChild;b.hidden=!anular;b.onclick=()=>{$('toast').hidden=true;anular()};$('toast').hidden=false;clearTimeout(tempo);tempo=setTimeout(()=>$('toast').hidden=true,8000)}
+async function grava(caminho,dados,novo){
+  if(!db||ocup.has(caminho))return false;ocup.add(caminho);
+  try{await db.doc(caminho)[novo?'set':'update'](dados);return true}
+  catch(e){toast('Não ficou guardado. Tenta outra vez.');return false}
+  finally{ocup.delete(caminho)}
+}
+// Um campo em que se está a escrever nunca é redesenhado: fica para quando se sair dele.
+const pend=new Map();
+function por(id,html){const el=$(id);if(el.contains(document.activeElement)&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)){pend.set(id,html);return}if(el._h!==html){el._h=html;el.innerHTML=html}}
+addEventListener('focusout',()=>setTimeout(()=>{for(const [i,h] of [...pend]){pend.delete(i);por(i,h)}}));
+
+const campo=(id,v)=>esc(S.r[id]??v??'');
+function cartao(d){
+  const r=d.estado==='respondida',n='nota-'+d.id;
+  return `<article class="card dec"><small>${esc(d.area)}</small><h3>${esc(d.titulo)}</h3><p>${esc(d.detalhe)}</p>${d.atencao?`<p><b>Atenção:</b> ${esc(d.atencao)}</p>`:''}
+  ${r?`<p><b>Disseste ${NOMES[d.resposta]||''}</b> <small>${dia(d.respondidaEm)}, à espera que a fábrica aplique</small></p>`:''}
+  <div class="row">${r?`<button data-a="mudar" data-i="${esc(d.id)}">Mudar resposta</button>`:`<button class="go big" data-a="sim" data-i="${esc(d.id)}">Sim</button><button class="big" data-a="nao" data-i="${esc(d.id)}">Não</button>`}${url(d.experimentar,'Experimentar')}</div>
+  <details style="margin-top:8px"${r||S.r[n]?' open':''}><summary>Juntar uma nota</summary><label for="${esc(n)}">${r&&d.resposta==='nao'?'Porquê? Ajuda a fábrica a aprender':'Nota (opcional)'}<textarea id="${esc(n)}" maxlength="1000">${campo(n,d.nota)}</textarea></label>${r?`<button class="txt" data-a="nota" data-i="${esc(d.id)}">Guardar nota</button>`:''}</details></article>`}
+function pedido(p,i,l){
+  const mexe=['novo','pronto','falta decidir'].includes(p.estado),x=esc(p.id),t='ed-'+p.id;
+  if(S.e[p.id]&&mexe)return `<article class="card"><label for="${esc(t)}">Pedido<textarea id="${esc(t)}" maxlength="2000">${campo(t,p.texto)}</textarea></label><div class="row"><button class="go" data-a="guardar" data-i="${x}">Guardar</button><button data-a="fechar" data-i="${x}">Cancelar</button></div></article>`;
+  return `<article class="card"><small>${esc(p.area)} · ${esc(EST[p.estado]||p.estado)}</small><p>${esc(p.texto)}</p>${p.aceite?`<p class="soft">Fica pronto quando: ${esc(p.aceite)}</p>`:''}${mexe?`<div class="row">${i?`<button data-a="primeiro" data-i="${x}">Fazer primeiro</button>`:''}<button class="txt" data-a="editar" data-i="${x}">Editar</button><button class="txt" data-a="retirar" data-i="${x}">Retirar</button></div>`:''}</article>`}
+
+function desenha(){
+  if(!ok.decisoes||!ok.pedidos)return;
+  const de=D.decisoes.slice().sort(ordem),ab=de.filter(d=>d.estado==='aberta'),re=de.filter(d=>d.estado==='respondida'),ec=de.filter(d=>d.estado==='em curso'),fe=de.filter(d=>d.estado==='fechada').sort((a,b)=>(b.fechadaEm||0)-(a.fechadaEm||0));
+  const pe=D.pedidos.filter(p=>EST[p.estado]).sort((a,b)=>(a.estado==='em curso'?-1:0)-(b.estado==='em curso'?-1:0)||ordem(a,b));
+  const cu=pe.filter(p=>p.estado==='em curso').length,n=ab.length;
+  $('tit').textContent=n?`${n} ${n>1?'decisões':'decisão'} à tua espera`:'Nada à tua espera';
+  const e=Object.fromEntries(D.estado.map(x=>[x.id,x]));
+  $('sub').textContent=e.fabrica?.atualizadoEm?'A fábrica atualizou este painel em '+dia(e.fabrica.atualizadoEm):'';
+  const st=[['Na fila',pe.length-cu],['Em curso',cu],['Decides tu',n,1],['A aplicar',re.length+ec.length],['Fechadas',fe.length]];
+  por('line',st.map(([t,q,a])=>`<div class="st${a?' now':''}"><b>${q}</b><span>${t}</span><div class="crates">${'<i></i>'.repeat(Math.min(q,8))}</div></div>`).join(''));
+  $('wait').hidden=!re.length;$('waitt').textContent=re.length===1?'1 resposta por aplicar.':`${re.length} respostas por aplicar.`;
+  por('dec',[...ab,...re].map(cartao).join('')+ec.map(d=>`<article class="card"><small>${esc(d.area)}</small><h3>${esc(d.titulo)}</h3><p>Disseste ${NOMES[d.resposta]||''}. A fábrica está a aplicar.</p></article>`).join('')||'<p>Está tudo respondido. Quando houver uma novidade para avaliar, aparece aqui.</p>');
+  por('ped',pe.map(pedido).join('')||'<p>A fila está vazia. Escreve em cima o que queres a seguir.</p>');
+  por('cic',D.ciclos.slice().sort(ordem).map(c=>`<article><h3>${esc(c.nome)}</h3><small>${esc(c.quando)}</small><p>${esc(c.ultima)}</p>${c.aSeguir?`<p><b>A seguir:</b> ${esc(c.aSeguir)}</p>`:''}<div class="row">${url(c.url,'Abrir')}</div></article>`).join(''));
+  const v=e.inspecao;
+  if(v){const r=Array.isArray(v.resultados)?v.resultados:[],m=Math.max(1,...r.map(x=>+x.s||0));por('ins',`<p>${r.every(x=>x.ok)?'Tudo certo':'<b>Há falhas</b>'} em ${esc(v.onde)}, ${dia(v.quando)}</p><div class="chk">${r.map(x=>`<span>${esc(x.nome)}</span><div><i class="${x.ok?'':'no'}" style="display:block;width:${Math.max(2,(+x.s||0)/m*100)}%"></i></div><span>${x.ok?'passou':'falhou'}, ${+x.s||0} s</span>`).join('')}</div>${v.falta?`<p class="soft">Ainda não é testado: ${esc(v.falta)}</p>`:''}`)}else por('ins','<p>Ainda não há nenhuma inspeção registada.</p>');
+  por('lic',(Array.isArray(e.licoes?.lista)?e.licoes.lista:[]).map(l=>`<li>${esc(l)}</li>`).join(''));
+  por('hist',fe.map(d=>`<article class="card"><small>${esc(d.area)} · ${dia(d.fechadaEm)}</small><h3>${esc(d.titulo)}</h3><p>Disseste ${NOMES[d.resposta]||''}. ${esc(d.resultado)}</p></article>`).join('')||'<p>Ainda nenhuma.</p>');
+}
+const acha=(c,i)=>D[c].find(x=>x.id===i);
+const A={
+  async responde(i,r){const d=acha('decisoes',i),n=$('nota-'+i)?.value.trim()||'';
+    if(await grava('decisoes/'+i,{estado:'respondida',resposta:r,nota:n,respondidaEm:Date.now(),respostaA:d.versao||''})){delete S.r['nota-'+i];toast(`Ficou “${NOMES[r]}”: ${d.titulo}`,()=>A.mudar(i))}},
+  sim:i=>A.responde(i,'sim'),nao:i=>A.responde(i,'nao'),
+  async mudar(i){if(acha('decisoes',i)?.estado!=='respondida')return toast('A fábrica já começou a aplicar esta resposta.');await grava('decisoes/'+i,{estado:'aberta',resposta:'',respostaA:''})},
+  async nota(i){if(await grava('decisoes/'+i,{nota:$('nota-'+i).value.trim()})){delete S.r['nota-'+i];toast('Nota guardada.')}},
+  primeiro:i=>grava('pedidos/'+i,{ordem:Math.min(0,...D.pedidos.map(p=>p.ordem??0))-1}),
+  editar(i){S.e[i]=1;desenha();$('ed-'+i)?.focus()},
+  fechar(i){delete S.e[i];delete S.r['ed-'+i];document.activeElement?.blur();desenha()},
+  async guardar(i){const t=$('ed-'+i).value.trim();if(t&&await grava('pedidos/'+i,{texto:t}))A.fechar(i)},
+  async retirar(i){const p=acha('pedidos',i),a=p.estado;if(await grava('pedidos/'+i,{estado:'retirado'}))toast('Pedido retirado.',()=>grava('pedidos/'+i,{estado:a}))}
+};
+addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.i)});
+addEventListener('input',e=>{if(e.target.id)S.r[e.target.id]=e.target.value});
+$('novo').onsubmit=async e=>{e.preventDefault();const t=$('ptexto').value.trim();if(!t)return;
+  const id='p'+Date.now().toString(36);
+  if(!db)return toast('Sem ligação aos dados. O texto fica aqui.');
+  if(await grava('pedidos/'+id,{texto:t,area:$('parea').value,estado:'novo',ordem:Math.max(0,...D.pedidos.map(p=>p.ordem??0))+1,criadoEm:Date.now()},true)){$('ptexto').value='';delete S.r.ptexto;toast('Pedido na fila.')}};
+$('copy').onclick=()=>navigator.clipboard.writeText('Aplica as decisões do painel da fábrica.').then(()=>toast('Copiado. Cola na conversa com o Claude.'),()=>toast('Escreve ao Claude: Aplica as decisões do painel da fábrica.'));
+
+async function abre(d){
+  if(d?.r)S=d;for(const i of ['ptexto','parea'])if(S.r[i])$(i).value=S.r[i];
+  window.claude?.hot?.snapshot?.(()=>S);
+  const erro=()=>{if(!ok.decisoes||!ok.pedidos)$('sub').textContent='Não consegui ler os dados. Confirma que tens sessão iniciada no Claude e volta a abrir a página.'};
+  const t=setTimeout(erro,10000);
+  db=await window.claude?.use?.('db');if(!db)return erro();
+  for(const c of Object.keys(D))db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(x=>({...x.data(),id:x.id}));ok[c]=1;if(ok.decisoes&&ok.pedidos)clearTimeout(t);desenha()},erro);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(abre):abre({});
+}
+</script></body></html>

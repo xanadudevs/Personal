@@ -12,3 +12,4 @@ virar teste, vira teste e sai daqui. Máximo de 30: para entrar mais uma, junta-
 - Medir antes e depois quando se mexe em desenho ou desempenho, e escrever os dois números.
 - Um teste que às vezes falha (`transito` do Benfica, 1 em 3) corre-se também na versão anterior antes de culpar a mudança. Nunca se desliga.
 - Há testes que escrevem a falha mas saem com código 0: ler o texto, não só o código.
+- Confirmar que um endereço responde antes de o dar ao dono: um antigo da Vercel (`personal-rho-pied`) dava 404. O site é `personal-xanaduvercel.vercel.app`.
