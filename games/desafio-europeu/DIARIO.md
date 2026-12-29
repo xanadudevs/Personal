@@ -32,7 +32,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Bola que ainda atravessa jogadores (6 em 400 jogadas): passes e defesas já lançados
 
 ## Rondas
-### 2026-12-29 (por validar)
+### 2026-12-29 (validada: três sim)
 - Menos penáltis, pedido do dono: de 1,2 para 0,4 por jogo (de 25% para 8% dos golos); o remate de bola corrida entra um pouco mais e a média de golos fica igual
 - Resumo dos golos em 3D depois do apito final (`keepClip`, `recapClip`): um clip por golo visto, com quem estava em campo na altura; não aparece com "Sem repetições", na vista Tática nem com "Resultado"
 - Notas da 1.ª parte e condição física na palestra do intervalo; a nota de cada jogador parte do mesmo sorteio (`ctx.day`) no intervalo e no fim
