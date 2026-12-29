@@ -30,27 +30,19 @@ do Desafio Europeu: não mexer nesses jogos.
 
 ## Ideias
 - Semáforos, paragens e ecopontos também irem abaixo
-- Conduzir o autocarro
+- Conduzir o autocarro ou viajar nele como passageiro
 - Espelhos laterais e mãos no volante, na vista de dentro
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Piscas do carro do jogador e buzina a afastar quem está à frente
 - Estacionar: desafio com pontuação pela precisão
 - Carro a sujar-se fora de estrada, e lavagem
+- Bomba de gasolina e oficina para reparar os danos
 - Escolher o carro no menu e guardar uma garagem
 - Fotografia: parar o jogo e enquadrar livremente
 - Mais serviços: táxi com várias paragens, reboque
 - Trovoada e nevoeiro
 
 ## Rondas
-### 2026-12-29 (por validar)
-- Planta do piso no minimapa, dentro do Colombo e do Fonte Nova: lojas com o nome, escadas, painéis e
-  destino a laranja (teste `planta`)
-- Oficinas e bombas nos 29 sítios verdadeiros, com lugar pintado na estrada: reparar, pintar, ver óleo
-  e pneus; no mapa há "Oficina mais perto" e "Bomba mais perto" (`oficinas.js`, teste `oficina`). O
-  sítio é o da morada; o lugar na estrada é a faixa mais próxima
-- Viajar de autocarro: bilhete de 2 €, entra-se numa paragem e sai-se noutra; o carro deixado na faixa
-  fica encostado ao passeio, senão o autocarro parava atrás dele (teste `viagem`)
-
 ### 2026-12-28, pedidos do dono do jogo (validada: seis sim, com as árvores e candeeiros)
 - Pisos térreos à cota da rua, portas que abrem para casas e lojas, estádio com portões e relvado,
   polícia que só vem quando alguém liga (testes `portas`, `estadio`, `queixas`)

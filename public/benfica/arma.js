@@ -16,7 +16,7 @@ export function inicia(scene, ctx) {
   const a = new Geo({ color: 3 }), cor = [[.9, .88, .82], [.75, .1, .06], [.9, .88, .82], [.75, .1, .06]]; a.box(0, 0, 0, 0, .03, 1.05, .03, { color: [.25, .2, .15] }, true); const ag = a.build(), partes = [ag]; [.36, .27, .18, .09].forEach((r, i) => { const c = new T.CylinderGeometry(r, r, .03 + i * .006, 22).rotateX(Math.PI / 2).translate(0, 1.38, 0), n = c.attributes.position.count; c.setAttribute('color', new T.Float32BufferAttribute(new Array(n).fill(cor[i]).flat(), 3)); partes.push(c); });
   alvos = partes.map(p => { const k = new T.InstancedMesh(p, patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 'alvo'), 12); k.count = 0; k.castShadow = true; k.frustumCulled = false; scene.add(k); return k; });
 }
-export function saca(p) { if (!arma.on && (p.sent || p.bus || C.abrigado())) return C.aviso('Aqui dentro não.'); arma.on = arma.on ? 0 : 1; C.som.bip(arma.on ? 210 : 160, .05); if (!arma.on) p.ges = ''; arma.mira = 0; }
+export function saca(p) { if (!arma.on && (p.sent || C.abrigado())) return C.aviso('Aqui dentro não.'); arma.on = arma.on ? 0 : 1; C.som.bip(arma.on ? 210 : 160, .05); if (!arma.on) p.ges = ''; arma.mira = 0; }
 export function guarda(p) { if (arma.on) { arma.on = 0; if (p.ges === 'arma') p.ges = ''; } }
 export function poeAlvos(l) { lista.length = 0; for (const [x, z, a] of l) lista.push({ x, z, y: W.piso(x, z).y, a, q: 0, t: 0 }); }
 const caixa = (c, x, y, z) => { if (y < c.y || y > c.y + (c.L ? 3.1 : 1.5)) return false; const s = Math.sin(c.a), k = Math.cos(c.a), u = (x - c.x) * s + (z - c.z) * k, w = (x - c.x) * k - (z - c.z) * s; return Math.abs(u) < (c.L ? 5.8 : 2.2) && Math.abs(w) < (c.L ? 1.25 : .92); };
