@@ -257,6 +257,13 @@ export default function CasaApp() {
     if (top?.t === "app") void load(); // pode ter mudado alguma coisa lá dentro
   };
 
+  // Depois de guardar ou apagar uma receita: volta à receita (com o nome novo) ou à lista.
+  const recipeSaved = (title: string | null) => {
+    const rest = sheets.slice(0, -1);
+    if (rest[rest.length - 1]?.t === "receita") rest.pop();
+    setSheets(title ? [...rest, { t: "receita", title }] : rest);
+  };
+
   return (
     <CasaContext.Provider value={casa}>
       <main className="casa">
@@ -297,7 +304,7 @@ export default function CasaApp() {
             ))}
           </section>
         )}
-        {sheets.map((s, i) => <SheetView key={i + s.t + ("date" in s ? s.date : "")} sheet={s} onClose={closeTop} />)}
+        {sheets.map((s, i) => <SheetView key={i + s.t + ("date" in s ? s.date : "")} sheet={s} onClose={closeTop} onRecipeSaved={recipeSaved} />)}
         {toast && <Toast {...toast} close={() => setToast(null)} />}
       </main>
     </CasaContext.Provider>

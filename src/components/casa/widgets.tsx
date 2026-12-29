@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { addDays, diffDays, entriesBetween, fiscalDates, isFiscalDone, schoolBreaks, weekday, type CasaData, type Entry } from "@/lib/casa";
+import { allRecipes, sameName } from "@/lib/receitas";
+import { Head, Plus } from "./parts";
+import { Receitas } from "./receitas";
 import {
   MONTHS, WD, WHO, dueLabel, longDate, money, nextSwap, openPayments, rangeLabel, shortDate, sortedItems, until, useCasa, whoOn, type AppPath,
 } from "./shared";
@@ -23,21 +26,6 @@ export interface WidgetDef {
 
 const tall = (s: Size) => SIZES[s].h === 2;
 
-export function Head({ title, onOpen, extra }: { title: string; onOpen?: () => void; extra?: ReactNode }) {
-  return (
-    <header className="w-head">
-      {onOpen ? (
-        <button className="w-title" onClick={onOpen}>
-          {title}
-          <svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" /></svg>
-        </button>
-      ) : (
-        <h2 className="w-title">{title}</h2>
-      )}
-      {extra}
-    </header>
-  );
-}
 export function Check({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
     <button className="check" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick}>
@@ -173,9 +161,6 @@ function Agenda({ size }: Props) {
     </>
   );
 }
-export const Plus = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <button className="plus" onClick={onClick} aria-label={label}><svg viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" /></svg></button>
-);
 
 // ---- Contas ---------------------------------------------------------------
 function PayRow({ p }: { p: CasaData["payments"][number] }) {
@@ -377,6 +362,13 @@ export function DinnerInput({ date }: { date: string }) {
     <input value={v} disabled={busy} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} placeholder="Por decidir" aria-label={`Jantar de ${longDate(date)}`} maxLength={200} enterKeyHint="done" />
   );
 }
+// Se o jantar tiver receita, abre-a.
+export function RecipeLink({ date }: { date: string }) {
+  const { data, open } = useCasa();
+  const meal = data.items.find((i) => i.kind === "REFEICAO" && i.date === date);
+  const r = meal && allRecipes(data.items).find((x) => sameName(x.title, meal.title));
+  return r ? <button className="more" onClick={() => open({ t: "receita", title: r.title })} aria-label={`Ver a receita: ${r.title}`}>Receita</button> : null;
+}
 export function Dinners({ n }: { n: number }) {
   const { data, today } = useCasa();
   return (
@@ -385,6 +377,7 @@ export function Dinners({ n }: { n: number }) {
         <li key={d}>
           <span className={`who-${whoOn(data.miudos, d) === "?" ? "x" : whoOn(data.miudos, d)}`} title={WHO[whoOn(data.miudos, d)]}>{d === today ? "hoje" : WD[weekday(d)]}</span>
           <DinnerInput date={d} />
+          <RecipeLink date={d} />
         </li>
       ))}
     </ul>
@@ -506,6 +499,7 @@ export const WIDGETS: Record<string, WidgetDef> = {
   ferias: { title: "Férias", sizes: ["M", "P", "A", "G"], Body: Ferias },
   impostos: { title: "Impostos", sizes: ["A", "P", "M", "G"], Body: Impostos },
   jantares: { title: "Jantares", sizes: ["A", "M", "P"], Body: Jantares },
+  receitas: { title: "Receitas", sizes: ["A", "P", "M", "G"], Body: Receitas },
   tempo: { title: "Tempo", sizes: ["P", "M"], Body: Tempo },
   recados: { title: "Recados", sizes: ["P", "M", "A"], Body: Recados },
   apps: { title: "Apps", sizes: ["P"], Body: Apps },

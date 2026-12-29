@@ -28,13 +28,16 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Nada de emblemas, logótipos ou publicidade reais
 
 ## Ideias
-- Resumo com os golos no fim do jogo
 - Entrada das equipas para a 2.ª parte
 - Bola que ainda atravessa jogadores (6 em 400 jogadas): passes e defesas já lançados
-- Notas ao intervalo
-- Penáltis a mais: cerca de um em cada quatro golos nos jogos vistos (o normal é um em dez)
 
 ## Rondas
+### 2026-12-29 (validada: três sim)
+- Menos penáltis, pedido do dono: de 1,2 para 0,4 por jogo (de 25% para 8% dos golos); o remate de bola corrida entra um pouco mais e a média de golos fica igual
+- Resumo dos golos em 3D depois do apito final (`keepClip`, `recapClip`): um clip por golo visto, com quem estava em campo na altura; não aparece com "Sem repetições", na vista Tática nem com "Resultado"
+- Notas da 1.ª parte e condição física na palestra do intervalo; a nota de cada jogador parte do mesmo sorteio (`ctx.day`) no intervalo e no fim
+- Testes novos: `resumo.js`, `notas-intervalo.js`; `equilibrio.js` passa a contar penáltis, vitórias e empates
+
 ### 2026-12-28 (validada: três sim)
 - Transferências que se notam: quem compras sai do clube antigo, quem vendes joga no clube novo (`S.mv`, `clubL`), com aviso de reencontro no onze provável
 - Assistências: a do filme é a que conta (`M.lp`, `lastPass`); entram no relato, no resultado, nas notas, na ficha do jogador e na Classificação

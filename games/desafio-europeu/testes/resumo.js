@@ -1,0 +1,19 @@
+/* resumo dos golos no fim: um clip por golo visto, por ordem e com o marcador certo, resultado certo na legenda, saltar, sem repetições, vista de cima e "Resultado". Uso: node resumo.js largura altura nome */
+const {chromium}=require('playwright');const C=require('./comum.js');(async()=>{const [,,W=1000,H=640,tag='d']=process.argv;const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:+W,height:+H}}),er=[];p.on('pageerror',e=>er.push(e.message));await p.route('**/three.min.js',r=>r.fulfill({body:C.THREE,contentType:'application/javascript'}));
+await p.goto('file://'+C.copia('resumo.html'));await p.click('[data-c="13"]');await p.waitForSelector('.office');const run=c=>p.evaluate(c=>__ev(c),c);
+await run(`SOUND=false;window.requestAnimationFrame=()=>0;window.__fim=0;1`);let foto=0;
+const jogo=async(caso)=>{const r=await run(`(()=>{S.week=0;S.squad.forEach(q=>{q.inj=0;q.fit=95;delete q.sus});goTo('inicio');$('play').click();RPL=${caso!=='sem'};VIEW='tv';init3D();startKickoff(match.first,true);const M=match;M.hl=true;window.__fim=0;M.onEnd=()=>{window.__fim++};if('${caso}'==='cima')VIEW='top';for(let i=0;i<90000&&M.phase!=='end';i++){step(.02);if(M.paused){if($('hstay'))$('hstay').click();else{M.paused=false;hideModal()}}}
+ return {gols:M.evs.filter(e=>e.goal).length,clips:(M.clips||[]).length,bons:(M.clips||[]).filter(c=>c.e.goal).length,score:M.score.join('–')}})()`);
+ for(let k=0;k<60&&!await run("match.phase==='replay'||window.__fim");k++)await p.waitForTimeout(150);const bad=[];const ini=await run('match.phase');let caps=[];
+ if(caso==='sem'||caso==='cima'){if(ini!=='end')bad.push('não devia haver resumo');if(await run('__fim')!==1)bad.push('fim '+await run('__fim'))}
+ else if(!r.bons){if(ini!=='end'||await run('__fim')!==1)bad.push('sem golos devia acabar logo')}
+ else{if(r.bons!==r.gols)bad.push('clips '+r.bons+' golos '+r.gols);if(ini!=='replay')bad.push('fase '+ini);
+  bad.push(...await run(`(()=>{const o=[],C=match.rp.recap;let m=0;for(const c of C){if(c.e.m<m)o.push('fora de ordem');m=c.e.m;const w=c.v.who[c.side][c.sc.i];if(!w||w.nm!==c.sc.nm)o.push('marcador '+(w&&w.nm)+' / '+c.sc.nm);if(c.fr.some(f=>!isFinite(f[0]+f[f.length-1])))o.push('NaN');const F=c.fr,k=F[0].length-3,ult=F[F.length-1],gx=c.side===0!==!!c.fl?105:0;if(Math.abs(ult[k]-gx)>4)o.push('a bola não acaba na baliza '+ult[k].toFixed(1)+' '+c.e.m)}return o})()`));
+  if(caso==='saltar'){await run(`$('skipi').click()`)}else if(caso==='resultado'){await run(`for(let i=0;i<60;i++)step(1/30);skipMatch()`)}
+  else for(let n=0;n<r.bons;n++){caps.push(await run(`$('cap').innerText.replace(/\\n/g,' | ')`));if(!foto){foto=1;for(const [i,s] of [[1,1.6],[2,1.6]]){await run(`for(let k=0;k<${Math.round(s*30)};k++){step(1/30);if(k%12===0||k>${Math.round(s*30)-4})render3D(match.rp.view,1/30)}hudStep(match.rp.view)`);await p.waitForTimeout(200);await p.screenshot({path:C.OUT+'/'+tag+'_re'+i+'.png'})}}
+   await run(`(()=>{const n=match.rp&&match.rp.n;for(let k=0;k<600&&match.rp&&match.rp.n===n;k++)step(1/30)})()`)}
+  if(await run('match.phase')!=='end'||await run('__fim')!==1)bad.push('não acabou: '+await run('match.phase')+' '+await run('__fim'));if(await run(`!$('skipi').hidden||!$('cap').hidden`))bad.push('botão ou legenda por apagar');
+  if(caps.length&&!caps[caps.length-1].includes(r.score))bad.push('resultado '+r.score+' / '+caps[caps.length-1])}
+ console.log(caso,JSON.stringify(r),bad.length?'FALHA '+[...new Set(bad)].join('; '):'ok',caps.join(' >> '));await run('closeMatch();hideModal();render()')};
+for(const c of ['tudo','tudo','saltar','resultado','sem','cima','tudo'])await jogo(c);
+console.log(er);await b.close()})().catch(e=>{console.log('ERR',e.message.slice(0,900));process.exit(1)})
