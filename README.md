@@ -234,5 +234,9 @@ fechado de janeiro a março e **provisório** a partir de abril (separador
 `BASE_NOTES_2027`, `HOLIDAYS_2027`). Quando for confirmado, muda
 `PROVISIONAL_FROM` para uma data futura (ex.: `"9999-01-01"`) para tirar a marca.
 
-## Fábrica
+## Fábrica (`/fabrica`)
+Tudo o que está feito, em curso e à espera de resposta, numa só lista. App instalável com chave própria,
+`FABRICA_TOKEN` (diferente da dos Miúdos): abre uma vez `https://<dominio>/fabrica?token=<chave>`.
+O build cria a tabela `FabricaDoc`. API: `GET|POST /api/fabrica`, `GET /api/fabrica/chave`.
+
 Como se passa de um pedido a uma novidade no site, e como o sistema aprende: `fabrica/README.md`.

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SAIDA = mkdtempSync(path.join(tmpdir(), "fabrica-"));
 const EM_PARALELO = 3;
-const PAGINAS = ["/", "/pagamentos", "/viagens", "/casa", "/chat", "/onze", "/jogo", "/benfica", "/nortada"];
+const PAGINAS = ["/", "/pagamentos", "/viagens", "/casa", "/chat", "/fabrica", "/onze", "/jogo", "/benfica", "/nortada"];
 const PAGINAS_DE_JOGO = new Set(["/onze", "/jogo", "/benfica", "/nortada"]);
 
 process.chdir(RAIZ);
@@ -25,6 +25,7 @@ const AMBIENTE = {
   DATABASE_URL: "postgresql://x:x@127.0.0.1:1/x",
   DIRECT_URL: "postgresql://x:x@127.0.0.1:1/x",
   MIUDOS_TOKEN: "chave-de-teste",
+  FABRICA_TOKEN: "fabrica-de-teste",
   CHAT_CODE: "codigo-de-teste",
   CHAT_ADMIN_CODE: "pais-de-teste",
 };
@@ -32,7 +33,7 @@ for (const k of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_ANON_KEY
 
 // Quem tem de ser verificado quando muda cada parte do repositório.
 const AREAS = [
-  [/^(src|prisma|public\/[^/]+$|scripts|package|next\.config|tsconfig|tailwind|postcss|vercel)/, ["site"]],
+  [/^(src|prisma|public\/[^/]+$|public\/fabrica|scripts|package|next\.config|tsconfig|tailwind|postcss|vercel)/, ["site"]],
   [/^games\/onze\/|^public\/onze|^scripts\/build-onze/, ["onze"]],
   // O Onze 04 aproveita o motor do Desafio Europeu.
   [/^games\/desafio-europeu\/|^public\/jogo|^scripts\/build-game/, ["desafio", "onze"]],

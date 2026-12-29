@@ -307,3 +307,12 @@ model HouseItem {
 
   @@index([kind])
 }
+
+// Fábrica (/fabrica): decisões, pedidos, projetos e documentos. Uma linha por
+// ficha; o caminho é "coleção/id" (ver fabrica/PAINEL.md).
+model FabricaDoc {
+  path      String   @id
+  data      Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}

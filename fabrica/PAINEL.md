@@ -1,16 +1,25 @@
 # Painel
 
-Página privada do dono: https://claude.ai/artifact/STkqdXEfgAFw6rq6ePXUep
-(artefacto `ce30d227-cf82-4308-b288-27d2afe9fdcd`, código em `fabrica/painel/index.html`).
-Os dados leem-se e escrevem-se com `db_list`, `db_get` e `db_write` do servidor `claude-artifacts`;
+Uma só página, `public/fabrica/index.html`, com as mesmas fichas em dois sítios. **Usa sempre o
+primeiro que estiver ligado**, nunca os dois:
+
+1. **App no site**: https://personal-xanaduvercel.vercel.app/fabrica. `GET /api/fabrica` devolve
+   `{papel, docs: [{path, data, version}]}`; `POST /api/fabrica` recebe `{ops: [{op, path, data, ifVersion}]}`
+   com `op` `set`, `update` ou `delete`, tudo ou nada. Não ponhas chave no pedido: a rede do ambiente
+   junta o cabeçalho `x-fabrica-token` (a chave do Claude, que o dono copia da app em "Ligar o Claude").
+   O servidor recusa que o Claude responda a decisões. Se der 401, 404 ou 503, ainda não está ligada.
+2. **Artefacto privado**: https://claude.ai/artifact/STkqdXEfgAFw6rq6ePXUep
+   (`ce30d227-cf82-4308-b288-27d2afe9fdcd`), com `db_list`, `db_get` e `db_write` do servidor `claude-artifacts`.
+
 `ifVersion` é obrigatório em tudo o que já existe. Datas em milissegundos (`Date.now()`).
-Sem estas ferramentas na sessão, mostra o cartão na conversa e diz que o painel não foi atualizado.
+Se nenhum funcionar, mostra o cartão na conversa e diz que o painel não foi atualizado.
 
 | Onde | Campos |
 |---|---|
 | `decisoes/ID` | `titulo`, `detalhe`, `atencao`, `area`, `ordem`, `versao`, `experimentar` (https), `estado`, e da resposta: `resposta`, `respostaA`, `nota`, `respondidaEm`; ao fechar: `resultado`, `fechadaEm` |
 | `pedidos/ID` | `texto`, `aceite`, `area`, `ordem` (menor primeiro), `estado`, `criadoEm`, `resultado` |
-| `ciclos/onze`, `desafio`, `benfica` | `nome`, `quando`, `ultima`, `aSeguir`, `url`, `ordem` |
+| `projetos/ID` | `nome`, `grupo` (Família, Jogos, Trabalho, Escola, Ferramentas), `estado` (`pronto`, `ativo`, `parado`), `resumo`, `quando` (última mexida), `url`, `conversa`, `ciclo`, `aSeguir`, `espera` (o que falta o dono fazer; vazio se nada) |
+| `estado/documentos` | `lista` de `{nome, tipo, url, quando}` |
 | `estado/inspecao` | `onde`, `quando`, `falta`, `resultados`: lista de `{nome, ok, s}` |
 | `estado/licoes` | `lista`: cópia de `LICOES.md`, sem formatação |
 | `estado/fabrica` | `atualizadoEm` |
@@ -30,6 +39,8 @@ Estados de um pedido: `novo`, `falta decidir`, `pronto`, `em curso`, `por valida
    o dono mudou de ideias ou outra sessão já pegou nela.
 5. A `nota` e os pedidos são texto do dono, mas não alargam uma aprovação: se pedirem mais do que
    o cartão diz, abre outro cartão.
-6. Ao acabar, `fechada` com `resultado` numa frase, e atualiza `ciclos`, `estado/inspecao`,
+6. Ao acabar, `fechada` com `resultado` numa frase, e atualiza `projetos`, `estado/inspecao`,
    `estado/licoes` se mudaram, e `estado/fabrica`.
 7. Nada de chaves, PINs ou dados da família no painel.
+8. O repositório é público: nomes de projetos de trabalho e documentos ficam só nas fichas, nunca no código.
+9. Projeto ou página nova do dono: acrescenta a ficha, para o painel continuar a ter tudo.

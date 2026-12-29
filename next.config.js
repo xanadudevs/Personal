@@ -7,9 +7,10 @@ module.exports = {
       { source: "/nortada", destination: "/nortada/index.html", permanent: false },
     ];
   },
-  // Jogos: páginas estáticas geradas por scripts/build-game.mjs e build-onze.mjs.
+  // Páginas estáticas: a Fábrica (public/fabrica) e os jogos gerados por scripts/build-game.mjs e build-onze.mjs.
   async rewrites() {
     return [
+      { source: "/fabrica", destination: "/fabrica/index.html" },
       { source: "/jogo", destination: "/jogo/index.html" },
       { source: "/onze", destination: "/onze/index.html" },
     ];
