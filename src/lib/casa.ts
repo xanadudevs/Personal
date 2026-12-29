@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Partilhado entre o servidor e o painel /casa. As datas são sempre AAAA-MM-DD.
 
-export const KINDS = ["EVENTO", "TAREFA", "COMPRA", "RECADO", "REFEICAO", "FISCAL"] as const;
+export const KINDS = ["EVENTO", "TAREFA", "COMPRA", "RECADO", "REFEICAO", "FISCAL", "RECEITA"] as const;
 export type Kind = (typeof KINDS)[number];
 export const PEOPLE = ["Todos", "Bruno", "Francisco", "Manuel"];
 export const REPEATS = {
@@ -45,7 +45,7 @@ const fields = z.object({
   endDate: isoDate.nullable(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(),
   person: z.string().trim().max(40).nullable(),
-  notes: z.string().trim().max(2000).nullable(),
+  notes: z.string().trim().max(6000).nullable(),
   repeat: z.enum(Object.keys(REPEATS) as [Repeat, ...Repeat[]]).nullable(),
   done: z.boolean(),
 });

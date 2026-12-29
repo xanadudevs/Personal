@@ -143,6 +143,22 @@ body:has(.casa) { padding: 0; background: #e4eae6; }
 .casa .dinners input { flex: 1; min-width: 0; min-height: 44px; background: transparent; border-radius: 10px; text-overflow: ellipsis; }
 .casa .dinners-2 .dinners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
 
+/* Receitas */
+.casa .recipe { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.casa .recipe b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.casa .recipe small { flex: none; }
+.casa .sheet h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.casa .ingredients { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.casa .ingredients button { min-height: 44px; padding: 0 14px; border-radius: 13px; background: var(--field); }
+.casa .ingredients button[aria-pressed="true"], .casa .nights button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.casa .ingredients button:disabled { color: var(--soft); }
+.casa .steps { list-style: decimal; padding-left: 26px; display: grid; gap: 10px; font-size: 18px; line-height: 1.4; }
+.casa .steps li::marker { font-weight: 700; color: var(--soft); }
+.casa .nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.casa .nights button { min-width: 0; min-height: 56px; padding: 6px 14px; border-radius: 13px; background: var(--field); }
+.casa .nights b, .casa .nights small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.casa .nights button[aria-pressed="true"] small { color: inherit; }
+
 /* Tempo, recados, apps */
 .casa .tempo { display: flex; flex-direction: row; gap: 18px; align-items: center; }
 .casa .tempo > div { flex: 1; }
