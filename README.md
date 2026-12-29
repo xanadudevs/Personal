@@ -196,7 +196,8 @@ shooting brake inventada. Sem servidor: o progresso fica no aparelho.
   postais para descobrir, trânsito, peões, polícia, dia/noite e chuva.
 - **Comandos**: WASD ou setas, Espaço (travão de mão), S com o carro parado ou
   X (marcha-atrás, com câmara e sensores), E ou F (sair/entrar em qualquer carro
-  estacionado ou parado no trânsito), V (câmara),
+  estacionado ou parado no trânsito), V (câmara, com vista
+  ao volante),
   C (olhar para trás), M (mapa); também toque e comando de consola (B: marcha-atrás).
 - **Imagem**: Leve, Alta ou Máxima, no menu. Nos telemóveis começa em Leve.
 - **Código** em `public/benfica` (módulos simples, sem build). `three.js` é o
@@ -232,3 +233,10 @@ fechado de janeiro a março e **provisório** a partir de abril (separador
 "2027 · provisório desde abril", dias mais claros e aviso no cartão do dia). Está em `src/lib/miudosData.ts` (`BASE_S_2027`,
 `BASE_NOTES_2027`, `HOLIDAYS_2027`). Quando for confirmado, muda
 `PROVISIONAL_FROM` para uma data futura (ex.: `"9999-01-01"`) para tirar a marca.
+
+## Fábrica (`/fabrica`)
+Tudo o que está feito, em curso e à espera de resposta, numa só lista. App instalável com chave própria,
+`FABRICA_TOKEN` (diferente da dos Miúdos): abre uma vez `https://<dominio>/fabrica?token=<chave>`.
+O build cria a tabela `FabricaDoc`. API: `GET|POST /api/fabrica`, `GET /api/fabrica/chave`.
+
+Como se passa de um pedido a uma novidade no site, e como o sistema aprende: `fabrica/README.md`.

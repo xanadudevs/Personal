@@ -1,0 +1,20 @@
+// O que as pessoas da rua dizem e fazem: cumprimentam, param, conversam entre si, dão indicações e pedem favores.
+import { modelos, veste } from './gente.js';
+const um = l => l[Math.random() * l.length | 0], H = ['Zé', 'Nélson', 'Armindo', 'Tomé', 'Duarte', 'Vítor', 'Paulo', 'Hélder'], F = ['Inês', 'Graça', 'Djamila', 'Lurdes', 'Beatriz', 'Fátima', 'Rita', 'Sónia'];
+export const nome = p => p.nome ??= um(modelos()[veste(p)].mulher ? F : H);
+export const DIZ = {
+  ola: h => h < 5 || h > 19.5 ? ['Boa noite!', 'Boa noite, vizinho!'] : h < 12.5 ? ['Bom dia!', 'Bom dia, tudo bem?', 'Ora viva!'] : ['Boa tarde!', 'Então, tudo bem?', 'Ora viva!'],
+  susto: ['Eh, cuidado!', 'Vê por onde andas!', 'Isto é uma rua, não é uma pista!', 'Ias-me matando de susto!'], encontrao: ['Desculpe!', 'Então? Cuidado!', 'Com licença!', 'Tem calma, há espaço para todos.'], buzina: ['Já vi, já vi!', 'Tem paciência!', 'Buzina lá mais!'],
+  liga: ['Está? É da polícia?', 'Queria fazer uma queixa…', 'Sim, anotei a matrícula.'], foge: ['Socorro!', 'Fujam!', 'Ele tem uma arma!'],
+  par: ['Pois é, pois é.', 'E o autocarro que nunca mais vem?', 'Viste o jogo ontem?', 'Logo à noite há sardinhas.', 'A minha filha já anda na faculdade.', 'Isto está tudo caro.', 'Olha que não chove tão cedo.', 'Temos de marcar um café.', 'Na Estrada de Benfica é sempre a mesma fila.'],
+};
+const CONTA = ['Moro aqui há trinta anos. Isto dantes era tudo quintas.', 'O melhor pastel de nata é o que acabou de sair do forno.', 'Se vais para o Colombo, vai de metro. Estacionar é um castigo.', 'No dia de jogo não se anda nesta rua.', 'A mata de Benfica ao fim da tarde é uma maravilha.', 'Estou à espera que a máquina de lavar acabe. Que vida!', 'Perdi as chaves outra vez. Estavam no frigorífico.'];
+const PIADAS = [['O que é que o semáforo disse ao carro?', 'Não olhes, que estou a mudar!'], ['Porque é que o livro de matemática estava triste?', 'Tinha muitos problemas!'], ['Qual é o cúmulo da paciência?', 'Esperar pelo 758 à chuva, sem guarda-chuva.']];
+// Conversa com uma pessoa. `c` dá acesso ao jogo; `mostra(fala, opções)` desenha o cartão.
+export function conversa(p, c) {
+  const n = nome(p); p.m = p.m === 'liga' ? 'liga' : 'fala'; p.conta = (p.conta || 0); const fim = t => { p.m = ''; c.fecha(); if (t) c.balao(p, t); };
+  if (p.m === 'liga') return c.mostra(n, 'Um momento, estou ao telefone com a polícia.', [['Pedir desculpa', () => Math.random() < .55 ? (c.desliga(), fim('Está bem. Que não se repita.')) : c.mostra(n, 'Desculpa não chega. Agora explicas-te à polícia.', [['Ir embora', () => { p.m = 'liga'; c.fecha(); }]])], ['Pagar os estragos (10 €)', () => c.paga(10) ? (c.desliga(), fim('Pronto, assim já nos entendemos.')) : c.aviso('Não tens dinheiro que chegue.')], ['Ir embora', () => { p.m = 'liga'; c.fecha(); }]]);
+  const casa = t => c.mostra(n, t, [['Pedir indicações', () => { const m = c.indica(); casa(m ? `${m.n}? Fica ${m.d}. Já te marquei no mapa.` : 'Olha que já conheces o bairro melhor do que eu.'); }], p.conta > 2 ? ['Contar uma piada', () => { const [a, b] = um(PIADAS); c.mostra(n, `Conta lá. ${a}`, [[b, () => { c.balao(p, 'Ah ah ah!'); fim('Essa vou contar lá em casa.'); }]]); }] : ['Perguntar como vai a vida', () => { p.conta++; casa(um(CONTA)); }], ['Oferecer ajuda', () => ajuda()], ['Até logo', () => fim(um(['Até logo!', 'Vai com calma!', 'Adeus, boa sorte!']))]]);
+  const ajuda = () => { if (c.ocupado()) return casa('Já tens que fazer. Acaba isso primeiro.'); if (Math.random() < .62) { const d = c.destino(); c.mostra(n, `Por acaso dava-me jeito uma boleia até ${d.n}. Tens carro?`, [['Anda daí', () => { c.fecha(); p.m = 'segue'; p.destino = d; p.tm = 90; c.aviso(`${n} vai contigo até ao carro. Entra tu primeiro.`); c.balao(p, 'Vamos lá!'); }], ['Agora não posso', () => casa('Não faz mal, vou a pé.')]]); } else c.mostra(n, 'Tenho uma encomenda para entregar e não me dá jeito nenhum ir lá.', [['Eu trato disso', () => { fim('És um anjo!'); c.entrega(); }], ['Agora não posso', () => casa('Não faz mal, vou lá amanhã.')]]); };
+  casa(um([...DIZ.ola(c.hora()), `Olá, sou ${modelos()[p.mod].mulher ? 'a' : 'o'} ${n}.`]));
+}

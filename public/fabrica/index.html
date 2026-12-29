@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<title>Fábrica</title>
+<meta name="claude:search" content="Lista única de tudo o que uma pessoa foi construindo com agentes: o que precisa de resposta, pedidos, projetos por grupo e documentos. Responde sim ou não, acrescenta e ordena pedidos, procura e abre cada projeto. Uma só coluna, simples, a preto e branco com pontos de estado. Também: painel, backlog, lista de tarefas, catálogo de projetos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111213">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fábrica">
+<link rel="apple-touch-icon" href="/fabrica-icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111213);--ink:light-dark(#17181a,#ececee);--soft:light-dark(#62656b,#9a9da4);--line:light-dark(#e8e8ea,#26282b);--hov:light-dark(#f6f6f7,#191b1d);--act:light-dark(#1f5fd0,#7eaaff);--wait:light-dark(#c2500a,#ff9d5c);--ok:light-dark(#1c7f4b,#55c98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+#app{max-width:720px;margin:auto;padding:20px 16px 80px}
+h1{font-size:26px;line-height:1.2;margin:0;letter-spacing:-.01em}h2{font-size:14px;font-weight:600;color:var(--soft);margin:36px 0 4px;display:flex;gap:8px}h2 span{font-weight:400}h3{font-size:13px;font-weight:500;color:var(--soft);margin:16px 0 0}
+p{margin:4px 0;overflow-wrap:anywhere}.s{color:var(--soft);font-size:14px}
+.r{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary b{font-weight:500;flex:1;padding:8px 0;overflow-wrap:anywhere}summary time{color:var(--soft);font-size:14px;white-space:nowrap}
+@media(hover:hover){summary:hover{background:var(--hov)}}
+.in{padding:0 0 16px 24px}
+i{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--soft)}i.ok{background:var(--ok);border-color:var(--ok)}i.go{border-color:var(--act);background:linear-gradient(90deg,var(--act) 50%,transparent 50%)}i.wait{background:var(--wait);border-color:var(--wait)}
+.d{padding:14px 0 14px 24px;border-bottom:1px solid var(--line);position:relative}.d>i{position:absolute;left:0;top:20px}.d b{font-weight:600}
+.b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button,.a{font-family:inherit;font-size:15px;font-weight:500;line-height:1.2;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}.t{border-color:transparent;color:var(--soft);padding-inline:8px}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}textarea{min-height:72px;resize:vertical;display:block}
+label{display:block;font-size:14px;color:var(--soft);margin-top:10px}#q{margin-top:16px}
+#wait{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+ol{padding-left:20px;margin:8px 0;font-size:15px}li{margin-bottom:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;justify-content:space-between}#toast button{background:none;border:0;color:inherit;text-decoration:underline}
+[hidden]{display:none!important}
+</style></head><body><div id="app">
+<header><h1>Fábrica</h1><p class="s" id="sub" role="status">A abrir…</p></header>
+<form id="entrar" hidden><label for="chave">Chave de acesso<input id="chave" type="password" autocomplete="current-password"></label><div class="b"><button class="p">Entrar</button></div></form>
+<main id="main" hidden>
+<input id="q" type="search" placeholder="Procurar em tudo" aria-label="Procurar em tudo">
+<section id="S-ti"><h2>Precisa de ti <span id="n-ti"></span></h2><div id="wait" hidden><span id="waitt"></span><button id="copy">Copiar mensagem para o Claude</button></div><div id="ti"></div></section>
+<section id="S-ped"><h2>Pedidos <span id="n-ped"></span></h2><div id="ped"></div>
+<details class="r" id="novod"><summary><b>Novo pedido</b></summary><form id="novo" class="in"><label for="ptexto">O que queres?<textarea id="ptexto" maxlength="2000" required></textarea></label><label for="parea">Para que projeto<select id="parea"></select></label><div class="b"><button class="p">Pôr na fila</button></div></form></details></section>
+<section id="S-proj"><h2>Projetos <span id="n-proj"></span></h2><div id="proj"></div></section>
+<section id="S-doc"><h2>Documentos <span id="n-doc"></span></h2><div id="doc"></div><div class="b"><button class="t" id="mais" hidden></button></div></section>
+<section id="S-mais"><h2>Fábrica</h2><div id="sobre"></div></section>
+<p class="s" id="nada" hidden>Nada encontrado.</p>
+</main></div>
+<div id="toast" role="status" hidden><span></span><button>Anular</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D={decisoes:[],pedidos:[],projetos:[],estado:[]},NOMES={sim:'sim',nao:'não'};
+const EST={novo:'À espera',pronto:'Pronto a começar','falta decidir':'Falta decidires','em curso':'Em curso','por validar':'Por validar'};
+const GRUPOS=['Família','Jogos','Trabalho','Escola','Ferramentas'],POUCOS=8;
+let loja=null,S={r:{},e:{},o:{}},ver=false,tempo;   // r: rascunhos; e: pedido em edição; o: linhas abertas
+const ordem=(a,b)=>(a.ordem??0)-(b.ordem??0),recente=(a,b)=>(b.quando||0)-(a.quando||0);
+const limpa=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const dia=t=>{if(!t)return'';const d=new Date(+t);return d.toLocaleDateString('pt-PT',{day:'numeric',month:'short',...(d.getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})})};
+const url=(u,t,c='a')=>/^https:\/\//.test(u||'')?`<a class="${c}" href="${esc(u)}">${t}</a>`:'';
+
+function toast(t,anular){$('toast').firstChild.textContent=t;const b=$('toast').lastChild;b.hidden=!anular;b.onclick=()=>{$('toast').hidden=true;anular()};$('toast').hidden=false;clearTimeout(tempo);tempo=setTimeout(()=>$('toast').hidden=true,8000)}
+const ocup=new Set();
+async function grava(caminho,dados,novo){
+  if(!loja||ocup.has(caminho))return false;ocup.add(caminho);
+  try{await loja.grava(caminho,dados,novo);return true}
+  catch(e){toast(e?.message==='mudou'?'Isto mudou entretanto. Vê outra vez antes de responder.':'Não ficou guardado. Tenta outra vez.');return false}
+  finally{ocup.delete(caminho)}
+}
+// Um campo em que se está a escrever nunca é redesenhado: fica para quando se sair dele.
+const pend=new Map();
+function por(id,html){const el=$(id);if(el.contains(document.activeElement)&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)){pend.set(id,html);return}pend.delete(id);if(el._h!==html){el._h=html;el.innerHTML=html}}
+addEventListener('focusout',()=>setTimeout(()=>{for(const [i,h] of [...pend])por(i,h)}));
+
+const linha=(k,cls,nome,lado,dentro)=>`<details class="r" data-k="${esc(k)}"${S.o[k]?' open':''}><summary>${cls===null?'':`<i class="${cls}"></i>`}<b>${esc(nome)}</b><time>${esc(lado)}</time></summary><div class="in">${dentro}</div></details>`;
+const campo=(id,v)=>esc(S.r[id]??v??'');
+function decisao(d){
+  const r=d.estado==='respondida',n='nota-'+d.id,x=esc(d.id),k='n/'+d.id;
+  if(d.estado==='em curso')return `<article class="d"><i class="go"></i><b>${esc(d.titulo)}</b><p class="s">Disseste ${NOMES[d.resposta]||''}. A fábrica está a aplicar.</p></article>`;
+  return `<article class="d"><i class="${r?'go':'wait'}"></i><b>${esc(d.titulo)}</b><p>${esc(d.detalhe)}</p>${d.atencao?`<p class="s">Atenção: ${esc(d.atencao)}</p>`:''}${r?`<p class="s">Disseste ${NOMES[d.resposta]||''}, por aplicar.</p>`:''}
+  <div class="b">${r?`<button data-a="mudar" data-i="${x}">Mudar resposta</button>`:`<button class="p" data-a="sim" data-i="${x}">Sim</button><button data-a="nao" data-i="${x}">Não</button>`}${url(d.experimentar,'Experimentar')}<button class="t" data-a="abrenota" data-i="${x}">Nota</button></div>
+  ${S.o[k]||(r&&d.resposta==='nao')?`<label for="${esc(n)}">${d.resposta==='nao'?'Porquê? Ajuda a fábrica a aprender':'Nota'}<textarea id="${esc(n)}" maxlength="1000">${campo(n,d.nota)}</textarea></label>${r?`<div class="b"><button data-a="nota" data-i="${x}">Guardar nota</button></div>`:''}`:''}</article>`}
+function pedido(p,i){
+  const mexe=['novo','pronto','falta decidir'].includes(p.estado),x=esc(p.id),t='ed-'+p.id;
+  return linha('p/'+p.id,p.estado==='em curso'?'go':p.estado==='por validar'||p.estado==='falta decidir'?'wait':'',p.texto,p.area,
+    S.e[p.id]&&mexe?`<label for="${esc(t)}">Pedido<textarea id="${esc(t)}" maxlength="2000">${campo(t,p.texto)}</textarea></label><div class="b"><button class="p" data-a="guardar" data-i="${x}">Guardar</button><button data-a="fechar" data-i="${x}">Cancelar</button></div>`
+    :`<p class="s">${esc(EST[p.estado])}</p>${p.aceite?`<p class="s">Fica pronto quando: ${esc(p.aceite)}</p>`:''}${mexe?`<div class="b">${i?`<button data-a="primeiro" data-i="${x}">Fazer primeiro</button>`:''}<button data-a="editar" data-i="${x}">Editar</button><button data-a="retirar" data-i="${x}">Retirar</button></div>`:''}`)}
+const projeto=p=>linha('j/'+p.id,p.espera?'wait':p.estado==='ativo'?'go':p.estado==='pronto'?'ok':'',p.nome,dia(p.quando),
+  `<p>${esc(p.resumo)}</p>${p.espera?`<p><b>Espera por ti:</b> ${esc(p.espera)}</p>`:''}${p.aSeguir?`<p class="s">A seguir: ${esc(p.aSeguir)}</p>`:''}${p.ciclo?`<p class="s">Trabalha sozinho: ${esc(p.ciclo)}</p>`:''}<div class="b">${url(p.url,'Abrir','a p')}${url(p.conversa,'Conversa')}<button data-a="pedir" data-i="${esc(p.id)}">Pedir algo</button></div>`);
+
+function desenha(){
+  const q=limpa($('q').value.trim()),tem=(...c)=>!q||q.split(/\s+/).every(w=>limpa(c.join(' ')).includes(w));
+  const de=D.decisoes.filter(d=>tem(d.titulo,d.detalhe,d.area)).sort(ordem),vivas=de.filter(d=>['aberta','respondida','em curso'].includes(d.estado)),fe=de.filter(d=>d.estado==='fechada').sort((a,b)=>(b.fechadaEm||0)-(a.fechadaEm||0));
+  const pr=D.projetos.filter(p=>tem(p.nome,p.resumo,p.grupo,p.espera)),esp=pr.filter(p=>p.espera).sort(recente);
+  const pe=D.pedidos.filter(p=>EST[p.estado]&&tem(p.texto,p.area)).sort((a,b)=>(b.estado==='em curso')-(a.estado==='em curso')||ordem(a,b));
+  const es=Object.fromEntries(D.estado.map(x=>[x.id,x])),dl=es.documentos?.lista,dc=(Array.isArray(dl)?dl:[]).filter(d=>tem(d.nome,d.tipo)).sort(recente);
+  const n=D.decisoes.filter(d=>d.estado==='aberta').length+D.projetos.filter(p=>p.espera).length,re=D.decisoes.filter(d=>d.estado==='respondida').length;
+  $('sub').textContent=n?`${n} ${n>1?'coisas precisam':'coisa precisa'} de ti`:'Nada à tua espera';
+  $('wait').hidden=!re||!!q;$('waitt').textContent=re===1?'1 resposta por aplicar':`${re} respostas por aplicar`;
+  por('ti',vivas.map(decisao).join('')+esp.map(p=>`<article class="d"><i class="wait"></i><b>${esc(p.nome)}</b><p>${esc(p.espera)}</p><div class="b">${url(p.conversa,'Responder na conversa')}<button class="t" data-a="resolvido" data-i="${esc(p.id)}">Já não é preciso</button></div></article>`).join('')||'<p class="s">Está tudo respondido.</p>');
+  por('ped',pe.map(pedido).join(''));
+  const gs=[...GRUPOS,...new Set(pr.map(p=>p.grupo).filter(g=>!GRUPOS.includes(g)))];
+  por('proj',gs.map(g=>{const l=pr.filter(p=>p.grupo===g).sort(recente);return l.length?`<h3>${esc(g||'Outros')}</h3>${l.map(projeto).join('')}`:''}).join(''));
+  const vd=ver||q?dc:dc.slice(0,POUCOS);
+  por('doc',vd.map(d=>`<a class="r" style="display:flex;gap:12px;align-items:center;min-height:48px;color:inherit;text-decoration:none"${/^https:\/\//.test(d.url||'')?` href="${esc(d.url)}"`:''}><span style="flex:1;padding:8px 0;overflow-wrap:anywhere">${esc(d.nome)}<br><span class="s">${esc(d.tipo)}</span></span><time class="s" style="white-space:nowrap">${dia(d.quando)}</time></a>`).join(''));
+  $('mais').hidden=!!q||dc.length<=POUCOS;$('mais').textContent=ver?'Mostrar menos':`Ver os ${dc.length}`;
+  const e=es,v=e.inspecao,rs=Array.isArray(v?.resultados)?v.resultados:[],li=Array.isArray(e.licoes?.lista)?e.licoes.lista:[];
+  por('sobre',(v?linha('s/i',rs.every(x=>x.ok)?'ok':'wait','Última inspeção',dia(v.quando),rs.map(x=>`<p>${esc(x.nome)}: ${x.ok?'passou':'falhou'}</p>`).join('')+(v.falta?`<p class="s">Ainda não é testado: ${esc(v.falta)}</p>`:'')):'')
+    +(li.length?linha('s/l',null,'Lições',li.length,`<ol>${li.map(l=>`<li>${esc(l)}</li>`).join('')}</ol>`):'')
+    +linha('s/d',null,'Decisões fechadas',fe.length,fe.map(d=>`<p>${esc(d.titulo)}<br><span class="s">${NOMES[d.resposta]?`Disseste ${NOMES[d.resposta]}. `:''}${esc(d.resultado)} ${dia(d.fechadaEm)}</span></p>`).join('')||'<p class="s">Ainda nenhuma.</p>')
+    +(loja?.chave?linha('s/c',null,'Ligar o Claude','','<p>O Claude usa uma chave própria: lê tudo e põe cartões, mas não consegue responder por ti.</p><div class="b"><button data-a="chave" data-i="">Copiar a chave do Claude</button></div>'):''));
+  for(const [i,k] of [['ti',vivas.length+esp.length],['ped',pe.length],['proj',pr.length],['doc',dc.length]]){$('n-'+i).textContent=k||'';$('S-'+i).hidden=!!q&&!k}
+  $('S-mais').hidden=$('novod').hidden=!!q;$('nada').hidden=!q||!!(vivas.length+pe.length+pr.length+dc.length);
+  const ar=[...D.projetos].sort((a,b)=>GRUPOS.indexOf(a.grupo)-GRUPOS.indexOf(b.grupo)||recente(a,b)).map(p=>p.nome),op=[...ar,'Projeto novo'].map(a=>`<option>${esc(a)}</option>`).join('');
+  if($('parea')._h!==op){const v=S.r.parea||$('parea').value;$('parea').innerHTML=$('parea')._h=op;if(v)$('parea').value=v;if(!$('parea').value)$('parea').selectedIndex=0}
+}
+const acha=(c,i)=>D[c].find(x=>x.id===i);
+const A={
+  async responde(i,r){const d=acha('decisoes',i),n=$('nota-'+i)?.value.trim()??d.nota??'';
+    if(await grava('decisoes/'+i,{estado:'respondida',resposta:r,nota:n,respondidaEm:Date.now(),respostaA:d.versao||''})){delete S.r['nota-'+i];toast(`Ficou “${NOMES[r]}”.`,()=>A.mudar(i))}},
+  sim:i=>A.responde(i,'sim'),nao:i=>A.responde(i,'nao'),
+  async mudar(i){if(acha('decisoes',i)?.estado!=='respondida')return toast('A fábrica já começou a aplicar esta resposta.');await grava('decisoes/'+i,{estado:'aberta',resposta:'',respostaA:''})},
+  abrenota(i){S.o['n/'+i]=!S.o['n/'+i];desenha();$('nota-'+i)?.focus()},
+  async nota(i){if(await grava('decisoes/'+i,{nota:$('nota-'+i).value.trim()})){delete S.r['nota-'+i];toast('Nota guardada.')}},
+  primeiro:i=>grava('pedidos/'+i,{ordem:Math.min(0,...D.pedidos.map(p=>p.ordem??0))-1}),
+  editar(i){S.e[i]=1;desenha();$('ed-'+i)?.focus()},
+  fechar(i){delete S.e[i];delete S.r['ed-'+i];document.activeElement?.blur();desenha()},
+  async guardar(i){const t=$('ed-'+i).value.trim();if(t&&await grava('pedidos/'+i,{texto:t}))A.fechar(i)},
+  async retirar(i){const a=acha('pedidos',i).estado;if(await grava('pedidos/'+i,{estado:'retirado'}))toast('Pedido retirado.',()=>grava('pedidos/'+i,{estado:a}))},
+  async resolvido(i){const a=acha('projetos',i).espera;if(await grava('projetos/'+i,{espera:''}))toast('Retirado da lista.',()=>grava('projetos/'+i,{espera:a}))},
+  pedir(i){$('novod').open=true;$('parea').value=S.r.parea=acha('projetos',i).nome;$('ptexto').focus();$('novod').scrollIntoView({block:'center'})},
+  chave:()=>loja.chave().then(c=>navigator.clipboard.writeText(c)).then(()=>toast('Chave copiada. Cola-a só no formulário seguro do Claude.'),()=>toast('Não consegui copiar.'))
+};
+addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.i)});
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k){if(e.target.open)S.o[k]=1;else delete S.o[k]}},true);
+addEventListener('input',e=>{if(e.target.id==='q')return desenha();if(e.target.id&&e.target.id!=='chave')S.r[e.target.id]=e.target.value});
+$('mais').onclick=()=>{ver=!ver;desenha()};
+$('novo').onsubmit=async e=>{e.preventDefault();const t=$('ptexto').value.trim();if(!t)return;
+  if(await grava('pedidos/p'+Date.now().toString(36),{texto:t,area:$('parea').value,estado:'novo',ordem:Math.max(0,...D.pedidos.map(p=>p.ordem??0))+1,criadoEm:Date.now()},true)){$('ptexto').value='';delete S.r.ptexto;$('novod').open=false;toast('Pedido na fila.')}};
+$('copy').onclick=()=>navigator.clipboard.writeText('Aplica as decisões do painel da fábrica.').then(()=>toast('Copiado. Cola na conversa com o Claude.'),()=>toast('Escreve ao Claude: Aplica as decisões do painel da fábrica.'));
+
+function pronto(){$('entrar').hidden=true;$('main').hidden=false;if(S.r.ptexto){$('ptexto').value=S.r.ptexto;$('novod').open=true}desenha()}
+
+// Dentro do Claude: os dados vivem no próprio artefacto.
+async function noClaude(){
+  const erro=()=>{if($('main').hidden)$('sub').textContent='Não consegui ler os dados. Confirma que tens sessão iniciada no Claude e volta a abrir.'};
+  const t=setTimeout(erro,10000),db=await window.claude.use('db');if(!db)return erro();
+  loja={grava:(c,d,novo)=>db.doc(c)[novo?'set':'update'](d)};
+  const ok=new Set();
+  for(const c of Object.keys(D))db.collection(c).limit(1000).onSnapshot(s=>{D[c]=s.docs.map(x=>({...x.data(),id:x.id}));ok.add(c);if(ok.size<Object.keys(D).length)return;clearTimeout(t);$('main').hidden?pronto():desenha()},erro);
+}
+// No site: a API guarda os dados e só aceita respostas da chave do dono.
+async function noSite(){
+  const L={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+  const m=document.createElement('link');m.rel='manifest';m.href='/fabrica/manifest.webmanifest';document.head.append(m);
+  navigator.serviceWorker?.register('/fabrica-sw.js',{scope:'/fabrica'}).catch(()=>{});
+  const u=new URL(location.href);let chave=u.searchParams.get('token')||L.get('fabrica-token');
+  if(u.searchParams.has('token')){u.searchParams.delete('token');history.replaceState(null,'',u)}
+  const api=async(c,o={})=>{const r=await fetch('/api/fabrica'+c,{...o,cache:'no-store',headers:{'x-fabrica-token':chave,'content-type':'application/json'}});if(!r.ok)throw Object.assign(new Error(r.status===409?'mudou':'erro'),{status:r.status});return r.json()};
+  const mete=docs=>{for(const c in D)D[c]=[];for(const d of docs){const [c,i]=d.path.split('/');D[c]?.push({...d.data,id:i})}$('main').hidden?pronto():desenha()};
+  const pede=t=>{$('entrar').hidden=false;$('main').hidden=true;$('sub').textContent=t};
+  let vez=0;
+  const le=async()=>{const v=++vez;
+    try{const d=await api('');if(v!==vez)return;L.set('fabrica-token',chave);L.set('fabrica-dados',JSON.stringify(d.docs));mete(d.docs)}
+    catch(e){if(v!==vez)return;
+      if(e.status===401){L.set('fabrica-token',null);L.set('fabrica-dados',null);chave=null;return pede('Essa chave não está certa.')}
+      if(e.status===503)return pede('A app ainda não está ligada: falta definir FABRICA_TOKEN na Vercel.');
+      const g=L.get('fabrica-dados');if($('main').hidden&&g)mete(JSON.parse(g));$('sub').textContent='Sem ligação. Estás a ver a última versão guardada.'}};
+  loja={chave:()=>api('/chave').then(d=>d.chave),grava:async(c,d,novo)=>{try{await api('',{method:'POST',body:JSON.stringify({ops:[{op:novo?'set':'update',path:c,data:d}]})})}finally{await le()}}};
+  $('entrar').onsubmit=e=>{e.preventDefault();chave=$('chave').value.trim();$('chave').value='';if(chave)le()};
+  if(chave)le();else pede('Escreve a tua chave para entrar.');
+  setInterval(()=>{if(chave&&!document.hidden)le()},30000);
+  document.addEventListener('visibilitychange',()=>{if(chave&&!document.hidden)le()});
+}
+if(window.claude?.use){const abre=d=>{if(d?.r)S={r:{},e:{},o:{},...d};window.claude.hot?.snapshot?.(()=>S);noClaude()};window.claude.hot?.ready?window.claude.hot.ready(abre):abre()}
+else noSite();
+}
+</script></body></html>

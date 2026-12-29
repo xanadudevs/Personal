@@ -33,9 +33,10 @@ function arvore(k, leve) {
 const FOLHA = 'if(diffuseColor.a>.02)diffuseColor.rgb/=diffuseColor.a;', PERFIL = 'vec3 fg=normalize(cross(dFdx(vW),dFdy(vW)));diffuseColor.a*=smoothstep(.04,.3,abs(dot(fg,normalize(vW-cameraPosition))));vec2 fq=fwidth(vMapUv)*512.;diffuseColor.a*=1.+.22*max(0.,log2(max(fq.x,fq.y)));';
 const VENTO = 'float wv=max(position.y-1.5,0.)*.012;vec3 wp0=vec3(instanceMatrix[3][0],0.,instanceMatrix[3][2]);transformed.x+=sin(uTime*1.3+wp0.x*.3+position.y*.6)*wv;transformed.z+=cos(uTime*1.1+wp0.z*.3+position.x*.7)*wv;';
 const TOM = Array.from({ length: 16 }, (_, i) => new T.Color(.86 + (i * 7 % 16) / 16 * .3, .9 + (i * 5 % 16) / 16 * .2, .8 + (i * 3 % 16) / 16 * .25)), tom = i => TOM[i * 11 & 15];
+export { tom };
 export class Arvores {
   constructor(scene, ren, nivel) {
-    this.R = [90, 130, 170][nivel]; this.F = [650, 1100, 1700][nivel]; const max = [160, 340, 600][nivel]; this.t = []; this.n = M.treeA.length / 4; this.y = new Float32Array(this.n); for (let i = 0; i < this.n; i++) this.y[i] = terra(M.treeA[4 * i], M.treeA[4 * i + 1]) + .08;
+    this.fora = new Set(); this.R = [90, 130, 170][nivel]; this.F = [650, 1100, 1700][nivel]; const max = [160, 340, 600][nivel]; this.t = []; this.n = M.treeA.length / 4; this.y = new Float32Array(this.n); for (let i = 0; i < this.n; i++) this.y[i] = terra(M.treeA[4 * i], M.treeA[4 * i + 1]) + .08;
     for (let k = 0; k < 3; k++) {
       const [w, f, H, C] = arvore(k, !nivel), lt = leafTex(k), cb = cascaTex(k), cw = [0x75644f, 0x8d8478, 0x6b4a35][k], bark = patch(new T.MeshStandardMaterial({ color: cw, map: cb, bumpMap: nivel ? cb : null, bumpScale: 3, roughness: 1 }), 'casca'), fol = patch(new T.MeshStandardMaterial({ map: lt, alphaTest: .42, side: T.DoubleSide, roughness: 1, vertexColors: true }), 'folha', { fo: 'gl_FragColor.rgb-=(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*.85;', vb: VENTO, fc: FOLHA + PERFIL, fn: 'normal=normalize(vNormal);', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*1.6;float tl=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uGlow*tl*.9;' }); fol.shadowSide = T.DoubleSide;
       const a = new Grupo(scene, w, bark, max, { sombra: 1 }), b = new Grupo(scene, f, fol, max, { sombra: 1 });
@@ -47,7 +48,7 @@ export class Arvores {
     }
   }
   refaz(x, z) {
-    for (const g of this.t) g.forEach(q => q.zero()); const A = M.treeA, R2 = this.R ** 2, F2 = this.F ** 2, R1 = (this.R * .5) ** 2; for (let i = 0; i < this.n; i++) { const dx = A[4 * i] - x, dz = A[4 * i + 1] - z, d = dx * dx + dz * dz; if (d > F2) continue; const [a, b, c] = this.t[A[4 * i + 2]], s = A[4 * i + 3]; if (d < R2 && a.n < a.max * (d < R1 ? 1 : .75)) { a.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); b.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s, tom(i)); } else c.put(A[4 * i], this.y[i], A[4 * i + 1], 0, s, tom(i)); }
+    for (const g of this.t) g.forEach(q => q.zero()); const A = M.treeA, R2 = this.R ** 2, F2 = this.F ** 2, R1 = (this.R * .5) ** 2; for (let i = 0; i < this.n; i++) { const dx = A[4 * i] - x, dz = A[4 * i + 1] - z, d = dx * dx + dz * dz; if (d > F2 || this.fora.has(i)) continue; const [a, b, c] = this.t[A[4 * i + 2]], s = A[4 * i + 3]; if (d < R2 && a.n < a.max * (d < R1 ? 1 : .75)) { a.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); b.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s, tom(i)); } else c.put(A[4 * i], this.y[i], A[4 * i + 1], 0, s, tom(i)); }
     for (const g of this.t) g.forEach(q => q.fim());
   }
 }
@@ -65,14 +66,14 @@ export class Contacto {
 const cil = (r0, r1, h, x, y, z) => new T.CylinderGeometry(r1, r0, h, 8).translate(x, y + h / 2, z);
 function juntar(l) { const p = [], n = [], u = [], c = []; for (const [g, cor, e = 0] of l) { const q = g.index ? g.toNonIndexed() : g; p.push(...q.attributes.position.array); n.push(...q.attributes.normal.array); const k = q.attributes.position.count, C = new T.Color(cor); for (let i = 0; i < k; i++) { c.push(C.r, C.g, C.b); u.push(e, 0); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; }
 const bx = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
-const corMat = (key, o = {}) => patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15, ...o }), key, { vp: 'varying float vE;', vb: 'vE=uv.x;', fp: 'varying float vE;', fe: 'totalEmissiveRadiance+=vE*vec3(1.,.74,.42)*uNight*9.;totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*.7;' });
+export const corMat = (key, { apagado, ...o } = {}) => patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15, ...o }), key, { vp: 'varying float vE;', vb: 'vE=uv.x;', fp: 'varying float vE;', fe: (apagado ? '' : 'totalEmissiveRadiance+=vE*vec3(1.,.74,.42)*uNight*9.;') + 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*.7;' });
 export class Candeeiros {
   constructor(scene, nivel) {
-    const p = juntar([[cil(.09, .06, 6.4, 0, 0, 0), 0x6d7073], [bx(.07, .07, 1.5, 0, 6.35, .7), 0x6d7073], [bx(.24, .1, .6, 0, 6.3, 1.5), 0x55585b], [bx(.2, .03, .5, 0, 6.27, 1.5), 0xeeeeee, 1]]), g = juntar([[cil(.13, .08, 10.4, 0, 0, 0), 0x7d8083], [bx(.09, .09, 2.2, 0, 10.35, 1), 0x7d8083], [bx(.3, .12, .8, 0, 10.3, 2.2), 0x55585b], [bx(.26, .03, .7, 0, 10.27, 2.2), 0xeeeeee, 1]]), mt = corMat('poste');
+    this.fora = new Set(); const p = juntar([[cil(.09, .06, 6.4, 0, 0, 0), 0x6d7073], [bx(.07, .07, 1.5, 0, 6.35, .7), 0x6d7073], [bx(.24, .1, .6, 0, 6.3, 1.5), 0x55585b], [bx(.2, .03, .5, 0, 6.27, 1.5), 0xeeeeee, 1]]), g = juntar([[cil(.13, .08, 10.4, 0, 0, 0), 0x7d8083], [bx(.09, .09, 2.2, 0, 10.35, 1), 0x7d8083], [bx(.3, .12, .8, 0, 10.3, 2.2), 0x55585b], [bx(.26, .03, .7, 0, 10.27, 2.2), 0xeeeeee, 1]]), mt = corMat('poste');
     this.g = [new Grupo(scene, p, mt, 700, { sombra: nivel > 0 }), new Grupo(scene, g, mt, 300, { sombra: nivel > 0 })]; const A = M.lampA, n = A.length / 5; this.n = n; this.y = new Float32Array(n); const pos = []; for (let i = 0; i < n; i++) { const [x, z, a, b, y] = A.subarray(5 * i, 5 * i + 5); this.y[i] = y > -90 ? y : terra(x, z) + .1; const s = b ? 2.2 : 1.5; pos.push(x + Math.sin(a) * s, this.y[i] + (b ? 10.2 : 6.2), z + Math.cos(a) * s); }
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); this.pts = new T.Points(G, new T.PointsMaterial({ map: dot(), size: 3.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffb066, fog: true })); this.pts.frustumCulled = false; scene.add(this.pts);
   }
-  refaz(x, z) { this.g.forEach(g => g.zero()); const A = M.lampA; for (let i = 0; i < this.n; i++) { const dx = A[5 * i] - x, dz = A[5 * i + 1] - z; if (dx * dx + dz * dz < 67600) this.g[A[5 * i + 3]].put(A[5 * i], this.y[i], A[5 * i + 1], A[5 * i + 2]); } this.g.forEach(g => g.fim()); }
+  refaz(x, z) { this.g.forEach(g => g.zero()); const A = M.lampA; for (let i = 0; i < this.n; i++) { const dx = A[5 * i] - x, dz = A[5 * i + 1] - z; if (dx * dx + dz * dz < 67600 && !this.fora.has(i)) this.g[A[5 * i + 3]].put(A[5 * i], this.y[i], A[5 * i + 1], A[5 * i + 2]); } this.g.forEach(g => g.fim()); }
 }
 export class Semaforos {
   constructor(scene) {
@@ -90,56 +91,6 @@ export function mobiliario(scene) {
   for (const [x, z, a] of M.eco) { const b = at(x, z, a); [[.1, .45, .2], [.12, .3, .62], [.9, .72, .1]].forEach((c, i) => { b(1.15, 1.35, 1.1, (i - 1) * 1.35, 0, 0, c); b(.95, .28, .9, (i - 1) * 1.35, 1.35, 0, c.map(q => q * .8)); }); M.postes.push([x, z, 1]); }
   for (const [x, z, a] of M.bench) { const b = at(x, z, a), m = [.5, .33, .18]; b(1.7, .06, .42, 0, .42, 0, m); b(1.7, .4, .05, 0, .55, -.22, m); for (const u of [-.7, .7]) b(.07, .42, .4, u, 0, 0, [.12, .13, .13]); }
   const m = new T.Mesh(G.build(), patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 'mob')); m.castShadow = m.receiveShadow = true; scene.add(m); scene.add(new T.Mesh(V.build(), patch(new T.MeshStandardMaterial({ color: 0xaac4c8, transparent: true, opacity: .28, roughness: .05 }), 'vidro')));
-}
-// Pessoas: um boneco articulado no próprio shader.
-export class Pessoas {
-  constructor(scene, max) {
-    const p = [], n = [], a = [], v = (P, N, k, c) => { p.push(...P); n.push(...N); a.push(k, c); };
-    // Corpo feito de anéis: [altura, meia-largura, meia-profundidade, desvio x, desvio z]
-    const anel = (R, k, cor, L = 12) => { const pt = (r, i) => { const t = i / L * 6.2832, x = Math.sin(t), z = Math.cos(t); return [[(r[3] || 0) + x * r[1], r[0], (r[4] || 0) + z * r[2]], x, z]; }; for (let q = 0; q < R.length - 1; q++) for (let i = 0; i < L; i++) { const A = R[q], B = R[q + 1], f = (r, i) => { const m = R.indexOf(r), a = R[Math.max(0, m - 1)], b = R[Math.min(R.length - 1, m + 1)], [P, x, z] = pt(r, i), dy = b[0] - a[0] || 1e-3, inc = -(b[1] - a[1] + b[2] - a[2]) / 2 / Math.abs(dy), N = new T.Vector3(x / Math.max(r[1], .01) * .1, 0, z / Math.max(r[2], .01) * .1).normalize(); N.y = clamp(inc, -3, 3) * Math.sign(dy); N.normalize(); return [P, N.toArray()]; }, a0 = f(A, i), a1 = f(A, i + 1), b0 = f(B, i), b1 = f(B, i + 1), T3 = B[0] > A[0] ? [a0, a1, b1, a0, b1, b0] : [a0, b1, a1, a0, b0, b1]; for (const [P, N] of T3) v(P, N, k, cor); } };
-    const geo = (g, k, cor) => { g = g.toNonIndexed(); const P = g.attributes.position.array, N = g.attributes.normal.array; for (let i = 0; i < P.length; i += 3) v([P[i], P[i + 1], P[i + 2]], [N[i], N[i + 1], N[i + 2]], k, cor); }, bola = (rx, ry, rz, x, y, z, k, cor, s = 10, t = 7) => geo(new T.SphereGeometry(1, s, t).scale(rx, ry, rz).translate(x, y, z), k, cor);
-    anel([[.86, .02, .02], [.87, .13, .1], [.93, .16, .118], [1, .152, .11]], 0, 2, 16);
-    anel([[.955, .163, .121], [1, .158, .114], [1.09, .14, .1], [1.2, .155, .11, 0, .004], [1.31, .178, .12, 0, .006], [1.385, .186, .112, 0, -.004], [1.43, .168, .09, 0, -.012], [1.452, .13, .078, 0, -.014], [1.468, .088, .066, 0, -.014], [1.482, .062, .058, 0, -.01]], 0, 1, 16);
-    anel([[1.45, .054, .054, 0, -.008], [1.5, .047, .05, 0, 0], [1.57, .046, .05, 0, .004]], 0, 3, 10);
-    anel([[1.502, .012, .012, 0, .05], [1.51, .034, .034, 0, .04], [1.535, .055, .062, 0, .024], [1.57, .066, .08, 0, .012], [1.62, .074, .09, 0, .006], [1.67, .076, .093, 0, 0], [1.71, .068, .084, 0, -.004], [1.745, .04, .05, 0, -.006], [1.755, .003, .003, 0, -.006]], 0, 3, 16);
-    geo(new T.ConeGeometry(.014, .05, 5).rotateX(-.32).translate(0, 1.617, .1), 0, 3); for (const s of [1, -1]) bola(.012, .026, .018, s * .077, 1.615, -.004, 0, 3, 6, 5);
-    geo(new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, 1.62).rotateX(-.62).scale(.086, .104, .106).translate(0, 1.664, -.006), 0, 5); anel([[1.545, .05, .03, 0, -.045], [1.6, .078, .06, 0, -.036], [1.67, .082, .07, 0, -.03]], 0, 5, 10);
-    anel([[1.35, .07, .02, 0, -.137], [1.43, .096, .04, 0, -.1], [1.53, .092, .056, 0, -.046], [1.64, .088, .07, 0, -.032]], 0, 6, 12);
-    geo(new T.CapsuleGeometry(.1, .17, 4, 10).scale(1.18, 1, .62).translate(0, 1.22, -.165), 0, 7); for (const s of [1, -1]) geo(new T.TorusGeometry(.115, .012, 4, 12, 3.3).rotateZ(-.1).rotateY(Math.PI / 2).translate(s * .095, 1.33, .012), 0, 7);
-    for (const s of [1, -1]) {
-      const L = s > 0 ? 1 : 2, x = s * .083; anel([[.44, .056, .062, x], [.5, .062, .068, x, .004], [.66, .076, .082, x], [.82, .088, .096, x], [.92, .082, .09, x]], L, 2); anel([[.06, .054, .062, x, .004], [.1, .05, .058, x], [.3, .055, .064, x, -.008], [.42, .058, .064, x], [.52, .058, .064, x, .002]], L + 2, 2);
-      anel([[.0, .044, .13, x, .045], [.022, .047, .136, x, .046], [.03, .043, .128, x, .044], [.062, .041, .105, x, .026], [.095, .036, .05, x, -.004], [.11, .03, .036, x, -.006]], L + 2, 4);
-      const b = s * .2; anel([[1.12, .042, .045, b + s * .012], [1.2, .045, .049, b + s * .008], [1.31, .048, .055, b], [1.38, .045, .053, b - s * .012], [1.418, .033, .04, b - s * .026], [1.436, .004, .004, b - s * .036]], L + 4, 1, 10); anel([[.905, .024, .029, b + s * .022, .012], [.96, .029, .034, b + s * .02, .008], [1.07, .037, .041, b + s * .014], [1.15, .037, .041, b + s * .012]], L + 6, 8, 10);
-      bola(.017, .046, .036, b + s * .022, .868, .018, L + 6, 3, 8, 6); bola(.013, .036, .025, b + s * .018, .818, .024, L + 6, 3, 8, 5); bola(.01, .032, .012, b + s * .012, .862, .055, L + 6, 3, 6, 4);
-    }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('aP', new T.Float32BufferAttribute(a, 2)); this.tri = p.length / 9;
-    const at = s => new T.InstancedBufferAttribute(new Float32Array(max * s), s); this.iS = at(4); this.iA = at(3); this.iB = at(3); this.iE = at(1); for (const k of ['iS', 'iA', 'iB', 'iE']) g.setAttribute(k, this[k]);
-    // iE escolhe o aspeto: cabelo comprido, mochila, mangas, cor do cabelo e barba
-    const VP = 'attribute vec2 aP;attribute vec4 iS;attribute vec3 iA,iB;attribute float iE;varying vec3 vC;varying vec3 vL;varying vec4 vQ;vec3 rx(vec3 p,float y,float a){float c=cos(a),s=sin(a);p.y-=y;return vec3(p.x,y+p.y*c+p.z*s,-p.y*s+p.z*c);}\n';
-    const POSE = 'float am=iS.y,ph=iS.x,k=aP.x,sg=mod(k,2.)>.5?1.:-1.;float hip=sin(ph)*sg*am*.62,kn=max(0.,sin(ph+(sg>0.?0.:3.1416)+1.9))*am*1.05,om=hip*.8-iS.z*2.6,co=-(.16+am*.75+iS.z*.35);float e1=fract(iE*7.13),e2=fract(iE*13.7),e3=fract(iE*29.3),e4=fract(iE*51.9);';
-    const MOVE = 'if(k>.5&&k<2.5)transformed=rx(transformed,.9,-hip);else if(k>2.5&&k<4.5){transformed=rx(transformed,.48,kn);transformed=rx(transformed,.9,-hip);}else if(k>4.5){if(k>6.5)transformed=rx(transformed,1.14,co);transformed=rx(transformed,1.4,om);}else if(transformed.y>1.05){float tw=sin(ph)*am*.1;transformed.xz=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*transformed.xz;}if(aP.y>5.5&&aP.y<6.5&&e1<.55)transformed=vec3(0.,1.62,0.);if(aP.y>6.5&&aP.y<7.5&&e2<.72)transformed=vec3(0.,1.2,0.);if(aP.y>4.5&&aP.y<5.5&&position.y>1.64)transformed+=normal*(.004+.007*fract(sin(dot(floor(position*60.),vec3(12.9,78.2,37.7)))*437.5))*(.5+e4);transformed.y+=abs(sin(ph))*am*.035;';
-    const m = patch(new T.MeshStandardMaterial({ roughness: .85 }), 'gente', {
-      vp: VP, vn: POSE + 'if(k>.5&&k<2.5)objectNormal=rx(objectNormal,0.,-hip);else if(k>2.5&&k<4.5)objectNormal=rx(objectNormal,0.,kn-hip);else if(k>6.5)objectNormal=rx(objectNormal,0.,co+om);else if(k>4.5)objectNormal=rx(objectNormal,0.,om);',
-      vb: 'vL=position;vQ=vec4(aP.y,k,e1<.55?e4:0.,e3);vec3 pele=mix(vec3(.62,.36,.25),vec3(.13,.065,.04),iS.w),cab=iS.w>.45||e3<.45?vec3(.022,.016,.013):e3<.75?vec3(.07,.038,.02):e3<.9?vec3(.26,.15,.06):vec3(.33,.32,.31);' + MOVE + 'float q=aP.y;vC=q<1.5?iA:q<2.5?iB:q<3.5?pele:q<4.5?(e4<.5?vec3(.03):vec3(.6,.58,.54)):q<6.5?cab:q<7.5?mix(iB,vec3(.05,.06,.07),.6):e3<.5?pele:iA;', fp: 'varying vec3 vC;varying vec3 vL;varying vec4 vQ;',
-      fc: `diffuseColor.rgb=vC;float q=vQ.x;vec3 l=vL;
-if(q>2.5&&q<3.5&&l.y>1.5&&l.z>.03){float X=abs(l.x);vec2 o=vec2(X-.03,l.y-1.632);float olho=smoothstep(1.15,.85,length(o/vec2(.0128,.0056)));diffuseColor.rgb*=1.-.4*smoothstep(1.7,.6,length(o/vec2(.02,.015)));diffuseColor.rgb=mix(diffuseColor.rgb,vC*.25+vec3(.3),olho);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.018,.012),smoothstep(.0066,.005,length(o))*olho);
-float s=smoothstep(1.2,.8,length((vec2(X,l.y)-vec2(.031,1.653+.12*(X-.03)))/vec2(.02,.0042)));diffuseColor.rgb=mix(diffuseColor.rgb,vC*.18,s*.85);
-float b=smoothstep(1.2,.75,length((vec2(X,l.y)-vec2(0.,1.562))/vec2(.024,.0065)));diffuseColor.rgb=mix(diffuseColor.rgb,vC*vec3(.72,.4,.38),b);diffuseColor.rgb*=1.-.3*smoothstep(.0016,.0004,abs(l.y-1.562))*step(X,.022);
-diffuseColor.rgb*=mix(vec3(1.),vec3(1.1,.92,.88),smoothstep(.03,.0,length(vec2(X-.045,l.y-1.595))));
-if(vQ.z>.62)diffuseColor.rgb*=1.-.62*smoothstep(1.592,1.572,l.y+.35*max(0.,.03-X)*step(1.565,l.y))*(.8+.2*h21(floor(l.xy*900.)));}
-if(q>4.5&&q<6.5)diffuseColor.rgb*=.65+.6*vn(vec2(atan(l.x,l.z)*22.,l.y*9.));
-if(q<1.5&&vQ.y<.5){diffuseColor.rgb*=.86+.22*vn(l.xy*vec2(16.,9.)+l.z*8.);if(vQ.w>.5&&l.z>0.){diffuseColor.rgb*=1.-.5*smoothstep(.004,.001,abs(l.x));vec2 bt=vec2(l.x-.009,mod(l.y,.085)-.042);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7),smoothstep(.0055,.004,length(bt)));}diffuseColor.rgb*=1.-.35*smoothstep(.012,.0,l.y-.955)-.3*smoothstep(1.458,1.47,l.y);}
-if(q>1.5&&q<2.5){diffuseColor.rgb*=.84+.26*vn(vec2(l.x*26.+l.z*13.,l.y*11.));if(vQ.y>.5)diffuseColor.rgb*=1.-.3*smoothstep(.004,.001,abs(l.z));}
-if(q>7.5&&vQ.w<.5&&l.y>1.09)diffuseColor.rgb*=.75;
-if(q>3.5&&q<4.5&&l.y<.026)diffuseColor.rgb=mix(vec3(.55),vec3(.03),step(vC.r,.2)*.8);`,
-      fr: 'roughnessFactor=vQ.x>2.5&&vQ.x<3.5?.58:vQ.x>4.5&&vQ.x<6.5?.5:.9;',
-    });
-    this.G = new Grupo(scene, g, m, max, { sombra: 1 });
-    const dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); dm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + POSE + MOVE); }; dm.customProgramCacheKey = () => 'genteS'; this.G.m.customDepthMaterial = dm; // a sombra acompanha o passo
-  }
-  zero() { this.G.zero(); }
-  put(p) { const i = this.G.put(p.x, p.y, p.z, p.a, p.t || 1); if (i < 0) return; this.iS.setXYZW(i, p.f, p.amp, p.br || 0, p.pele); this.iA.setXYZ(i, ...p.c1); this.iB.setXYZ(i, ...p.c2); this.iE.setX(i, p.est ??= Math.random()); }
-  fim() { this.G.fim(); this.iS.needsUpdate = this.iA.needsUpdate = this.iB.needsUpdate = this.iE.needsUpdate = true; }
 }
 export class Comboio {
   constructor(scene) {

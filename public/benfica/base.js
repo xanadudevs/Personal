@@ -3,7 +3,7 @@ import * as T from './three.js';
 export { T };
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 },
-  uLuz: { value: null }, uWorld: { value: new T.Vector2(1760, 1310) },
+  uLuz: { value: null }, uPo: { value: new T.Vector4() }, uPh: { value: new T.Vector4() }, uSa: { value: new T.Vector4(0, 1, 0, 0) }, uSb: { value: new T.Vector4() }, uSc: { value: new T.Vector4(0, 0, 1, 0) }, uSd: { value: new T.Vector2() }, uDen: { value: 0 }, uWorld: { value: new T.Vector2(1760, 1310) },
   uSun: { value: new T.Vector3(0, 1, 0) }, uGlow: { value: new T.Color(1, .8, .6) },
   uCube: { value: null }, uCubeOn: { value: 0 }, uLamp: { value: new T.Color(1, .72, .42) },
 };
@@ -28,7 +28,7 @@ export const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function rnd(seed) { let s = seed >>> 0 || 1; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export const GL = `
-uniform float uTime,uNight,uWet,uRain,uCubeOn; uniform sampler2D uLuz; uniform vec2 uWorld; uniform vec3 uSun,uGlow,uLamp;
+uniform float uDen,uTime,uNight,uWet,uRain,uCubeOn; uniform sampler2D uLuz; uniform vec2 uWorld; uniform vec3 uSun,uGlow,uLamp;
 varying vec3 vW;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
@@ -71,6 +71,9 @@ export function patch(m, key, o = {}) {
   return m;
 }
 export const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); f && f(g, w, h); return c; };
+// Depois de enviados para a placa gráfica, os dados do que não mexe saem da memória.
+export const solta = g => { const n = g.attributes.normal; if (n?.array instanceof Float32Array) g.setAttribute('normal', new T.BufferAttribute(Int8Array.from(n.array, v => Math.round(clamp(v, -1, 1) * 127)), 3, true)); const f = function () { this.array = null; }; for (const k in g.attributes) g.attributes[k].onUpload(f); g.index?.onUpload(f); return g; };
+export const soltaTela = t => { t.onUpdate = () => { t.image.width = t.image.height = 1; t.onUpdate = null; }; return t; };
 export function tex(c, o = {}) { const t = new T.CanvasTexture(c); t.colorSpace = o.lin ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = 8; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
 // Várias telas numa só textura em camadas. O canal alfa vem de uma segunda tela.
 export function arrayTex(list, size, lin) {
