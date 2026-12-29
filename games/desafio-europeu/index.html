@@ -476,9 +476,10 @@ const ASW={AV:3,MC:4,DF:1.5};
 function pickAssist(L,no){const c=L.filter(x=>x&&x.r!=='GR'&&x.n!==no);if(!c.length||Math.random()>.77)return null;let r=Math.random()*c.reduce((a,x)=>a+ASW[x.r]*x.w,0),i=0;while(i<c.length-1&&(r-=ASW[c[i].r]*c[i].w)>0)i++;return c[i]}
 const asXi=xi=>xi.map((x,i)=>x&&{n:x.name,r:x.pos,w:x.sk/70,i}),asSq=c=>xiOf(c).filter(o=>!o.sub&&!o.p.inj).map(o=>({n:o.p.name,r:o.r,w:o.p.sk/70*(o.p.a?.5+o.p.a.pas/20:1),id:o.p.id}));
 function rateTeam(c,evs,s,gf,ga){
-  const r={},res=gf>ga?.5:gf<ga?-.5:0;
+  /* each man's day is drawn once per match, so that half-time and full-time marks agree */
+  const dy=c.day||(c.day={}),day=p=>dy[p.id]??(dy[p.id]=R(-.7,.7)),r={},res=gf>ga?.5:gf<ga?-.5:0;
   xiOf(c).forEach(o=>{const p=o.p,role=o.r;
-    let x=6+res+(p.sk-72)/18+R(-.7,.7)+(POSF[p.pos][role]<1?-.6:0)-(o.sub?.2:0);const gl=evs.filter(e=>e.side===s&&e.goal&&e.pid===p.id).length;x+=gl*1.1+evs.filter(e=>e.side===s&&e.goal&&e.apid===p.id).length*.6-evs.filter(e=>e.side===s&&e.pen&&!e.goal&&e.pid===p.id).length*.8;
+    let x=6+res+(p.sk-72)/18+day(p)+(POSF[p.pos][role]<1?-.6:0)-(o.sub?.2:0);const gl=evs.filter(e=>e.side===s&&e.goal&&e.pid===p.id).length;x+=gl*1.1+evs.filter(e=>e.side===s&&e.goal&&e.apid===p.id).length*.6-evs.filter(e=>e.side===s&&e.pen&&!e.goal&&e.pid===p.id).length*.8;
     {const c=evs.filter(e=>e.card&&e.side===s&&e.pid===p.id);x-=c.some(e=>e.card==='r')?1.6:c.some(e=>e.card==='y')?.25:0}
     if(role==='GR')x+=(ga===0?1:-(ga-1)*.5)+evs.filter(e=>e.side!==s&&e.kind==='save').length*.25;
     if(role==='DF')x+=ga===0?.7:-(ga-1)*.35;if(role==='AV'&&!gl)x-=.3;
@@ -1626,7 +1627,7 @@ function resumeLive(){const M=match;if(!M)return;const L=M.meta.live;if(L){runSi
 function halfTime(){
   const M=match,L=M.meta.live,my=L.mySide,d=M.score[my]-M.score[1-my];setMsg('Intervalo',1);say(`Intervalo: ${M.meta.names[0]} ${M.score[0]}–${M.score[1]} ${M.meta.names[1]}.`);
   const opts=[['Elogiar o esforço da equipa',d>0?6:d===0?2:-3],['Exigir muito mais na 2.ª parte',d<0?6:d===0?3:-4],['Pedir calma e concentração',d>0?3:2]];
-  showModal(`<p class="mute">Intervalo · ${esc(M.meta.names[0])} ${M.score[0]}–${M.score[1]} ${esc(M.meta.names[1])}</p><h2>Palestra no balneário</h2><p>O que dizes aos jogadores?</p><div class="ans">${opts.map((o,k)=>`<button data-tk="${k}">${o[0]}</button>`).join('')}</div>${statsTable(matchStats(M.evs.filter(e=>e.m<M.min),L.st.poss),M.meta.names)}`);
+  showModal(`<p class="mute">Intervalo · ${esc(M.meta.names[0])} ${M.score[0]}–${M.score[1]} ${esc(M.meta.names[1])}</p><h2>Palestra no balneário</h2><p>O que dizes aos jogadores?</p><div class="ans">${opts.map((o,k)=>`<button data-tk="${k}">${o[0]}</button>`).join('')}</div>${ratingsTable(rateTeam(L.ctx,L.st.evs.filter(e=>e.m<M.min),my,M.score[my],M.score[1-my]),L.ctx,p=>liveCond(L,p,M.min))}${statsTable(matchStats(M.evs.filter(e=>e.m<M.min),L.st.poss),M.meta.names)}`);
   $('mbody').querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{const v=opts[+b.dataset.tk][1];L.moral=clamp(L.moral+v*2,0,100);
     showModal(`<h2>${v>0?'Os jogadores reagem bem':'A palestra não caiu bem'}</h2><p>${v>0?'A equipa sai do balneário motivada para a 2.ª parte.':'Há cabeças baixas no balneário. Talvez uma mudança tática ajude.'}</p><div class="row"><button class="go" id="h2go">Começar a 2.ª parte</button><button id="h2tac">Táticas e substituições</button></div>`);
     $('h2go').onclick=()=>{hideModal();resumeLive()};$('h2tac').onclick=()=>{tSel=null;drawTactics()}});
@@ -1708,9 +1709,9 @@ function sacked(){showModal(`<h2>Foste despedido</h2><p>A direção perdeu a con
 
 /* ---------- results, ratings, interview ---------- */
 const notaCol=x=>x>=8?'#1aa358':x>=7?'#4caf50':x>=6?'#c9a227':x>=5?'#e07b28':'#d9433b';
-function ratingsTable(rt,ctx){
+function ratingsTable(rt,ctx,cond){
   if(!rt||!ctx)return '';const rows=xiOf(ctx).filter(o=>rt[o.p.id]!=null);if(!rows.length)return '';const best=Math.max(...rows.map(o=>rt[o.p.id]));
-  return `<h3>Notas dos jogadores</h3><table>${rows.map(o=>`<tr><td><span class="pos ${o.r}">${o.r}</span></td><td>${esc(o.p.name)}${o.sub?' <span class="mute">(substituído)</span>':''}${rt[o.p.id]===best?' <span class="tag">Homem do jogo</span>':''}</td><td class="n"><span class="nota" style="background:${notaCol(rt[o.p.id])}">${rt[o.p.id].toFixed(1)}</span></td></tr>`).join('')}</table>`;
+  return `<h3>${cond?'Notas da 1.ª parte':'Notas dos jogadores'}</h3><table>${cond?'<tr><th></th><th>Jogador</th><th class="n">Condição</th><th class="n">Nota</th></tr>':''}${rows.map(o=>`<tr><td><span class="pos ${o.r}">${o.r}</span></td><td>${esc(o.p.name)}${o.sub?' <span class="mute">(substituído)</span>':''}${rt[o.p.id]===best?` <span class="tag">${cond?'Melhor em campo':'Homem do jogo'}</span>`:''}</td>${cond?(c=>`<td class="n ${c<65?'bad':''}">${c==null?'–':c+'%'}</td>`)(o.sub?null:cond(o.p)):''}<td class="n"><span class="nota" style="background:${notaCol(rt[o.p.id])}">${rt[o.p.id].toFixed(1)}</span></td></tr>`).join('')}</table>`;
 }
 function statsTable(st,names){
   if(!st)return '';const row=(l,a,b)=>`<tr><td class="n"><b>${a}</b></td><td class="mute" style="text-align:center">${l}</td><td><b>${b}</b></td></tr>`;
