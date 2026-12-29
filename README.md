@@ -58,7 +58,7 @@ Painel para o iPad com tudo o que é da casa em widgets. Usa a mesma chave
 No Safari do iPad: abrir `/casa`, partilhar, "Adicionar ao ecrã principal".
 
 - **Widgets**: Miúdos, Calendário, A seguir, Contas, Tarefas, Compras, Férias,
-  Impostos, Jantares, Tempo (Lisboa, open-meteo.com), Recados e Apps. "Arrumar" muda
+  Impostos, Jantares, Receitas, Tempo (Lisboa, open-meteo.com), Recados e Apps. "Arrumar" muda
   a ordem, o tamanho e o que aparece; fica guardado em cada aparelho.
 - **Sem dados repetidos**: Miúdos, Pagamentos e Viagens leem-se das próprias apps, que
   abrem dentro do painel. Só eventos, tarefas, compras, recados, jantares e os
@@ -66,6 +66,8 @@ No Safari do iPad: abrir `/casa`, partilhar, "Adicionar ao ecrã principal".
 - **Calendário**: junta com quem ficam os miúdos, feriados, notas, eventos, tarefas
   com prazo, pagamentos, prazos fiscais e viagens (`entriesBetween`, em `src/lib/casa.ts`).
 - **Tarefas que se repetem**: ao concluir, passam para a próxima data.
+- **Receitas**: as de base estão em `src/lib/receitas.ts`; as acrescentadas ou alteradas no
+  painel ficam em `HouseItem`. Passam ingredientes para as Compras e vão para os Jantares.
 - **Prazos fiscais** em `fiscalDates` (`src/lib/casa.ts`); rever quando a lei mudar.
 - **À vista de todos**: "Esconder valores" tira os montantes do painel, e as coisas
   privadas das viagens não contam para a mala. As apps abertas a partir do painel

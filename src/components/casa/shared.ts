@@ -41,6 +41,9 @@ export type Sheet =
   | { t: "dia"; date: string }
   | { t: "lista"; kind: "TAREFA" | "COMPRA" | "RECADO" }
   | { t: "jantares" }
+  | { t: "receitas" }
+  | { t: "receita"; title: string }
+  | { t: "receita-editar"; title?: string }
   | { t: "impostos" }
   | { t: "item"; item: Partial<HouseItemView> & { kind: string } };
 

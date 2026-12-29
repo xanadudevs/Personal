@@ -65,6 +65,18 @@ for o in sorted(L,key=lambda o:-o['k']):
     k=(sem(n),round(o['x']/30),round(o['z']/30))
     if k in visto:continue
     visto.add(k);rua.append([n,g,round(o['x'],1),round(o['z'],1)])
-json.dump({'fonte':'Overture Maps Foundation, places','colombo':col,'fontenova':fn,'rua':rua},open(sys.argv[2],'w'),ensure_ascii=False,separators=(',',':'))
+# oficinas, lavagens e bombas: onde se repara, pinta e lava o carro
+OF=[]
+for q in sorted(pq.read_table(sys.argv[1]).to_pylist(),key=lambda q:-q['confidence']):
+    t=(q['taxonomy'] or {}).get('primary');k={'automotive_repair':'o','tire_dealer_and_repair':'o','auto_glass_service':'o','gas_station':'b'}.get(t);n=q['names']['primary']
+    if not k or q['operating_status']=='permanently_closed' or q['confidence']<.6 or re.search('midas|teka|colombo|topcar|top car',sem(n)):continue
+    g=wkb.loads(q['geometry']) if isinstance(q['geometry'],bytes) else q['geometry'];a=((q['addresses'] or [{}])[0] or {}).get('freeform') or ''
+    x,z=(g.x-LO0)*KX,(LA0-g.y)*KZ
+    if 'olombo' in a or abs(x)>1650 or abs(z)>1200 or any(math.hypot(o[2]-x,o[3]-z)<60 for o in OF):continue
+    n=re.sub(r'^Estação de Serviço |^E\.S\. .*(?=Repsol)','',re.split(r' [-|] |, ',n)[0]);n=n.strip()
+    while len(n)>26:n=re.sub(r'( de| &)?$','',n.rsplit(' ',1)[0])
+    OF.append([n,k,round(x,1),round(z,1)])
+json.dump({'oficinas':OF,'fonte':'Overture Maps Foundation, places','colombo':col,'fontenova':fn,'rua':rua},open(sys.argv[2],'w'),ensure_ascii=False,separators=(',',':'))
 for f in (0,1,2):print(f,sum(v[2]==f for v in col),' '.join(v[0]+('' if v[5] else '?')+':'+v[1]+',' for v in col if v[2]==f))
 print('FN',len(fn),[v[0]+':'+v[1] for v in fn]);print(len(rua),[r[0] for r in rua[:60]])
+print(len(OF),[o[:2] for o in OF])
