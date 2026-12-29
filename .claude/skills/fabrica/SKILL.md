@@ -11,7 +11,7 @@ decisões `respondida`. Depois, sem pedido, pega no primeiro `pronto` da fila, o
 primeiro `novo`. Se houver um `por validar` sem resposta, não comeces outro. Um pedido novo do
 dono fica registado na fila entretanto.
 
-1. **Triagem.** Traz o `main` para o ramo. Lê o código em causa. Escreve o pedido em
+1. **Triagem.** Traz o `main` para o ramo. Lê o código em causa. Escreve o pedido no
    painel com o porquê e "aceite quando" (coisas que se podem ver ou testar).
    Decide sozinho o que tiver resposta óbvia. Só perguntas ao dono o que mudar o resultado;
    nesse caso fica `falta decidir` e perguntas já, tudo de uma vez.
@@ -22,8 +22,8 @@ dono fica registado na fila entretanto.
    resolver, para e explica o que sabes. Nunca enfraqueças um teste para ele passar.
 4. **Rever.** Usa a skill `code-review` sobre a diferença para o `main` e corrige o que for
    verdade. Se mudaste código, volta ao passo 3.
-5. **Cartão.** Envia só o ramo e marca `por validar`. Põe no painel uma decisão por novidade. Diz em poucas linhas o que mudou, como
-   experimentar e o que não foi testado. Uma pergunta de sim/não por novidade.
+5. **Cartão.** Envia só o ramo e marca `por validar`. Põe no painel uma decisão
+   por novidade. Diz em poucas linhas o que mudou, como experimentar e o que não foi testado. Uma pergunta de sim/não por novidade.
 6. **Fechar.** Sim: junta ao `main`, confirma que o site tem a versão nova. Não: `git revert`
    e pergunta-se o motivo, se não foi dito. Fecha a decisão no painel e passa o pedido a `feito`.
 7. **Aprender.** Houve uma falha que se pode repetir, ou um "não"? De preferência acrescenta
