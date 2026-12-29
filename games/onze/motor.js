@@ -325,4 +325,6 @@ function step(dt){const M=match;M.t+=dt;
 function refs(dt){const M=match,b=M.ball,[r,a,c]=M.refs,tx=clamp(b.x-9,8,97),ty=clamp(b.y+(b.y>34?-9:9),6,62);go(r,dt,tx,ty,6);r.x+=r.vx*dt;r.y+=r.vy*dt;const l0=105-offLine(1),l1=offLine(0);for(const[q,x,y]of[[a,Math.min(l0,b.x,52.5),-1.3],[c,Math.max(l1,b.x,52.5),69.3]]){go(q,dt,clamp(x,0,105),y,6.5,y<0?0:Math.PI);q.x+=q.vx*dt;q.y=y;q.vy=0}}
 /* substituições e tática, a partir da pausa */
 function substitute(s,i,x){const M=match,p=M.pl[s][i];if(M.subs[s]>=5||p.off)return false;M.subs[s]++;M.bench[s]=M.bench[s].filter(q=>q!==x);const no=20+M.subs[s]*2+(hsh(x.name)%2),yc=0;dress(p,x,no);p.cap=false;p.yc=yc;return true}
+/* antes do jogo mexe-se à vontade, sem gastar substituições */
+function setEleven(s,xi){const M=match,L=roster(M.o.teams[s]);M.pl[s].forEach((p,i)=>{const c=p.cap;dress(p,xi[i],NUM[i]);p.cap=c});M.pl[s].forEach(p=>p.cap=false);M.pl[s].slice().sort((a,b)=>b.sk-a.sk)[0].cap=true;M.bench[s]=L.filter(x=>!xi.includes(x)).sort((a,b)=>b.sk-a.sk).slice(0,9)}
 function setForm(s,f){const M=match,S0=slotsOf(f);M.form[s]=f;M.pl[s].forEach((p,i)=>{p.hu=clamp(S0[i].v*105,2,60);p.hv=S0[i].u*68;p.role=roleOf(S0[i],i)})}
