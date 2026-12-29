@@ -221,7 +221,8 @@ prédios e o relevo reais. Equipas, armas e lojas são inventadas. Sem servidor.
   combate, bots), `armas.js` (valores), `cidade.js`, `modelos.js`, `som.js`, `jogo.js`.
 - **Mapa**: `games/nortada/mapa/refazer.sh` volta a gerar `mapa.js` (ODbL).
 - **Testes** em `games/nortada/testes`: `node mundo.mjs`, `node partidas.mjs [n] [dificuldade]`
-  (partidas só com bots, para medir o equilíbrio) e `node fluxo.js` (precisa do Playwright).
+  (partidas só com bots, para medir o equilíbrio), `node ordens.mjs` e `node fluxo.js` (precisa do Playwright).
+- `games/nortada/DIARIO.md` tem as melhorias diárias, que só chegam ao `main` depois de aprovadas uma a uma.
 
 ## Estado
 Primeiro deploy na Vercel.
