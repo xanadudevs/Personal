@@ -1,39 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { PEOPLE, REPEATS, addDays, entriesBetween, type HouseItemView } from "@/lib/casa";
-import { DinnerInput, Dinners, ItemRow, Month, QuickAdd, TaxRow, useTaxRows } from "./widgets";
+import { RecipeForm, RecipeList, RecipeView } from "./receitas";
+import { Shell } from "./shell";
+import { DinnerInput, Dinners, ItemRow, Month, QuickAdd, RecipeLink, TaxRow, useTaxRows } from "./widgets";
 import { WHO, longDate, money, sortedItems, useCasa, whoOn, type Sheet } from "./shared";
-
-function Shell({ title, wide, onClose, children, actions }: { title: string; wide?: boolean; onClose: () => void; children: ReactNode; actions?: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current!;
-    if (!d.open) d.showModal();
-    return () => d.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={`sheet ${wide ? "wide" : ""}`}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => e.target === ref.current && onClose()}
-    >
-      <div className="sheet-in">
-        <header>
-          <h2>{title}</h2>
-          {actions}
-          <button className="btn" onClick={onClose}>Fechar</button>
-        </header>
-        <div className="sheet-body">{children}</div>
-      </div>
-    </dialog>
-  );
-}
 
 const LISTS = {
   TAREFA: { title: "Tarefas", placeholder: "Nova tarefa" },
@@ -41,7 +13,7 @@ const LISTS = {
   RECADO: { title: "Recados", placeholder: "Novo recado" },
 };
 
-export function SheetView({ sheet, onClose }: { sheet: Sheet; onClose: () => void }) {
+export function SheetView({ sheet, onClose, onRecipeSaved }: { sheet: Sheet; onClose: () => void; onRecipeSaved: (title: string | null) => void }) {
   switch (sheet.t) {
     case "app":
       return (
@@ -53,6 +25,12 @@ export function SheetView({ sheet, onClose }: { sheet: Sheet; onClose: () => voi
       return <Shell title="Calendário" wide onClose={onClose}><div className="cal-big"><Month big /></div></Shell>;
     case "jantares":
       return <Shell title="Jantares" onClose={onClose}><Dinners n={14} /></Shell>;
+    case "receitas":
+      return <RecipeList onClose={onClose} />;
+    case "receita":
+      return <RecipeView title={sheet.title} onClose={onClose} />;
+    case "receita-editar":
+      return <RecipeForm title={sheet.title} onClose={onClose} onRenamed={onRecipeSaved} />;
     case "dia":
       return <Day date={sheet.date} onClose={onClose} />;
     case "impostos":
@@ -126,7 +104,7 @@ function Day({ date, onClose }: { date: string; onClose: () => void }) {
         )}
       </ul>
       {list.length === 0 && <p className="empty">Nada marcado neste dia.</p>}
-      <label className="dinner-day">Jantar <DinnerInput date={date} /></label>
+      <label className="dinner-day">Jantar <DinnerInput date={date} /><RecipeLink date={date} /></label>
       <div className="split">
         <button className="btn" onClick={() => open({ t: "dia", date: addDays(date, -1) })}>Dia anterior</button>
         <button className="btn" onClick={() => open({ t: "dia", date: addDays(date, 1) })}>Dia seguinte</button>

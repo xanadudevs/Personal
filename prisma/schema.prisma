@@ -293,7 +293,7 @@ model GameRound {
 // ou Viagens fica aqui, numa só tabela; `kind` diz o que é (src/lib/casa.ts).
 model HouseItem {
   id        String    @id @default(cuid())
-  kind      String // EVENTO | TAREFA | COMPRA | RECADO | REFEICAO | FISCAL
+  kind      String // EVENTO | TAREFA | COMPRA | RECADO | REFEICAO | FISCAL | RECEITA
   title     String
   date      String? // AAAA-MM-DD (evento, prazo da tarefa, dia do jantar)
   endDate   String? // só eventos de vários dias
