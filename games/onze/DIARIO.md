@@ -20,9 +20,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Treino livre, sem adversário
 - Vibração no comando nos remates, ferros e golos
 - Melhores assistências na taça e no campeonato
-- Escolher quem marca livres, cantos e penáltis
-- Onze inicial e tática antes do jogo
-- Guardar o jogo a meio
+- Cansaço que conte mais e trocas do adversário
+- Mudar de campo ao intervalo
+- Golo do dia: rever o melhor golo no fim do jogo
 
 ## Rondas
 ### 2026-12-27, pedido do dono (validado: sim): gráficos novos do motor
@@ -49,3 +49,8 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Melhores marcadores da taça e do campeonato
 - Mais cantos e lançamentos: extremos abertos, cortes para a linha e defesas para
   canto (cantos de cerca de 1 para 2 por jogo, lançamentos de 0,7 para 1,6)
+
+### 2026-12-29 (por validar)
+- Escolher quem marca livres, cantos e penáltis, no ecrã da equipa
+- Onze e tática antes do jogo, guardados por equipa
+- Continuar um jogo deixado a meio (só para um jogador; recomeça com bola ao centro)
