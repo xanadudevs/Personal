@@ -50,7 +50,7 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Mais cantos e lançamentos: extremos abertos, cortes para a linha e defesas para
   canto (cantos de cerca de 1 para 2 por jogo, lançamentos de 0,7 para 1,6)
 
-### 2026-12-29 (por validar)
+### 2026-12-29 (validada: dois sim, um não)
 - Escolher quem marca livres, cantos e penáltis, no ecrã da equipa
 - Onze e tática antes do jogo, guardados por equipa
-- Continuar um jogo deixado a meio (só para um jogador; recomeça com bola ao centro)
+- Retirado (não): continuar um jogo deixado a meio. Não voltar a propor
