@@ -30,18 +30,25 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
-- Semáforos, paragens e ecopontos também irem abaixo
 - Espelhos laterais e mãos no volante, na vista de dentro
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
-- Piscas do carro do jogador e buzina a afastar quem está à frente
 - Estacionar: desafio com pontuação pela precisão
 - Carro a sujar-se fora de estrada, e lavagem
 - Escolher o carro no menu e guardar uma garagem
 - Fotografia: parar o jogo e enquadrar livremente
 - Mais serviços: táxi com várias paragens, reboque
-- Trovoada e nevoeiro
 
 ## Rondas
+### 2026-12-30, fim da tarde (por validar)
+- Semáforos, paragens e ecopontos vão abaixo quando se bate (`Tombaveis` em `objetos.js`, teste `tombar`), commit d476740.
+  Semáforo caído fica apagado e os carros deixam de lhe obedecer; paragem caída fica sem autocarros até voltar ao sítio
+- A buzina faz o carro da frente encostar e abrandar; o carro do jogador e o trânsito têm piscas do lado certo
+  (teste `piscas`), commit a81cd4a
+- Trovoada e nevoeiro, no menu "Tempo" ou com G (`tempo.js`, teste `trovoada`), commit 45cd4c9
+
+42 testes em 42. Peso em Leve, chão seco, sem placa gráfica: 311 ms antes, 313 depois (média de três medições).
+Em Alta, 446 antes e 444 depois.
+
 ### 2026-12-30, segunda (validada: dois sim)
 Pedido do dono: "PBR texture and planar reflection".
 - Materiais: nove materiais fotografados com relevo e aspereza próprios (teste `materiais`), commit dc9f659
