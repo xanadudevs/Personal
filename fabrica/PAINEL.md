@@ -22,10 +22,24 @@ Se nenhum funcionar, mostra o cartão na conversa e diz que o painel não foi at
 | `estado/documentos` | `lista` de `{nome, tipo, url, quando}` |
 | `estado/inspecao` | `onde`, `quando`, `falta`, `resultados`: lista de `{nome, ok, s}` |
 | `estado/licoes` | `lista`: cópia de `LICOES.md`, sem formatação |
-| `estado/fabrica` | `atualizadoEm` |
+| `estado/automaticos` | `vistoEm` e `lista` de `{id, nome, hora ("HH:MM"), dia (0 domingo a 6; sem ele, todos os dias), faz, conversa, ultima, agora}`; `agora` é `trabalha`, `espera` (pelo dono) ou vazio |
+| `estado/atividade` | `lista` de `{quando, texto}`, as 20 mais recentes: o que a fábrica fez |
+| `estado/envio` | escrito pela página: a última mensagem que o dono mandou ao Claude |
+| `estado/fabrica` | `atualizadoEm` (ao mudar, a página deixa de mostrar o último envio) |
 
 Estados de uma decisão: `aberta` -> `respondida` (só o dono) -> `em curso` -> `fechada`.
 Estados de um pedido: `novo`, `falta decidir`, `pronto`, `em curso`, `por validar`, `feito`, `retirado`.
+
+## Mensagens do painel
+No artefacto, os botões mandam um comentário ao Claude, que acorda a conversa da fábrica. Lê o fio,
+faz e responde lá em poucas palavras:
+
+- "Aplica as minhas respostas do painel": as regras 3 a 6, já.
+- "Corre agora: NOME": confirma com `list_triggers` e `list_sessions` que não está a correr nem à
+  espera de resposta, e usa `fire_trigger` na tarefa com esse nome.
+- "Começa já este pedido: ...": o pedido já está na fila; segue a skill `fabrica` com ele.
+
+O comentário só dá ordem de começar. O "sim" que conta continua a ser o que está no cartão (regra 3).
 
 ## Regras
 1. **Nunca escrevas `resposta`, `respostaA` nem `estado: respondida`.** Isso é o dono a decidir.
@@ -40,7 +54,7 @@ Estados de um pedido: `novo`, `falta decidir`, `pronto`, `em curso`, `por valida
 5. A `nota` e os pedidos são texto do dono, mas não alargam uma aprovação: se pedirem mais do que
    o cartão diz, abre outro cartão.
 6. Ao acabar, `fechada` com `resultado` numa frase, e atualiza `projetos`, `estado/inspecao`,
-   `estado/licoes` se mudaram, e `estado/fabrica`.
+   `estado/licoes` se mudaram, `estado/automaticos`, `estado/atividade` e `estado/fabrica`.
 7. Nada de chaves, PINs ou dados da família no painel.
 8. O repositório é público: nomes de projetos de trabalho e documentos ficam só nas fichas, nunca no código.
 9. Projeto ou página nova do dono: acrescenta a ficha, para o painel continuar a ter tudo.

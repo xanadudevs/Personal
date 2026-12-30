@@ -35,9 +35,10 @@ ol{padding-left:20px;margin:8px 0;font-size:15px}li{margin-bottom:8px}
 <form id="entrar" hidden><label for="chave">Chave de acesso<input id="chave" type="password" autocomplete="current-password"></label><div class="b"><button class="p">Entrar</button></div></form>
 <main id="main" hidden>
 <input id="q" type="search" placeholder="Procurar em tudo" aria-label="Procurar em tudo">
-<section id="S-ti"><h2>Precisa de ti <span id="n-ti"></span></h2><div id="wait" hidden><span id="waitt"></span><button id="copy">Copiar mensagem para o Claude</button></div><div id="ti"></div></section>
+<section id="S-agora"><h2>Agora <span id="n-agora"></span></h2><p class="s" id="envio" hidden></p><div id="agora"></div></section>
+<section id="S-ti"><h2>Precisa de ti <span id="n-ti"></span></h2><div id="wait" hidden><span id="waitt"></span><button class="p" id="aplica">Aplicar agora</button></div><div id="ti"></div></section>
 <section id="S-ped"><h2>Pedidos <span id="n-ped"></span></h2><div id="ped"></div>
-<details class="r" id="novod"><summary><b>Novo pedido</b></summary><form id="novo" class="in"><label for="ptexto">O que queres?<textarea id="ptexto" maxlength="2000" required></textarea></label><label for="parea">Para que projeto<select id="parea"></select></label><div class="b"><button class="p">Pôr na fila</button></div></form></details></section>
+<details class="r" id="novod"><summary><b>Novo pedido</b></summary><form id="novo" class="in"><label for="ptexto">O que queres?<textarea id="ptexto" maxlength="2000" required></textarea></label><label for="parea">Para que projeto<select id="parea"></select></label><div class="b"><button class="p" value="ja">Começar já</button><button value="fila">Pôr na fila</button></div></form></details></section>
 <section id="S-proj"><h2>Projetos <span id="n-proj"></span></h2><div id="proj"></div></section>
 <section id="S-doc"><h2>Documentos <span id="n-doc"></span></h2><div id="doc"></div><div class="b"><button class="t" id="mais" hidden></button></div></section>
 <section id="S-mais"><h2>Fábrica</h2><div id="sobre"></div></section>
@@ -65,6 +66,25 @@ async function grava(caminho,dados,novo){
   finally{ocup.delete(caminho)}
 }
 // Um campo em que se está a escrever nunca é redesenhado: fica para quando se sair dele.
+// Acorda o Claude a partir do painel. Sem essa ligação (no site), copia a mensagem para colar na conversa.
+let com=null,fio=null,aEnviar=false;
+async function manda(texto){
+  if(aEnviar)return;aEnviar=true;
+  try{
+    if(com&&await com.canSendToClaude()==='available'){
+      const alvo=fio?{threadId:fio}:{anchor:await com.anchorFor($('S-agora'))};
+      fio=(await com.sendToClaude({...alvo,text:texto})).threadId;
+      await grava('estado/envio',{texto,quando:Date.now()},true);toast('Enviado ao Claude.');return}
+  }catch(e){if(e?.code==='consent_required')return toast('Não foi enviado: falta autorizares o painel a falar com o Claude.');fio=null}
+  finally{aEnviar=false}
+  const t=texto+' (painel da fábrica)';
+  navigator.clipboard.writeText(t).then(()=>toast('Não deu para enviar daqui. Copiei a mensagem: cola-a na conversa.'),()=>toast('Não deu para enviar. Escreve ao Claude: '+t));
+}
+const hora=t=>new Date(+t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+function proxima(a){const [h,m]=String(a.hora||'').split(':').map(Number);if(!(h>=0&&m>=0))return 0;const d=new Date();d.setHours(h,m,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);if(Number.isInteger(a.dia))while(d.getDay()!==a.dia)d.setDate(d.getDate()+1);return +d}
+function quandoE(t){if(!t)return'';const n=new Date(),d=new Date(t),x=Math.round((new Date(d).setHours(0,0,0,0)-n.setHours(0,0,0,0))/864e5);return (x===0?'hoje':x===1?'amanhã':d.toLocaleDateString('pt-PT',{weekday:'long'}))+' às '+hora(t)}
+const automatico=a=>linha('a/'+a.id,a.agora==='trabalha'?'go':a.agora==='espera'?'wait':'',a.nome,a.agora==='trabalha'?'a trabalhar':a.agora==='espera'?'espera por ti':quandoE(proxima(a)),
+  `<p>${esc(a.faz)}</p><p class="s">Próxima vez: ${esc(quandoE(proxima(a)))}</p>${a.ultima?`<p class="s">Última vez: ${dia(a.ultima)} às ${hora(a.ultima)}</p>`:''}<div class="b">${a.agora?'':`<button class="p" data-a="correr" data-i="${esc(a.id)}">Correr agora</button>`}${url(a.conversa,'Conversa')}</div>`);
 const pend=new Map();
 function por(id,html){const el=$(id);if(el.contains(document.activeElement)&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)){pend.set(id,html);return}pend.delete(id);if(el._h!==html){el._h=html;el.innerHTML=html}}
 addEventListener('focusout',()=>setTimeout(()=>{for(const [i,h] of [...pend])por(i,h)}));
@@ -81,7 +101,7 @@ function pedido(p,i){
   const mexe=['novo','pronto','falta decidir'].includes(p.estado),x=esc(p.id),t='ed-'+p.id;
   return linha('p/'+p.id,p.estado==='em curso'?'go':p.estado==='por validar'||p.estado==='falta decidir'?'wait':'',p.texto,p.area,
     S.e[p.id]&&mexe?`<label for="${esc(t)}">Pedido<textarea id="${esc(t)}" maxlength="2000">${campo(t,p.texto)}</textarea></label><div class="b"><button class="p" data-a="guardar" data-i="${x}">Guardar</button><button data-a="fechar" data-i="${x}">Cancelar</button></div>`
-    :`<p class="s">${esc(EST[p.estado])}</p>${p.aceite?`<p class="s">Fica pronto quando: ${esc(p.aceite)}</p>`:''}${mexe?`<div class="b">${i?`<button data-a="primeiro" data-i="${x}">Fazer primeiro</button>`:''}<button data-a="editar" data-i="${x}">Editar</button><button data-a="retirar" data-i="${x}">Retirar</button></div>`:''}`)}
+    :`<p class="s">${esc(EST[p.estado])}</p>${p.aceite?`<p class="s">Fica pronto quando: ${esc(p.aceite)}</p>`:''}${mexe?`<div class="b"><button class="p" data-a="comecar" data-i="${x}">Começar já</button>${i?`<button data-a="primeiro" data-i="${x}">Fazer primeiro</button>`:''}<button data-a="editar" data-i="${x}">Editar</button><button data-a="retirar" data-i="${x}">Retirar</button></div>`:''}`)}
 const projeto=p=>linha('j/'+p.id,p.espera?'wait':p.estado==='ativo'?'go':p.estado==='pronto'?'ok':'',p.nome,dia(p.quando),
   `<p>${esc(p.resumo)}</p>${p.espera?`<p><b>Espera por ti:</b> ${esc(p.espera)}</p>`:''}${p.aSeguir?`<p class="s">A seguir: ${esc(p.aSeguir)}</p>`:''}${p.ciclo?`<p class="s">Trabalha sozinho: ${esc(p.ciclo)}</p>`:''}<div class="b">${url(p.url,'Abrir','a p')}${url(p.conversa,'Conversa')}<button data-a="pedir" data-i="${esc(p.id)}">Pedir algo</button></div>`);
 
@@ -93,6 +113,9 @@ function desenha(){
   const es=Object.fromEntries(D.estado.map(x=>[x.id,x])),dl=es.documentos?.lista,dc=(Array.isArray(dl)?dl:[]).filter(d=>tem(d.nome,d.tipo)).sort(recente);
   const n=D.decisoes.filter(d=>d.estado==='aberta').length+D.projetos.filter(p=>p.espera).length,re=D.decisoes.filter(d=>d.estado==='respondida').length;
   $('sub').textContent=n?`${n} ${n>1?'coisas precisam':'coisa precisa'} de ti`:'Nada à tua espera';
+  const au=(Array.isArray(es.automaticos?.lista)?es.automaticos.lista:[]).filter(a=>tem(a.nome,a.faz)).sort((a,b)=>!!b.agora-!!a.agora||proxima(a)-proxima(b)),at=(Array.isArray(es.atividade?.lista)?es.atividade.lista:[]).filter(a=>tem(a.texto)).sort(recente);
+  por('agora',au.map(automatico).join('')+(at.length?linha('s/at',null,'O que aconteceu',dia(at[0].quando),at.map(a=>`<p>${esc(a.texto)}<br><span class="s">${dia(a.quando)} às ${hora(a.quando)}</span></p>`).join('')):'')+(es.automaticos?.vistoEm&&!q?`<p class="s">Estado visto pela fábrica ${dia(es.automaticos.vistoEm)} às ${hora(es.automaticos.vistoEm)}.</p>`:''));
+  const en=es.envio;$('envio').hidden=!!q||!(en?.quando>(es.fabrica?.atualizadoEm||0));$('envio').textContent=en?`Enviado às ${hora(en.quando)}: ${en.texto}`:'';
   $('wait').hidden=!re||!!q;$('waitt').textContent=re===1?'1 resposta por aplicar':`${re} respostas por aplicar`;
   por('ti',vivas.map(decisao).join('')+esp.map(p=>`<article class="d"><i class="wait"></i><b>${esc(p.nome)}</b><p>${esc(p.espera)}</p><div class="b">${url(p.conversa,'Responder na conversa')}<button class="t" data-a="resolvido" data-i="${esc(p.id)}">Já não é preciso</button></div></article>`).join('')||'<p class="s">Está tudo respondido.</p>');
   por('ped',pe.map(pedido).join(''));
@@ -106,8 +129,8 @@ function desenha(){
     +(li.length?linha('s/l',null,'Lições',li.length,`<ol>${li.map(l=>`<li>${esc(l)}</li>`).join('')}</ol>`):'')
     +linha('s/d',null,'Decisões fechadas',fe.length,fe.map(d=>`<p>${esc(d.titulo)}<br><span class="s">${NOMES[d.resposta]?`Disseste ${NOMES[d.resposta]}. `:''}${esc(d.resultado)} ${dia(d.fechadaEm)}</span></p>`).join('')||'<p class="s">Ainda nenhuma.</p>')
     +(loja?.chave?linha('s/c',null,'Ligar o Claude','','<p>O Claude usa uma chave própria: lê tudo e põe cartões, mas não consegue responder por ti.</p><div class="b"><button data-a="chave" data-i="">Copiar a chave do Claude</button></div>'):''));
-  for(const [i,k] of [['ti',vivas.length+esp.length],['ped',pe.length],['proj',pr.length],['doc',dc.length]]){$('n-'+i).textContent=k||'';$('S-'+i).hidden=!!q&&!k}
-  $('S-mais').hidden=$('novod').hidden=!!q;$('nada').hidden=!q||!!(vivas.length+pe.length+pr.length+dc.length);
+  for(const [i,k] of [['agora',au.length],['ti',vivas.length+esp.length],['ped',pe.length],['proj',pr.length],['doc',dc.length]]){$('n-'+i).textContent=k||'';$('S-'+i).hidden=!!q&&!k}
+  $('S-mais').hidden=$('novod').hidden=!!q;$('S-agora').hidden=!(au.length+at.length);$('nada').hidden=!q||!!(au.length+at.length+vivas.length+pe.length+pr.length+dc.length);
   const ar=[...D.projetos].sort((a,b)=>GRUPOS.indexOf(a.grupo)-GRUPOS.indexOf(b.grupo)||recente(a,b)).map(p=>p.nome),op=[...ar,'Projeto novo'].map(a=>`<option>${esc(a)}</option>`).join('');
   if($('parea')._h!==op){const v=S.r.parea||$('parea').value;$('parea').innerHTML=$('parea')._h=op;if(v)$('parea').value=v;if(!$('parea').value)$('parea').selectedIndex=0}
 }
@@ -119,6 +142,8 @@ const A={
   async mudar(i){if(acha('decisoes',i)?.estado!=='respondida')return toast('A fábrica já começou a aplicar esta resposta.');await grava('decisoes/'+i,{estado:'aberta',resposta:'',respostaA:''})},
   abrenota(i){S.o['n/'+i]=!S.o['n/'+i];desenha();$('nota-'+i)?.focus()},
   async nota(i){if(await grava('decisoes/'+i,{nota:$('nota-'+i).value.trim()})){delete S.r['nota-'+i];toast('Nota guardada.')}},
+  correr(i){const a=D.estado.find(x=>x.id==='automaticos')?.lista.find(x=>x.id===i);if(a)return manda('Corre agora: '+a.nome+'.')},
+  comecar:i=>manda('Começa já este pedido: '+acha('pedidos',i).texto.slice(0,600)),
   primeiro:i=>grava('pedidos/'+i,{ordem:Math.min(0,...D.pedidos.map(p=>p.ordem??0))-1}),
   editar(i){S.e[i]=1;desenha();$('ed-'+i)?.focus()},
   fechar(i){delete S.e[i];delete S.r['ed-'+i];document.activeElement?.blur();desenha()},
@@ -132,9 +157,9 @@ addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.data
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k){if(e.target.open)S.o[k]=1;else delete S.o[k]}},true);
 addEventListener('input',e=>{if(e.target.id==='q')return desenha();if(e.target.id&&e.target.id!=='chave')S.r[e.target.id]=e.target.value});
 $('mais').onclick=()=>{ver=!ver;desenha()};
-$('novo').onsubmit=async e=>{e.preventDefault();const t=$('ptexto').value.trim();if(!t)return;
-  if(await grava('pedidos/p'+Date.now().toString(36),{texto:t,area:$('parea').value,estado:'novo',ordem:Math.max(0,...D.pedidos.map(p=>p.ordem??0))+1,criadoEm:Date.now()},true)){$('ptexto').value='';delete S.r.ptexto;$('novod').open=false;toast('Pedido na fila.')}};
-$('copy').onclick=()=>navigator.clipboard.writeText('Aplica as decisões do painel da fábrica.').then(()=>toast('Copiado. Cola na conversa com o Claude.'),()=>toast('Escreve ao Claude: Aplica as decisões do painel da fábrica.'));
+$('novo').onsubmit=async e=>{e.preventDefault();const ja=e.submitter?.value==='ja',ar=$('parea').value,t=$('ptexto').value.trim();if(!t)return;
+  if(await grava('pedidos/p'+Date.now().toString(36),{texto:t,area:$('parea').value,estado:'novo',ordem:Math.max(0,...D.pedidos.map(p=>p.ordem??0))+1,criadoEm:Date.now()},true)){$('ptexto').value='';delete S.r.ptexto;$('novod').open=false;if(ja)await manda(`Começa já este pedido, para ${ar}: ${t.slice(0,600)}`);else toast('Pedido na fila.')}};
+$('aplica').onclick=()=>manda('Aplica as minhas respostas do painel.');
 
 function pronto(){$('entrar').hidden=true;$('main').hidden=false;if(S.r.ptexto){$('ptexto').value=S.r.ptexto;$('novod').open=true}desenha()}
 
@@ -142,6 +167,7 @@ function pronto(){$('entrar').hidden=true;$('main').hidden=false;if(S.r.ptexto){
 async function noClaude(){
   const erro=()=>{if($('main').hidden)$('sub').textContent='Não consegui ler os dados. Confirma que tens sessão iniciada no Claude e volta a abrir.'};
   const t=setTimeout(erro,10000),db=await window.claude.use('db');if(!db)return erro();
+  window.claude.use('comments').then(c=>com=c,()=>{});
   loja={grava:(c,d,novo)=>db.doc(c)[novo?'set':'update'](d)};
   const ok=new Set();
   for(const c of Object.keys(D))db.collection(c).limit(1000).onSnapshot(s=>{D[c]=s.docs.map(x=>({...x.data(),id:x.id}));ok.add(c);if(ok.size<Object.keys(D).length)return;clearTimeout(t);$('main').hidden?pronto():desenha()},erro);
@@ -171,5 +197,6 @@ async function noSite(){
 }
 if(window.claude?.use){const abre=d=>{if(d?.r)S={r:{},e:{},o:{},...d};window.claude.hot?.snapshot?.(()=>S);noClaude()};window.claude.hot?.ready?window.claude.hot.ready(abre):abre()}
 else noSite();
+setInterval(()=>{if(!document.hidden&&!$('main').hidden)desenha()},60000);
 }
 </script></body></html>
