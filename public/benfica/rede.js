@@ -16,7 +16,7 @@ export function preparar(sinais) {
   const varre = (s, viz) => { const S = new Uint8Array(M.nodes); S[s] = 1; const q = [s]; while (q.length) for (const m of viz(q.pop())) if (!S[m]) { S[m] = 1; q.push(m); } return S; }; let melhor = null, mn = 0;
   for (let t = 0, i = 0; t < 12 && i < N.E.length; i += 97) { const e = N.E[i]; if (e.cls > 5) continue; t++; const f = varre(e.a, n => N.out[n].map(([o, k]) => k > 0 ? o.b : o.a)), b = varre(e.a, n => V[n]); let n = 0; for (let j = 0; j < f.length; j++) n += f[j] &= b[j]; if (n > mn) { mn = n; melhor = f; } if (n > f.length / 2) break; }
   for (const e of N.E) e.pr = e.cls < 8 && !!(melhor[e.a] && melhor[e.b]);
-  for (const s of sinais) { const r = perto(s.px, s.pz, null, 8); if (!r) continue; const t = tang(r.e, r.s), d = t[0] * Math.sin(s.a) + t[1] * Math.cos(s.a) > 0 ? 1 : -1; r.e.sig.push({ s: r.s, d, cl: s.cl, ph: s.ph }); }
+  for (const s of sinais) { const r = perto(s.px, s.pz, null, 8); if (!r) continue; const t = tang(r.e, r.s), d = t[0] * Math.sin(s.a) + t[1] * Math.cos(s.a) > 0 ? 1 : -1; r.e.sig.push({ s: r.s, d, cl: s.cl, ph: s.ph, o: s }); }
 }
 // Lombas nas ruas de bairro compridas (não há registo de onde ficam as verdadeiras).
 export function porLombas() {
@@ -77,10 +77,10 @@ export class Transito {
       let vt = c.e.v * c.vm; const rest = c.e.L - c.s; if (c.nx && Math.abs(c.cv) > .35) vt = Math.min(vt, Math.max(rest - 3, 0) * .55 + lerp(8, 3.6, Math.min(1, Math.abs(c.cv) / 1.5))); else if (!c.nx) vt = Math.min(vt, rest * .5); for (const l of c.e.lom) { const q = (c.d > 0 ? l : c.e.L - l) - c.s; if (q > -3 && q < 28) vt = Math.min(vt, 5.2 + Math.max(0, q - 2) * .35); }
       if (c.L) { // autocarro: encosta na paragem e espera que entrem
         if (c.para) { c.para += dt; c.porta = c.para > .8 ? c.feita : null; vt = 0; if (c.para > 5 && !(c.feita.fila > 0) || c.para > 14) { c.para = 0; c.porta = null; } }
-        else for (const p of c.e.par) { if (p.d !== c.d || p === c.feita) continue; const q = p.s - c.s; if (q < -2 || q > 45) continue; vt = Math.min(vt, Math.max(.0, q * .5)); if (q < 1.2 && c.v < .5) { c.para = .01; c.feita = p; vt = 0; } }
+        else for (const p of c.e.par) { if (p.d !== c.d || p === c.feita || p.fora) continue; const q = p.s - c.s; if (q < -2 || q > 45) continue; vt = Math.min(vt, Math.max(.0, q * .5)); if (q < 1.2 && c.v < .5) { c.para = .01; c.feita = p; vt = 0; } }
         vt = Math.min(vt, 11);
       }
-      const sinal = (e, d, b) => { for (const g of e.sig) { if (g.d !== d) continue; const q = b + (d > 0 ? g.s : e.L - g.s) - c.s - (c.L ? 5.2 : 3.4); if (q > -1.5 && q < 45 && this.sem.estado(g.cl, g.ph, t) > (q > 12 ? 0 : 1)) vt = Math.min(vt, q < .8 ? 0 : q * .55); } }; sinal(c.e, c.d, 0); if (c.nx && rest < 40) sinal(c.nx[0], c.nx[1], c.e.L);
+      const sinal = (e, d, b) => { for (const g of e.sig) { if (g.d !== d || g.o.caido) continue; const q = b + (d > 0 ? g.s : e.L - g.s) - c.s - (c.L ? 5.2 : 3.4); if (q > -1.5 && q < 45 && this.sem.estado(g.cl, g.ph, t) > (q > 12 ? 0 : 1)) vt = Math.min(vt, q < .8 ? 0 : q * .55); } }; sinal(c.e, c.d, 0); if (c.nx && rest < 40) sinal(c.nx[0], c.nx[1], c.e.L);
       if (c.nx && rest < 7 + c.v * 1.3 && vt > 0 && !this.passa(c, rest)) vt = Math.min(vt, Math.max(0, rest - 4) * .6);
       const sa = Math.sin(c.a), ca = Math.cos(c.a), cl = (c.L || 4.7) / 2 - 2.35, V = 7 + cl + c.v * 1.5; for (const l of [A, outros]) for (const o of l) for (let m = o.L ? -1 : 0; m <= (o.L ? 1 : 0); m++) { if (o === c) continue; const dx = o.x + Math.sin(o.a) * m * 3.8 - c.x, dz = o.z + Math.cos(o.a) * m * 3.8 - c.z; if (Math.abs(dx) > 40 || Math.abs(dz) > 40) continue; const f = dx * sa + dz * ca; if (f < .5 || f > V + 3) continue; const la = Math.abs(dx * ca - dz * sa); if (la > 1.75 + (o.pe ? .4 : 0) + (c.L ? .25 : 0) + (o.L ? .25 : 0) || Math.abs((o.y || c.y) - c.y) > 3) continue; const dir = o.pau ? 0 : Math.cos((o.a || 0) - c.a); if (c.par > 24 && !o.jog && !o.para && dir < .7 || dir < -.4 && !o.jog && l === A) continue; const g = f - cl - (o.pe ? 3 : 5.4); vt = Math.min(vt, Math.max(0, g * .75 + Math.max(0, (o.v || 0) * dir) * .6)); }
       // quem vai à frente na mesma faixa, mesmo que os dois se tenham juntado lado a lado
