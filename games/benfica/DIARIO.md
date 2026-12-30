@@ -17,7 +17,8 @@ do Desafio Europeu: não mexer nesses jogos.
    87689d62-67ef-411b-b819-d9799bc4a2e2) com os ficheiros mudados de `public/benfica`.
 5. Cartão com uma pergunta de sim/não por funcionalidade.
 6. Sim: fica. Não: `git revert`. Testar outra vez, juntar ao `main`, confirmar que
-   `/benfica` no site é igual ao repositório e anotar aqui a decisão.
+   `/benfica` no site é igual ao repositório e anotar aqui a decisão. O que teve "sim" entra
+   também em `public/benfica/novidades.js`, que o botão "Novidades" do menu mostra.
 
 ## O que o dono do jogo já pediu e não se pode estragar
 - Ruas reais de Benfica e o máximo de realismo
@@ -41,6 +42,9 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
+### 2026-12-30, pedido do dono do jogo (por validar)
+- Botão "Novidades" no menu, com o que mudou em cada data (`novidades.js`, teste `novidades`)
+
 ### 2026-12-29 (validada: um sim, dois não)
 - Sim: oficinas e bombas nos 29 sítios verdadeiros, com lugar pintado na estrada: reparar, pintar, ver
   óleo e pneus; no mapa há "Oficina mais perto" e "Bomba mais perto" (`oficinas.js`, teste `oficina`).
