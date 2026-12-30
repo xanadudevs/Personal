@@ -29,11 +29,9 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - Botões sem se sobreporem no telemóvel, e imagem Leve por omissão nos telemóveis
 
 ## Ideias
-- Treino de tiro com alvos, sem adversários
 - Comando de consola
 - Mudar o tamanho e o sítio dos botões no telemóvel
-- Mira à escolha: cor, tamanho e ponto
-- Fim de tarde, noite e nevoeiro na avenida
+- Noite na avenida, com os candeeiros acesos
 - Marcar um sítio no mapa para os colegas
 - Estatísticas guardadas: abates, vitórias, melhor arma
 - Portas e galerias que abrem caminhos novos entre a avenida e os pátios
@@ -44,6 +42,19 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
+### 2026-12-30 (por validar)
+- Treino de tiro: um minuto contra alvos, com qualquer arma, pontaria e recorde por
+  dificuldade. Testes `treino.mjs`, `fluxo.js treino` e `treinotel`
+- Mira à escolha nas Definições: cor, forma e tamanho. Teste `fluxo.js mira`
+- Pôr do sol e nevoeiro, à escolha no menu. Testes `fluxo.js tempo` e `tempoalta`
+- Correções: a mira da Milhafre era um disco preto que tapava o alvo; o botão de repetir,
+  no fim da partida, quase não se lia; no telemóvel, os títulos ficavam por cima do marcador
+
+Com nevoeiro os bots veem a 60 m em vez de 100: a 46 m a Maré ganhava só 34% das rondas,
+a 60 m ganha 41 a 50% (43% com bom tempo). Peso no modo Leve, sem placa gráfica: 236 ms
+por imagem antes, 233 a 239 ms agora. As três mexem nas mesmas linhas de `novidades.js`:
+num "não", o `git revert` pode precisar de acerto à mão, e a linha dessa novidade sai também.
+
 ### 2026-12-29 (validada: três sim)
 - Ordens aos colegas: segue-me, todos para o A, todos para o B, cada um por si
   (teclas Z, X, V; botão Ordens no telemóvel). Teste `ordens.mjs`
