@@ -54,3 +54,8 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Escolher quem marca livres, cantos e penáltis, no ecrã da equipa
 - Onze e tática antes do jogo, guardados por equipa
 - Retirado (não): continuar um jogo deixado a meio. Não voltar a propor
+
+### 2026-12-30, pedido do dono (por validar): novidades no menu
+- Botão Novidades no menu de entrada, com o que mudou em cada ronda
+- A partir daqui cada novidade acrescenta a sua linha a `NOVAS`, em `ecra.js`, no
+  mesmo commit; `testes/novas.js` falha se uma ronda deste diário não estiver lá
