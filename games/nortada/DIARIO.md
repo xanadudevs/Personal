@@ -49,6 +49,7 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - Pôr do sol e nevoeiro, à escolha no menu. Testes `fluxo.js tempo` e `tempoalta`
 - Correções: a mira da Milhafre era um disco preto que tapava o alvo; o botão de repetir,
   no fim da partida, quase não se lia; no telemóvel, os títulos ficavam por cima do marcador
+  e, ao alto, o polegar tocava em Loja e Recarregar. Teste `fluxo.js alto`
 
 Com nevoeiro os bots veem a 60 m em vez de 100: a 46 m a Maré ganhava só 34% das rondas,
 a 60 m ganha 41 a 50% (43% com bom tempo). Peso no modo Leve, sem placa gráfica: 236 ms
