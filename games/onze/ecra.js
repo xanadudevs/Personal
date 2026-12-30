@@ -117,7 +117,7 @@ function menuMove(d){if(!M$.classList.contains('on'))return false;const L=[...M$
 const ACT={};M$.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const[k,...a]=b.dataset.do.split(':');unlock();ACT[k]&&ACT[k](...a)});
 function unlock(){try{if(SOUND&&AC&&AC.state==='suspended')AC.resume()}catch(e){}}
 const bt=(t,a,x='')=>`<button data-do="${a}" ${x}>${t}</button>`,sh=(t,z)=>shield(t.c1,t.c2,t.k,z);
-function title(){mode='menu';cupGame=false;flow=null;paused=false;const c=store.get('taca',null),lg=store.get('liga',null);show(`<div class="capa"><h1>Onze <b>04</b></h1><nav>${bt('Jogo rápido','escolha:1','data-f')}${bt('Dois jogadores','escolha:2')}${bt('Treino','treino')}${bt(c&&!c.out&&!c.win?'Continuar a taça':'Taça','taca')}${bt(lg&&lg.r<7?'Continuar o campeonato':'Campeonato','liga')}${bt('Comandos','comandos')}${bt('Opções','opcoes')}</nav></div>`,'inicio')}
+function title(){mode='menu';cupGame=false;flow=null;paused=false;const c=store.get('taca',null),lg=store.get('liga',null);show(`<div class="capa"><h1>Onze <b>04</b></h1><nav>${bt('Jogo rápido','escolha:1','data-f')}${bt('Dois jogadores','escolha:2')}${bt('Treino','treino')}${bt(c&&!c.out&&!c.win?'Continuar a taça':'Taça','taca')}${bt(lg&&lg.r<7?'Continuar o campeonato':'Campeonato','liga')}${bt('Comandos','comandos')}${bt('Opções','opcoes')}${bt('Novidades','novidades')}</nav></div>`,'inicio')}
 ACT.inicio=()=>{if(match&&mode==='jogo'){attract()}title()};
 let nh=1;ACT.escolha=n=>{cupSel=false;nh=+n;pickTeams()};
 const BARS=['Ataque','Meio','Defesa','Velocidade'],norm=v=>clamp((v-52)/43,.06,1);
@@ -132,6 +132,14 @@ function options(f){show(`<div class="folha"><h2>Opções</h2><div class="lista"
 ACT.opcoes=()=>options();ACT.dicas=()=>{tipsOn=!tipsOn;store.set('dicas',tipsOn);if(tipsOn){known={};store.set('sabe',known)}options('dicas')};ACT.som=()=>{SOUND=!SOUND;store.set('som',SOUND);if(SOUND)crowdStart();else crowdStop();M$.dataset.v==='pausa'?pauseMenu('som'):options('som')};
 const HELP=[['Passe','Pressão: corre para a bola e desarma','S','✕ / A'],['Remate','Chamar um segundo homem','D','□ / X'],['Bola longa e cruzamento','Carrinho','A','○ / B'],['Passe em rutura','Guarda-redes sai','W','△ / Y'],['Correr','Correr','E ou Shift','R1'],['Tabela: passa a correr e quem passou arranca','','E + S','R1 + ✕'],['Com o remate: chapéu','Trocar de jogador','Q ou espaço','L1'],['Finta; com o remate: em efeito','','C','L2']];
 function help(b){show(`<div class="folha larga"><h2>Comandos</h2><div class="tab"><table><thead><tr><th>Com bola</th><th>Sem bola</th><th>Tecla</th><th>Comando</th></tr></thead><tbody>${HELP.map(r=>`<tr>${r.map((c,i)=>`<td>${i===2&&c?`<kbd>${c}</kbd>`:c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Move-te com as setas. Quanto mais tempo carregas, mais força leva o remate. Se carregares antes de a bola chegar, o jogador remata ou passa de primeira. Para correr mais depressa, mantém E ou Shift. No telemóvel toca em Correr (outro toque para parar) ou puxa o manípulo até ao fim. Correr gasta a barra verde.</p><p>Para dois jogadores liga um comando de consola: um joga no teclado ou no ecrã e o outro no comando.</p>${bt('Voltar',b||'inicio','class="sec" data-back data-f')}</div>`)}
+/* o que mudou em cada ronda, a mais recente primeiro; cada novidade validada acrescenta aqui a sua linha */
+const NOVAS=[
+  ['30 de dezembro',['Esta lista de novidades, no menu de entrada.']],
+  ['29 de dezembro',['Escolhe quem marca os livres, os cantos e os penáltis: na pausa, abre a equipa e toca num jogador.','Botão Equipa antes do jogo, para escolher a tática e o onze. Fica guardado para cada equipa.']],
+  ['28 de dezembro',['Campeonato de oito equipas em sete jornadas, com classificação guardada.','Melhores marcadores da taça e do campeonato.','Mais cantos e lançamentos.']],
+  ['27 de dezembro',['Relvado que reflete, feixes de luz e cores conforme o tempo.','Repetição dos golos, que podes desligar nas Opções ou na pausa.','Melhor em campo, notas e assistências no fim do jogo.','Treino de livres e penáltis.','Os livres diretos já passam a barreira.']],
+  ['26 de dezembro',['Primeira versão do jogo.','A câmara mostra sempre a baliza perto da área.','Botão Correr no telemóvel.','Tabelas: passa com Correr ligado e quem passou arranca.','Prolongamento na taça, antes dos penáltis.','Dicas durante o jogo.']]];
+ACT.novidades=()=>show(`<div class="folha novas"><h2>Novidades</h2>${NOVAS.map(([d,L])=>`<section><h3>${d}</h3><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></section>`).join('')}<div class="acao">${bt('Voltar','inicio','class="sec" data-back data-f')}</div></div>`);
 ACT.comandos=()=>help();ACT.ajuda=()=>help('pausa');
 
 /* ---------- começar, parar, acabar ---------- */
