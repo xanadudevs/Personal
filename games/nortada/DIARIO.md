@@ -40,7 +40,7 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - Partida curta, primeiro a 4
 
 ## Rondas
-### 2026-12-29 (por validar)
+### 2026-12-29 (validada: três sim)
 - Ordens aos colegas: segue-me, todos para o A, todos para o B, cada um por si
   (teclas Z, X, V; botão Ordens no telemóvel). Teste `ordens.mjs`
 - Repetir a última compra na loja, com um toque ou a tecla R
