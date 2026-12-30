@@ -257,7 +257,7 @@ function chase(){const M=match,b=M.ball;for(const s of[0,1]){const L=pls(s).filt
 /* ---------- bolas paradas ---------- */
 function dead(set,wait){const M=match;M.st='dead';M.phase='restart';M.t=0;M.wait=wait;M.next=set;M.own=null;M.passTo=null;M.shot=null;M.hum.forEach(h=>{h.ch=h.buf=null})}
 function setPiece(S0,inst){const M=match,s=S0.side,b=M.ball;if(M.sendOff){const e=M.sendOff;M.sendOff=null;e.off=e.hidden=true}
-  M.set=S0;M.st='set';M.phase=S0.k==='ko'?'kickoff':'play';M.t=0;M.own=null;M.gkH=null;M.passTo=null;M.shot=null;M.pas=null;M.poss=s;M.inNet=false;M.gcam=0;M.ce=null;M.scorer=null;M.hum.forEach(h=>{h.ch=h.buf=null});everyone().forEach(clean);
+  cpuSub(S0.k);M.set=S0;M.st='set';M.phase=S0.k==='ko'?'kickoff':'play';M.t=0;M.own=null;M.gkH=null;M.passTo=null;M.shot=null;M.pas=null;M.poss=s;M.inNet=false;M.gcam=0;M.ce=null;M.scorer=null;M.hum.forEach(h=>{h.ch=h.buf=null});everyone().forEach(clean);
   const A=pls(s),B=pls(1-s),at=(p,u,v,f)=>{[p.x,p.y]=W2(p.side,u,v);p.face=f??angOf(S0.x-p.x,S0.y-p.y)},by=k=>A.filter(p=>p.i).sort((a,b)=>b.a[k]-a.a[k]),/* quem a equipa escolheu para marcar */esc0=k=>A.find(q=>q.i&&q.nm===M.tk[s][k]);if(S0.k==='ko'){S0.x=52.5;S0.y=34}if(S0.k==='gk'){[S0.x,S0.y]=W2(s,5.5,34+(S0.y>34?1:-1)*(s?-1:1)*5)}
   Object.assign(b,{x:S0.x,y:S0.y,z:0,vx:0,vy:0,vz:0,cv:0});let p;
   /* toda a gente no seu lugar, com a bola onde vai recomeçar */
@@ -323,6 +323,9 @@ function step(dt){const M=match;M.t+=dt;
   if(M.st!=='goal'||M.so){for(const p of everyone()){if(p.gd)gkStep(p,dt);else integrate(p,dt)}apart()}
   refs(dt);for(const s of[0,1]){const u=uOf(s,M.ball.x),t=M.st==='goal'?(M.ce&&M.ce.side===s?1:.15):(M.own?M.own.side:M.poss)===s&&u>75?.6:.27;M.hype[s]+=(t-M.hype[s])*dt*(M.hype[s]>t?.35:1.2)}}
 function refs(dt){const M=match,b=M.ball,[r,a,c]=M.refs,tx=clamp(b.x-9,8,97),ty=clamp(b.y+(b.y>34?-9:9),6,62);go(r,dt,tx,ty,6);r.x+=r.vx*dt;r.y+=r.vy*dt;const l0=105-offLine(1),l1=offLine(0);for(const[q,x,y]of[[a,Math.min(l0,b.x,52.5),-1.3],[c,Math.max(l1,b.x,52.5),69.3]]){go(q,dt,clamp(x,0,105),y,6.5,y<0?0:Math.PI);q.x+=q.vx*dt;q.y=y;q.vy=0}}
+/* o computador troca o mais cansado, ou quem já tem amarelo, na segunda parte, até três, numa paragem calma */
+function cpuSub(k){const M=match;if(M.so||M.tn||M.min<58||!['throw','gk','ko'].includes(k))return;M.subT=M.subT||[0,0];
+  for(const s of[0,1]){if(humanOf(s)||M.subs[s]>2||M.min<M.subT[s])continue;const L=pls(s).filter(p=>p.i).sort((a,b)=>a.sta-a.yc*12-b.sta+b.yc*12);for(const p of L){const x=M.bench[s].find(x=>x.pos===p.role);if(!x)continue;const out=p.nm;if(substitute(s,p.i,x)){M.subT[s]=M.min+7;emit('sub',{s,in:x.name,out})}break}}}
 /* substituições e tática, a partir da pausa */
 function substitute(s,i,x){const M=match,p=M.pl[s][i];if(M.subs[s]>=5||p.off)return false;M.subs[s]++;M.bench[s]=M.bench[s].filter(q=>q!==x);const no=20+M.subs[s]*2+(hsh(x.name)%2),yc=0;dress(p,x,no);p.cap=false;p.yc=yc;return true}
 /* antes do jogo mexe-se à vontade, sem gastar substituições */

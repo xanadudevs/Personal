@@ -91,6 +91,7 @@ const SETN={corner:'Canto',throw:'Lançamento',gk:'Pontapé de baliza',fk:'Livre
 function drain(){const M=match;while(match===M&&M.ev.length){const e=M.ev.shift();if(e.k==='cut'){if(!M.tn)fade(()=>setPiece(e.set));continue}if(mode!=='jogo'){if(e.k==='end'||e.k==='half')attract();continue}
   if(e.k==='goal'){msg('Golo!',`${shortName(e.p.nm)}${e.own?' (p.b.)':''} ${M.tn?'':M.goals[M.goals.length-1].m+"'"}`,4.2,'golo');G.pyroT=2.9;hud(true)}
   else if(e.k==='foul'){const n=shortName(e.p.nm);msg(e.pen?'Penálti!':'Falta',e.card==='r'?`Vermelho direto para ${n}`:e.card==='yr'?`Segundo amarelo, ${n} está expulso`:e.card==='y'?`Amarelo para ${n}`:`de ${n}`,2,e.card==='y'?'am':e.card?'vm':'')}
+  else if(e.k==='sub')msg(`Troca: ${M.meta.names[e.s]}`,`Entra ${shortName(e.in)}, sai ${shortName(e.out)}`,2.4);
   else if(e.k==='offside')msg('Fora de jogo',shortName(e.p.nm),1.6);else if(e.k==='post')msg('No ferro!','',1.4);else if(e.k==='save'&&M.shot)msg('Grande defesa!',shortName(e.p.nm),1.4)
   else if(e.k==='set'&&['corner','pen','fk'].includes(e.set.k)&&!M.so)msg(SETN[e.set.k],M.meta.names[e.set.side],1.3);else if(e.k==='so')msg('Desempate por penáltis','',2)
   else if(e.k==='pen')msg(e.ok?'Marcou!':'Falhou!',shortName(e.p.nm),1.2);else if(e.k==='half')halfTime();else if(e.k==='end')setTimeout(()=>match===M&&fullTime(),1400)}}
@@ -140,6 +141,7 @@ function help(b){show(`<div class="folha larga"><h2>Comandos</h2><div class="tab
 /* o que mudou em cada ronda, a mais recente primeiro; cada novidade validada acrescenta aqui a sua linha */
 const NOVAS=[
   ['30 de dezembro',[
+    'O adversário também faz substituições na segunda parte.',
     'Ver os golos: revê todos os golos no fim do jogo.',
     'Treino livre: só tu, os teus colegas e o guarda-redes.',
     'Esta lista de novidades, no menu de entrada.']],
