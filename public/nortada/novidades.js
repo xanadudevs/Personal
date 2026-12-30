@@ -3,6 +3,7 @@ export const NOVIDADES = [
   { dia: '2026-12-30', titulo: 'Afina a pontaria', itens: [
     ['Treino de tiro', 'Um minuto contra alvos na avenida, com qualquer arma. No fim vês a pontaria e o teu recorde em cada dificuldade.'],
     ['A tua mira', 'Nas Definições escolhes a cor, o tamanho e a forma da mira, e vês logo como fica.'],
+    ['Pôr do sol e nevoeiro', 'Escolhe o tempo antes de jogar. Com nevoeiro, tu e os adversários só se veem de perto.'],
   ] },
   { dia: '2026-12-29', titulo: 'Joga em equipa', itens: [
     ['Ordens aos colegas', 'Segue-me, todos para o A, todos para o B ou cada um por si. Teclas Z, X e V, ou o botão Ordens no telemóvel.'],
