@@ -42,6 +42,17 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
+### 2026-12-30, segunda (por validar)
+Pedido do dono: "PBR texture and planar reflection".
+- Materiais: nove materiais fotografados com relevo e aspereza próprios (teste `materiais`), commit dc9f659
+- Reflexos: espelho verdadeiro no chão molhado e no piso dos centros comerciais (teste `reflexo`), commits 3b4bfa8 e 9b945f9
+
+Fotografias do Poly Haven (CC0, sem obrigação de crédito), preparadas por `mapa/5-materiais.py`: 0,6 MB a mais
+no telemóvel, 3,4 MB no computador. A calçada, o lancil e o relvado continuam desenhados por nós.
+Peso, sem placa gráfica, por imagem: Leve seco 249 para 262 ms, molhado 252 para 308; Alta seco 309 para 343,
+molhado 342 para 496. Com o chão seco o espelho está desligado. Num "não" aos reflexos, reverter 9b945f9 e depois 3b4bfa8;
+num "não" aos materiais, os reflexos ficam mas o `git revert` pode precisar de acerto em `mundo.js`.
+
 ### 2026-12-30, pedido do dono do jogo (validado: sim)
 - Botão "Novidades" no menu, com o que mudou em cada data (`novidades.js`, teste `novidades`)
 
