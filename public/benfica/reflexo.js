@@ -1,16 +1,16 @@
-// Reflexo planar: a cena vista por uma câmara espelhada no plano do chão, para o piso molhado, a calçada polida e os centros comerciais.
+// Reflexo planar: a cena vista por uma câmara espelhada no plano do chão, para o piso molhado e os centros comerciais.
 import * as T from './three.js';
 import { U, lerp, clamp } from './base.js';
 const vazio = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); vazio.needsUpdate = true;
 Object.assign(U, { uRf: { value: vazio }, uRm: { value: new T.Matrix4() }, uRp: { value: new T.Vector4(0, 1, 0, 0) }, uRk: { value: 0 }, uRt: { value: new T.Vector2(1, 1) } });
 // refl(ponto, desvio da normal, aspereza): cor refletida, com o borrão a crescer com a aspereza; .a é a confiança (longe do plano não serve).
 export const REFL = n => `uniform sampler2D uRf;uniform mat4 uRm;uniform vec4 uRp;uniform float uRk;uniform vec2 uRt;
-vec4 refl(vec3 p,vec3 dn,float ro){float h=dot(p,uRp.xyz)-uRp.w,kk=uRk*(1.-smoothstep(.3,1.1,abs(h)));if(kk<.01)return vec4(0.);vec4 q=uRm*vec4(p-uRp.xyz*h,1.);vec2 uv=q.xy/q.w;float dd=length(p-cameraPosition);uv+=vec2(dn.x-dn.z*.3,dn.z+dn.x*.3)*.12*clamp(6./dd,.25,1.);
-vec3 s=vec3(0.);float w=0.,an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<${n};i++){float t=(float(i)+an)/${n}.;vec2 o=vec2(cos(float(i)*2.4+an*6.28)*.22,(t-.5)*2.)*ro*.11;s+=min(texture2D(uRf,clamp(uv+o,.002,.998)).rgb,vec3(6.));w++;}return vec4(s/w,kk);}
+vec4 refl(vec3 p,vec3 dn,float ro){float h=dot(p,uRp.xyz)-uRp.w,kk=uRk*(1.-smoothstep(.3,1.1,abs(h)));if(kk<.01)return vec4(0.);vec4 q=uRm*vec4(p-uRp.xyz*h,1.);vec2 uv=q.xy/q.w;float dd=length(p-cameraPosition);uv+=vec2(dn.x-dn.z*.3,dn.z+dn.x*.3)*.12*clamp(6./dd,.03,1.);float lo=clamp(9./dd,.06,1.);
+vec3 s=vec3(0.);float w=0.,an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<${n};i++){float t=(float(i)+an)/${n}.;vec2 o=vec2(cos(float(i)*2.4+an*6.28)*.22,(t-.5)*2.)*ro*.11*lo;s+=clamp(texture2D(uRf,clamp(uv+o,.002,.998)).rgb,0.,2.2);w++;}return vec4(s/w,kk);}
 float fresn(vec3 p,vec3 n){return .02+.98*pow(1.-clamp(dot(normalize(cameraPosition-p),n),0.,1.),5.);}
 `;
 export class Reflexo {
-  constructor(ren, nivel) { this.ren = ren; this.nivel = nivel; this.max = [416, 960, 1440][nivel]; this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: nivel ? 2 : 0 }); this.cam = new T.PerspectiveCamera(); this.n = new T.Vector3(0, 1, 0); this.p = new T.Vector3(); this.f = 0; this.k = 0; this.dentro = null; }
+  constructor(ren, nivel) { this.ren = ren; this.nivel = nivel; this.max = [352, 960, 1440][nivel]; this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: nivel ? 2 : 0 }); this.cam = new T.PerspectiveCamera(); this.n = new T.Vector3(0, 1, 0); this.p = new T.Vector3(); this.f = 0; this.k = 0; this.dentro = null; }
   // plano: { p, n } do chão à frente; quer: 0 a 1; salta: sem transição (outro piso, outra sala)
   passo(scene, cam, plano, quer, dt, esconde, antes, depois) {
     this.k = clamp(this.k + (quer > this.k ? dt * 3 : -dt * 3), 0, 1); if (quer && dt >= 1) this.k = 1; U.uRk.value = this.k; if (!this.k) { U.uRf.value = vazio; return false; }

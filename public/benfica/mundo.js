@@ -165,8 +165,8 @@ diffuseColor.rgb=c;`,
     fr: `float m1=floor(vM+.5);roughnessFactor=gR;if(m1<1.5||m1>3.5&&m1<4.5||m1>5.5)roughnessFactor=mix(roughnessFactor,gR*.42,uWet);roughnessFactor=mix(roughnessFactor,.03,gP);`,
     fn: `if(vM<10.5||vM>11.5)normal=normalize(normal+mat3(viewMatrix)*vec3(gN.x,0.,gN.y)*(1.-gP)*(1.-.45*uWet)*(vM<.5?1.7:1.25));
 if(gP>.1&&uRain>.05){vec2 q=vW.xz*2.5;vec2 c0=floor(q);float t=fract(uTime*1.3+h21(c0));vec2 o=fract(q)-.5-.3*(vec2(h21(c0+3.),h21(c0+7.))-.5);float r=length(o);float w=sin((r-t*.5)*50.)*smoothstep(.08,.0,abs(r-t*.5))*(1.-t);normal=normalize(normal+.22*uRain*w*mat3(viewMatrix)*vec3(o.x,0.,o.y)/max(r,.02));}`,
-    fo: `{float m2=floor(vM+.5),kr=0.,ro=.3;if(m2<1.5||m2>3.5&&m2<4.5||m2>5.5&&m2<6.5||m2>10.5){kr=uWet*.8;ro=mix(.42,.0,gP);kr=max(kr,gP);if(m2>.5&&m2<1.5||m2>11.5&&m2<12.5){float po=.34*smoothstep(.35,.8,vn(vW.xz*.4))*smoothstep(.35,.7,gH);if(po>kr){kr=po;ro=.5;}}}else if(m2>7.5&&m2<8.5){kr=1.;ro=.04;}
-if(kr>.01){vec3 nw=inverseTransformDirection(normal,viewMatrix);vec4 rf=refl(vW,nw-uRp.xyz,ro);float F=fresn(vW,nw)*(1.-ro*.7);gl_FragColor.rgb+=rf.a*kr*(rf.rgb*F-reflectedLight.indirectSpecular*.9);}}`,
+    fo: `{float m2=floor(vM+.5),kr=0.,ro=.3;if(m2<1.5||m2>3.5&&m2<4.5||m2>5.5&&m2<6.5||m2>10.5){kr=uWet*.8;ro=mix(.42,.0,gP);kr=max(kr,gP);}else if(m2>7.5&&m2<8.5){kr=1.;ro=.04;}
+if(kr>.01){vec3 nw=inverseTransformDirection(normal,viewMatrix);vec4 rf=refl(vW,nw-uRp.xyz,ro);float F=fresn(vW,nw)*(1.-ro*.7);gl_FragColor.rgb=max(gl_FragColor.rgb+rf.a*kr*(rf.rgb*F-reflectedLight.indirectSpecular*.9),gl_FragColor.rgb*.25);}}`,
   };
 }
 export function viadutos(scene) {

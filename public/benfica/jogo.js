@@ -432,7 +432,7 @@ function recuo(dt) {
 }
 // Espelho do chão: o plano segue a rua à frente da câmara, ou o piso do centro comercial.
 const reflexo = new Reflexo(ren, NIVEL), rN = new T.Vector3(), rP = new T.Vector3(); let semReflexo = 0; function espelha(dt) {
-  const c = Cc.eu.dentro, sala = !c && Pt.abriga(foco), quer = semReflexo || sala ? 0 : c || NIVEL || U.uWet.value > .04 ? 1 : 0;
+  const c = Cc.eu.dentro, sala = !c && Pt.abriga(foco), quer = semReflexo || sala ? 0 : c || U.uWet.value > .04 ? 1 : 0;
   if (c) { rN.set(0, 1, 0); rP.set(foco.x, c.Y + Cc.pisoDe(c, foco.y) * 5, foco.z); }
   else { cam.getWorldDirection(v3); const l = Math.hypot(v3.x, v3.z) || 1, dx = v3.x / l, dz = v3.z / l, h = (a, b) => piso(foco.x + dx * a - dz * b, foco.z + dz * a + dx * b, foco.y + 1.5).y, y0 = h(2, 0), y1 = h(20, 0), e = h(8, -3), d = h(8, 3); rN.set(-dx * (y1 - y0) / 18 + dz * (d - e) / 6, 1, -dz * (y1 - y0) / 18 - dx * (d - e) / 6).normalize(); rP.set(foco.x + dx * 2, y0, foco.z + dz * 2); }
   reflexo.passo(scene, cam, { p: rP, n: rN, salta: c ? c.k + Cc.pisoDe(c, foco.y) : '' }, quer, dt, [...M.recorte.filter(m => (m.userData.base ?? m.material) === M.cmat), ...M.marcas, gotas, hero.dentro?.G], Cc.camara, () => Cc.camara(cam));
