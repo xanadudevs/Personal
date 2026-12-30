@@ -42,7 +42,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
-### 2026-12-30, segunda (por validar)
+### 2026-12-30, segunda (validada: dois sim)
 Pedido do dono: "PBR texture and planar reflection".
 - Materiais: nove materiais fotografados com relevo e aspereza próprios (teste `materiais`), commit dc9f659
 - Reflexos: espelho verdadeiro no chão molhado e no piso dos centros comerciais (teste `reflexo`), commits 3b4bfa8 e 9b945f9
