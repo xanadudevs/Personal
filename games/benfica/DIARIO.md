@@ -42,7 +42,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Trovoada e nevoeiro
 
 ## Rondas
-### 2026-12-30, pedido do dono do jogo (por validar)
+### 2026-12-30, pedido do dono do jogo (validado: sim)
 - Botão "Novidades" no menu, com o que mudou em cada data (`novidades.js`, teste `novidades`)
 
 ### 2026-12-29 (validada: um sim, dois não)
