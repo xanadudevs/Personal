@@ -32,7 +32,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Mais variedade nos festejos de equipa
 
 ## Rondas
-### 2026-12-30 (por validar)
+### 2026-12-30 (validada: três sim)
 - Botão Novidades no menu e no ecrã de escolha do clube, como nos outros jogos, com aviso do que está por ler. Cada novidade acrescenta a sua linha a `NOVAS` no mesmo commit; `novas.js` falha se faltar uma ronda deste diário
 - Entrada das equipas do túnel para a 2.ª parte (`startSecond`, `secondStep`), já com quem entrou ao intervalo; pode saltar-se e não aparece na vista Tática nem em velocidade alta
 - A bola já não atravessa o guarda-redes nos golos (`gkBeaten` experimenta cada voo antes) e os passes, cruzamentos e remates contornam quem está colado à bola (`around`): de 25 para 4 casos em 1140 jogadas
