@@ -76,14 +76,18 @@ export const solta = g => { const n = g.attributes.normal; if (n?.array instance
 export const soltaTela = t => { t.onUpdate = () => { t.image.width = t.image.height = 1; t.onUpdate = null; }; return t; };
 export function tex(c, o = {}) { const t = new T.CanvasTexture(c); t.colorSpace = o.lin ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = 8; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
 // Várias telas numa só textura em camadas. O canal alfa vem de uma segunda tela.
-export function arrayTex(list, size, lin) {
+export function arrayTex(list, size, lin) { return camadas(juntaCamadas(list, size), size, list.length, lin); }
+export function juntaCamadas(list, size) {
   const n = size * size * 4, d = new Uint8Array(n * list.length);
   list.forEach((p, i) => {
     const [a, b] = p, x = a.getContext('2d').getImageData(0, 0, size, size).data;
     if (b) { const y = b.getContext('2d').getImageData(0, 0, size, size).data; for (let k = 3; k < n; k += 4) x[k] = y[k - 3]; }
     const w = size * 4; for (let j = 0; j < size; j++) d.set(x.subarray(j * w, j * w + w), i * n + (size - 1 - j) * w); // a primeira linha da textura é a de baixo
   });
-  const t = new T.DataArrayTexture(d, size, size, list.length);
+  return d;
+}
+export function camadas(d, size, n, lin) {
+  const t = new T.DataArrayTexture(d, size, size, n);
   t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.colorSpace = lin ? T.NoColorSpace : T.SRGBColorSpace;
   t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return t;

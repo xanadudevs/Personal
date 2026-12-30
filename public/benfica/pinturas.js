@@ -1,9 +1,29 @@
 // Texturas pintadas em tela: chão, fachadas, letreiros, folhas.
-import { T, rnd, canvas, tex, arrayTex } from './base.js';
-const S = 512;
+import { T, rnd, canvas, tex, arrayTex, juntaCamadas, camadas } from './base.js';
+const S = 512; let K = 1; // K: 2 no computador (chão a 1024), 1 no telemóvel
+// Materiais fotografados (Poly Haven, CC0): cor e, à parte, relevo (vermelho e verde) com aspereza (azul).
+const FOTO = { estrada: 0, relva: 2, terra: 3, parque: 4, lajes: 6, mata: 9, recreio: 10, reboco: 14, telha: 15 }, fotos = {};
+export async function carregaFotos(leve, url = n => new URL(n, import.meta.url).href) {
+  K = leve ? 1 : 2; const s = S * K, le = async f => { const r = await fetch(url(f)); if (!r.ok) throw new Error(f); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const c = canvas(s, s, g => g.drawImage(b, 0, 0, s, s)); b.close(); return c; };
+  await Promise.all(Object.keys(FOTO).map(async n => { try { const [c, r] = await Promise.all(['c', 'n'].map(k => le(`./pbr/${n}_${k}${leve ? '_p' : ''}.webp`))); fotos[FOTO[n]] = { c, r }; } catch (e) { console.warn('material por carregar', n, e.message); } }));
+  return Object.keys(fotos).length;
+}
 function speck(g, r, n, cols, a, b, sz = S) { for (let i = 0; i < n; i++) { g.fillStyle = cols[r() * cols.length | 0]; const s = a + (b - a) * r(); const x = r() * sz, y = r() * sz; for (const dx of [0, -sz]) for (const dy of [0, -sz]) if (x + dx + s > 0 && y + dy + s > 0) g.fillRect(x + dx, y + dy, s, s); } }
-const pair = f => { const h = canvas(S, S, g => { g.fillStyle = '#808080'; g.fillRect(0, 0, S, S); }); const c = canvas(S, S); f(c.getContext('2d'), h.getContext('2d')); return [c, h]; };
-let gT;
+const pair = f => { const n = S * K, h = canvas(n, n, g => { g.scale(K, K); g.fillStyle = '#808080'; g.fillRect(0, 0, S, S); }); const c = canvas(n, n, g => g.scale(K, K)); f(c.getContext('2d'), h.getContext('2d')); return [c, h]; };
+let gT, nT;
+// Relevo e aspereza de todas as camadas. As fotografadas trazem os seus; as desenhadas (calçada, lancil, relvado) tiram-nos da própria altura.
+const ASP = { 1: [.5, .92], 5: [.85, .97], 7: [.8, .97], 8: [.05, .05], 11: [.62, .82], 12: [.42, .92], 13: [.7, .9] }, FORCA = { 1: 5, 5: 2.5, 7: 5, 8: 0, 11: 1.5, 12: 5, 13: 2 };
+function relevos(d, L, n) {
+  const N = n * n * 4, o = new Uint8Array(N * L.length);
+  L.forEach((_, l) => {
+    const f = fotos[l], q = l * N; if (f) { o.set(juntaCamadas([[f.r]], n), q); return; }
+    const [lo, hi] = ASP[l] || [.9, .9], k = (FORCA[l] ?? 0) / K * .5, m = n - 1, h = (x, y) => d[q + ((y & m) * n + (x & m)) * 4 + 3] / 255;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const gx = (h(x - 1, y) - h(x + 1, y)) * k, gy = (h(x, y - 1) - h(x, y + 1)) * k, z = 1 / Math.hypot(gx, gy, 1), p = q + (y * n + x) * 4, a = h(x, y); o[p] = 127.5 + 127.5 * gx * z; o[p + 1] = 127.5 + 127.5 * gy * z; o[p + 2] = 255 * (hi + (lo - hi) * Math.max(0, Math.min(1, (a - .3) / .6))); o[p + 3] = 255; }
+  });
+  return o;
+}
+export const relevoTex = () => { groundTex(); return nT; };
+const larga = t => { t.onUpdate = () => { t.image = { data: null, width: t.image.width, height: t.image.height, depth: t.image.depth }; t.onUpdate = null; }; return t; }; // depois de ir para a placa gráfica, a cópia em memória sai
 export function groundTex() {
   if (gT) return gT;
   const r = rnd(5), L = [];
@@ -34,7 +54,10 @@ export function groundTex() {
   // 12 faixa de basalto ao longo do lancil, 13 valeta
   L.push(pair((g, h) => { g.fillStyle = '#2a2a2b'; g.fillRect(0, 0, S, S); h.fillStyle = '#303030'; h.fillRect(0, 0, S, S); const n = 32, c = S / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const l = 62 + r() * 34, w = c - 1.8 - r() * 2, x = i * c + r() * 1.4 + .5, y = j * c + r() * 1.4 + .5, q = 150 + r() * 90 | 0; g.fillStyle = `rgb(${l},${l},${l + 4})`; g.beginPath(); g.roundRect(x, y, w, w, 2.5); g.fill(); h.fillStyle = `rgb(${q},${q},${q})`; h.beginPath(); h.roundRect(x, y, w, w, 3); h.fill(); } }));
   L.push(pair((g, h) => { g.fillStyle = '#77736a'; g.fillRect(0, 0, S, S); speck(g, r, 22000, ['#6b675f', '#858177', '#5c5952', '#8d897e'], 1, 3); speck(h, r, 9000, ['#6a6a6a', '#9a9a9a'], 1, 3); }));
-  return gT = arrayTex(L, S);
+  // 14 reboco, 15 telha: só relevo e pormenor, usados pelas fachadas
+  L.push(pair(g => { g.fillStyle = '#e8e6e2'; g.fillRect(0, 0, S, S); }), pair(g => { g.fillStyle = '#b06244'; g.fillRect(0, 0, S, S); }));
+  for (const l in fotos) { const c = fotos[l].c; L[l] = [c, c]; }
+  const n = S * K, d = juntaCamadas(L, n); nT = larga(camadas(relevos(d, L, n), n, L.length, true)); for (const l in fotos) delete fotos[l]; return gT = larga(camadas(d, n, L.length));
 }
 // Fachadas: cada camada são 2 vãos × 2 pisos. Alfa: 1 = reboco que recebe a cor, 0,5 = cor própria, 0 = vidro.
 const W = 256;
