@@ -13,5 +13,5 @@ virar teste, vira teste e sai daqui. Máximo de 30: para entrar mais uma, junta-
 - Um teste que às vezes falha (`transito` do Benfica, 1 em 3) corre-se também na versão anterior antes de culpar a mudança. Nunca se desliga.
 - Há testes que escrevem a falha mas saem com código 0: ler o texto, não só o código.
 - Confirmar que um endereço responde antes de o dar ao dono: um antigo da Vercel (`personal-rho-pied`) dava 404. O site é `personal-xanaduvercel.vercel.app`.
-- Onze 04: o dono não quer continuar um jogo deixado a meio (não, 29 de dezembro). Não voltar a propor.
 - Depois de um `git rebase`, confirmar com `git status` que acabou antes de testar ou enviar: um que parou a meio deixou marcas de conflito no jogo e os testes falharam todos (Onze, 29 de dezembro).
+- Um "não" sem motivo não se volta a propor: planta das lojas no minimapa e viagem de autocarro (Benfica, 29 de dezembro), continuar um jogo a meio (Onze 04, 29 de dezembro).

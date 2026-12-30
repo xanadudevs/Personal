@@ -1,0 +1,8 @@
+// Ordens aos colegas: node games/nortada/testes/ordens.mjs
+import { novoJogo } from '../../../public/nortada/regras.js'; import { POSTOS as P, chao } from '../../../public/nortada/mundo.js'; let maus = 0; const ok = (c, t) => { if (!c) maus++; console.log(c ? 'ok   ' : 'FALHA', t); };
+for (const eq of ['mare', 'nortada']) for (const o of ['segue', 'A', 'B']) {
+  const J = novoJogo({ equipa: eq }), eu = J.eu, am = () => J.gente.filter(p => p.eq === eq && p !== eu); J.ordena(eu, o); while (J.fase === 'compra') J.passo(1 / 60); for (const p of J.gente) if (p.eq !== eq) { p.x = eq === 'mare' ? -100 : 20; p.z = eq === 'mare' ? -112 : 88; p.y = chao(p.x, p.z); } const v = J.gente.filter(p => p.eq !== eq); v.slice(1).forEach(p => p.vivo = false); const fica = [v[0].x, v[0].z];
+  if (o === 'segue') { eu.x = -37; eu.z = eq === 'mare' ? 20 : -60; eu.y = chao(eu.x, eu.z); }
+  let n = 0; const alvo = o === 'segue' ? eu : P[o], raio = o === 'segue' ? 9 : 26; for (let i = 0; i < 60 * 40 && J.fase === 'vivo'; i++) { [v[0].x, v[0].z] = fica; v[0].vida = 100; v[0].b.cam = null; v[0].b.reac = 9; J.passo(1 / 60); n = Math.max(n, am().filter(p => p.vivo && Math.hypot(p.x - alvo.x, p.z - alvo.z) < raio).length); } ok(n >= 4, `${eq}, ordem ${o}: ${n} de 4 colegas chegaram`); }
+{ const J = novoJogo({ equipa: 'mare' }), eu = J.eu; J.ordena(eu, 'A'); J.ordena(eu, null); const s = J.gente.filter(p => p.eq === 'mare' && p !== eu).map(p => p.b.sitio); ok(s.includes('B') && !J.ordem, 'cada um por si repõe os postos: ' + s.join(' ')); const M = novoJogo({ modo: 'mata' }); ok(!M.ordena(M.eu, 'A'), 'sem ordens no Vale-tudo'); }
+process.exitCode = maus ? 1 : 0;
