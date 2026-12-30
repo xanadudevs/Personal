@@ -42,7 +42,7 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
-### 2026-12-30 (por validar)
+### 2026-12-30 (validada: três sim)
 - Treino de tiro: um minuto contra alvos, com qualquer arma, pontaria e recorde por
   dificuldade. Testes `treino.mjs`, `fluxo.js treino` e `treinotel`
 - Mira à escolha nas Definições: cor, forma e tamanho. Teste `fluxo.js mira`
