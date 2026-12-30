@@ -28,10 +28,16 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Nada de emblemas, logótipos ou publicidade reais
 
 ## Ideias
-- Entrada das equipas para a 2.ª parte
-- Bola que ainda atravessa jogadores (6 em 400 jogadas): passes e defesas já lançados
+- Bola que ainda atravessa jogadores (4 em 1140 jogadas): quase só passes com o adversário colado
+- Mais variedade nos festejos de equipa
 
 ## Rondas
+### 2026-12-30 (por validar)
+- Botão Novidades no menu e no ecrã de escolha do clube, como nos outros jogos, com aviso do que está por ler. Cada novidade acrescenta a sua linha a `NOVAS` no mesmo commit; `novas.js` falha se faltar uma ronda deste diário
+- Entrada das equipas do túnel para a 2.ª parte (`startSecond`, `secondStep`), já com quem entrou ao intervalo; pode saltar-se e não aparece na vista Tática nem em velocidade alta
+- A bola já não atravessa o guarda-redes nos golos (`gkBeaten` experimenta cada voo antes) e os passes, cruzamentos e remates contornam quem está colado à bola (`around`): de 25 para 4 casos em 1140 jogadas
+- Testes novos: `novas.js`, `entrada2.js`; `lances.js` passa a medir o corpo do guarda-redes no ar
+
 ### 2026-12-29 (validada: três sim)
 - Menos penáltis, pedido do dono: de 1,2 para 0,4 por jogo (de 25% para 8% dos golos); o remate de bola corrida entra um pouco mais e a média de golos fica igual
 - Resumo dos golos em 3D depois do apito final (`keepClip`, `recapClip`): um clip por golo visto, com quem estava em campo na altura; não aparece com "Sem repetições", na vista Tática nem com "Resultado"
