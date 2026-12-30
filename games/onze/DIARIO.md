@@ -58,7 +58,7 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - A partir daqui cada novidade acrescenta a sua linha a `NOVAS`, em `ecra.js`, no
   mesmo commit; `testes/novas.js` falha se uma ronda deste diário não estiver lá
 
-### 2026-12-30 (por validar)
+### 2026-12-30 (validada: três sim)
 - Treino livre: tu, os colegas e o guarda-redes adversário
 - Ver os golos no fim do jogo, mesmo com a repetição desligada
 - O adversário faz até três substituições depois dos 58 minutos: primeiro quem tem
