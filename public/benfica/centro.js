@@ -4,6 +4,7 @@ import * as T from './three.js';
 import { U, patch, Geo, clamp, rnd, tex, canvas, soltaTela } from './base.js';
 import { M, piso, paredes, parede, tiraParede, furar, planos, recorta, chaoRua } from './mundo.js';
 import { avanca } from './gente.js';
+import { REFL } from './reflexo.js';
 const AP = 5, PD = 4.4; // altura de piso a piso e pé-direito
 export const centros = [
   { k: 'colombo', nome: 'Centro Colombo', marca: 'Colombo', pisos: 3, cx: 885.3, cz: -495.2, an: .6144, L: 113, D: 39, cor: [[-20.5, 4.5], [20.5, 4.5]], porta: { u: 106, v: 39, du: 0, dv: 1, w: 3 }, volta: [108, 20.5],
@@ -40,7 +41,7 @@ const FS = `vec3 N=normalize(vNs);if(dot(N,uCl-vP)<0.)N=-N;float tp=floor(vT+.5)
 #define PAI(q) (smoothstep(.6,.5,min(abs(abs(q.y-uCo.x)-uCo.y),99.))*smoothstep(.27,.23,abs(fract(q.x/6.)-.5)))
 float am=.5+.2*max(N.y,0.)+.13*abs(N.x)-.1*max(-N.y,0.);am*=(.74+.26*smoothstep(0.,1.4,h))*(.86+.2*smoothstep(3.,-1.,abs(fract(vP.x/6.)-.5)*6.));
 if(tp<.5)c*=am;
-else if(tp<1.5){vec2 q=vP.xz/vec2(1.2,1.2),f=abs(fract(q)-.5);c*=(.93+.07*h21(floor(q)))*(1.-.12*step(.49,max(f.x,f.y)));c*=.9+.12*vn(vP.xz*1.7)+.05*vn(vP.xz*9.);vec3 V=normalize(vP-uCl),R=reflect(V,vec3(0.,1.,0.));vec2 p=vP.xz+R.xz*(4.4/max(R.y,.05));float F=.05+.6*pow(1.-max(-V.y,0.),4.);c=c*(.56+.1*smoothstep(2.4,.4,abs(fract(vP.x/6.)-.5)*6.))+vec3(1.,.96,.88)*PAI(p)*F*2.4+vec3(.5,.47,.42)*F*.35;}
+else if(tp<1.5){vec2 q=vP.xz/vec2(1.2,1.2),f=abs(fract(q)-.5);c*=(.93+.07*h21(floor(q)))*(1.-.12*step(.49,max(f.x,f.y)));c*=.9+.12*vn(vP.xz*1.7)+.05*vn(vP.xz*9.);vec3 V=normalize(vP-uCl),R=reflect(V,vec3(0.,1.,0.));vec2 p=vP.xz+R.xz*(4.4/max(R.y,.05));float F=.05+.6*pow(1.-max(-V.y,0.),4.);vec4 rf=refl(vW,vec3(vn(vP.xz*2.)-.5,0.,vn(vP.zx*2.)-.5)*.03,.05);c=c*(.56+.1*smoothstep(2.4,.4,abs(fract(vP.x/6.)-.5)*6.))+mix(vec3(1.,.96,.88)*PAI(p)*F*2.4+vec3(.5,.47,.42)*F*.35,rf.rgb*F*1.15,rf.a);}
 else if(tp<2.5)c=mix(c*.58,vec3(1.9,1.8,1.6),PAI(vP.xz));
 else if(tp<3.5){vec2 p=abs(vNs.x)>.6?vP.zx:vP.xz;float i=floor(p.x*13.),k=h21(vec2(i,floor(vP.x*.4)+floor(vP.z*.4)*7.));vec3 g=mix(vec3(.1,.12,.2),vec3(.86,.8,.7),h21(vec2(i,3.)));g=mix(g,.5+.45*cos(6.28*(k+vec3(0.,.33,.67))),.55*step(.45,k));c=g*am*(.7+.3*fract(p.x*13.))*step(.16+.22*k,h*1.+.1);}
 else if(tp<4.5){vec2 p=abs(vNs.x)>.6?vP.zy:vP.xy;vec2 q=vec2(p.x*3.4,h*2.4),id=floor(q),f=fract(q);float k=h21(id+floor(vP.z*.13)*17.);vec3 g=mix(c,.5+.42*cos(6.28*(k+vec3(0.,.33,.67))),.62);float o=step(.1,f.x)*step(f.x,.9)*step(.1,f.y)*step(f.y,.42+.45*fract(k*7.));c=mix(c*.42,g,o)*am*(.85+.35*step(f.y,.12));if(abs(N.y)>.6)c=diffuseColor.rgb*am;}
@@ -52,7 +53,7 @@ else c=mix(vec3(.05,.07,.12),vec3(.75,.9,1.15),1.-uNight)*1.5*(1.-.7*step(.94,ma
 diffuseColor.rgb=c;`;
 export async function iniciar(scene, ctx) {
   cena = scene; C = ctx; dados = ctx.dados; un = { uCl: { value: new T.Vector3() }, uCo: { value: new T.Vector2() } };
-  mat = patch(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 'centro', { uniforms: un, vp: 'attribute float aT;varying float vT;varying vec3 vP;varying vec3 vNs;', vb: 'vT=aT;vP=position;vNs=normal;', fp: 'varying float vT;varying vec3 vP;varying vec3 vNs;uniform vec3 uCl;uniform vec2 uCo;', fc: FS });
+  mat = patch(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 'centro', { uniforms: un, vp: 'attribute float aT;varying float vT;varying vec3 vP;varying vec3 vNs;', vb: 'vT=aT;vP=position;vNs=normal;', fp: 'varying float vT;varying vec3 vP;varying vec3 vNs;uniform vec3 uCl;uniform vec2 uCo;' + REFL(2), fc: FS });
   vidro = new T.MeshBasicMaterial({ color: 0xcfe4ea, transparent: true, opacity: .13, side: T.DoubleSide, depthWrite: false });
   farol = new T.Mesh(new T.CylinderGeometry(.55, .55, 2.6, 20, 1, true).translate(0, 1.3, 0), new T.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .38, side: T.DoubleSide, depthWrite: false })); farol.visible = false; scene.add(farol);
   for (const c of centros) {

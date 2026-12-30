@@ -1,6 +1,7 @@
 // O mundo: lê dados/mundo.bin (feito a partir do OpenStreetMap) e constrói Benfica.
 import { T, U, Q, patch, Geo, rnd, clamp, tex, canvas, solta, soltaTela } from './base.js';
 import * as P from './pinturas.js';
+import { REFL } from './reflexo.js';
 import { preparaEstadio, estadio, est } from './estadio.js';
 import { centros } from './centro.js';
 export const M = {}; // dados e consultas
@@ -138,14 +139,14 @@ function chunk(scene, c, chao, marca) {
   const m = new T.Mesh(g, chao); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); M.recorte.push(m);
   if (nq) {
     const q = dec(oq, nq, 2), p = [], w = [], nn = []; for (let v = 0; v < nq; v++) { const x = x0 + (q[2 * v] - 500) / 250, z = z0 + (q[2 * v + 1] - 500) / 250; p.push(x, terra(x, z) + .022, z); nn.push(nor[1] * 0, 1, 0); if (v % 4 === 0) w.push(v, v + 2, v + 1, v, v + 3, v + 2); }
-    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); G.setIndex(new T.Uint32BufferAttribute(w, 1)); G.computeBoundingSphere(); const mm = new T.Mesh(G, marca); mm.receiveShadow = true; mm.renderOrder = 1; mm.matrixAutoUpdate = false; marca.side = T.DoubleSide; scene.add(mm);
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); G.setIndex(new T.Uint32BufferAttribute(w, 1)); G.computeBoundingSphere(); const mm = new T.Mesh(G, marca); mm.receiveShadow = true; mm.renderOrder = 1; (M.marcas ??= []).push(mm); mm.matrixAutoUpdate = false; marca.side = T.DoubleSide; scene.add(mm);
   }
 }
 const BUMP = `vec3 bump(vec3 N,float hh,float k){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);vec3 g=sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2);return normalize(abs(det)*N-k*g);}`;
 function groundShader() {
   return {
     uniforms: { uG: { value: P.groundTex() } }, vp: 'attribute float aM;varying float vM;', vb: 'vM=aM;',
-    fp: `uniform mediump sampler2DArray uG;varying float vM;float gH,gP;${BUMP}`,
+    fp: `uniform mediump sampler2DArray uG;varying float vM;float gH,gP;${REFL(M.leve ? 4 : 8)}${BUMP}`,
     fc: `float m=floor(vM+.5);vec2 p=vW.xz;float sc=m>12.5?.6:m>11.5?.5:m<.5?.42:m<1.5?.5:m<2.5?.45:m<3.5?.3:m<4.5?.4:m<5.5?.4:m<6.5?.3:m<7.5?.55:.35;
 vec4 a=texture(uG,vec3(p*sc,m)),b=texture(uG,vec3(mat2(.8,.6,-.6,.8)*p*sc*.37+3.7,m));float mx=smoothstep(.35,.65,vn(p*.31));
 if(m>1.5&&m<3.5||m>8.5&&m<9.5||m<.5||m>3.5&&m<4.5)a=mix(a,b,mx*.75);gH=a.a;vec3 c=a.rgb;float d=length(vViewPosition);
@@ -164,6 +165,8 @@ diffuseColor.rgb=c;`,
     fr: `float m1=floor(vM+.5);roughnessFactor=m1<.5||m1>3.5&&m1<4.5?.86-.1*gH:m1>7.5&&m1<8.5?.05:m1<1.5?.78:.95;if(m1<1.5||m1>3.5&&m1<4.5||m1>5.5)roughnessFactor=mix(roughnessFactor,.34,uWet);roughnessFactor=mix(roughnessFactor,.03,gP);`,
     fn: `if(length(vViewPosition)<70.){float kk=(1.-smoothstep(25.,70.,length(vViewPosition)))*(1.-gP);normal=bump(normal,gH,(vM>.5&&vM<1.5||vM>11.5&&vM<12.5?.045:vM>1.5&&vM<3.5||vM>8.5&&vM<9.5?.09:vM>6.5&&vM<7.5?.05:.014)*kk);}
 if(gP>.1&&uRain>.05){vec2 q=vW.xz*2.5;vec2 c0=floor(q);float t=fract(uTime*1.3+h21(c0));vec2 o=fract(q)-.5-.3*(vec2(h21(c0+3.),h21(c0+7.))-.5);float r=length(o);float w=sin((r-t*.5)*50.)*smoothstep(.08,.0,abs(r-t*.5))*(1.-t);normal=normalize(normal+.22*uRain*w*mat3(viewMatrix)*vec3(o.x,0.,o.y)/max(r,.02));}`,
+    fo: `{float m2=floor(vM+.5),kr=0.,ro=.3;if(m2<1.5||m2>3.5&&m2<4.5||m2>5.5&&m2<6.5||m2>10.5){kr=uWet*.8;ro=mix(.42,.0,gP);kr=max(kr,gP);if(m2>.5&&m2<1.5||m2>11.5&&m2<12.5){float po=.34*smoothstep(.35,.8,vn(vW.xz*.4))*smoothstep(.35,.7,gH);if(po>kr){kr=po;ro=.5;}}}else if(m2>7.5&&m2<8.5){kr=1.;ro=.04;}
+if(kr>.01){vec3 nw=inverseTransformDirection(normal,viewMatrix);vec4 rf=refl(vW,nw-uRp.xyz,ro);float F=fresn(vW,nw)*(1.-ro*.7);gl_FragColor.rgb+=rf.a*kr*(rf.rgb*F-reflectedLight.indirectSpecular*.9);}}`,
   };
 }
 export function viadutos(scene) {
