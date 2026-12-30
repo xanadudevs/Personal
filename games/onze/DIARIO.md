@@ -17,12 +17,10 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
    deploy e anotar aqui a decisão.
 
 ## Ideias
-- Treino livre, sem adversário
 - Vibração no comando nos remates, ferros e golos
 - Melhores assistências na taça e no campeonato
-- Cansaço que conte mais e trocas do adversário
+- Cansaço que conte mais: hoje a energia quase não baixa num jogo (mínimos de 73 a 86 em 100)
 - Mudar de campo ao intervalo
-- Golo do dia: rever o melhor golo no fim do jogo
 
 ## Rondas
 ### 2026-12-27, pedido do dono (validado: sim): gráficos novos do motor
@@ -59,3 +57,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Botão Novidades no menu de entrada, com o que mudou em cada ronda
 - A partir daqui cada novidade acrescenta a sua linha a `NOVAS`, em `ecra.js`, no
   mesmo commit; `testes/novas.js` falha se uma ronda deste diário não estiver lá
+
+### 2026-12-30 (por validar)
+- Treino livre: tu, os colegas e o guarda-redes adversário
+- Ver os golos no fim do jogo, mesmo com a repetição desligada
+- O adversário faz até três substituições depois dos 58 minutos: primeiro quem tem
+  amarelo, depois o mais cansado
