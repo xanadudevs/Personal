@@ -111,6 +111,13 @@ async function site() {
     }
   };
   let browser, bd;
+  const arrumar = async () => {
+    for (const s of servidores) try { process.kill(-s.pid, "SIGTERM"); } catch {}
+    await bd?.apagar();
+  };
+  // Interrompida a meio, também não deixa nada a correr.
+  const parar = () => arrumar().finally(() => process.exit(130));
+  for (const s of ["SIGINT", "SIGTERM"]) process.once(s, parar);
   try {
     const base = await servir(AMBIENTE);
     const api = rotas();
@@ -153,8 +160,8 @@ async function site() {
     return acabou();
   } finally {
     await browser?.close();
-    for (const s of servidores) try { process.kill(-s.pid, "SIGTERM"); } catch {}
-    await bd?.apagar();
+    await arrumar();
+    for (const s of ["SIGINT", "SIGTERM"]) process.off(s, parar);
   }
 }
 
