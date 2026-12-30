@@ -1,0 +1,13 @@
+// Novidades mostradas no menu de entrada, da mais recente para a mais antiga.
+export const NOVIDADES = [
+  { dia: '2026-12-29', titulo: 'Joga em equipa', itens: [
+    ['Ordens aos colegas', 'Segue-me, todos para o A, todos para o B ou cada um por si. Teclas Z, X e V, ou o botão Ordens no telemóvel.'],
+    ['Repetir a última compra', 'Na loja, um toque ou a tecla R volta a comprar o equipamento da ronda anterior.'],
+    ['Resumo da ronda', 'O destaque, os teus abates e dano, e quem te abateu, com que arma e a que distância.'],
+    ['Telemóvel', 'Os botões deixaram de tapar o dinheiro, as munições e as mensagens.'],
+  ] },
+  { dia: '2026-12-27', titulo: 'Primeira versão', itens: [
+    ['As ruas de Oeiras', 'A Avenida Dr. Francisco de Sá Carneiro e as ruas à volta, com os prédios e o relevo reais.'],
+    ['Dois modos', 'Postos, por rondas até 7, e Vale-tudo, até 40 abates. Cinco contra cinco, em três dificuldades.'],
+  ] },
+];

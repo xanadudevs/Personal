@@ -3,6 +3,7 @@ import * as T from 'three';
 import * as W from './mundo.js';
 import { ARMAS, EXTRAS } from './armas.js';
 import { novoJogo, REGRAS, dAng } from './regras.js';
+import { NOVIDADES } from './novidades.js';
 import * as S from './som.js';
 import { fazCidade, vento, SOL } from './cidade.js';
 import { arma as fazArma, boneco, maos, emissor as fazEmissor, granada as fazGranada } from './modelos.js';
@@ -63,6 +64,11 @@ document.addEventListener('pointerlockchange', () => { const p = document.pointe
 function pausa() { if (estado !== 'jogo') return; $('ordens').hidden = true; estado = 'pausa'; for (const k in eu.q) eu.q[k] = 0; tec.clear(); fechaLoja(true); $('menu').hidden = false; $('novo').hidden = true; $('jogar').textContent = 'Continuar'; $('sair').hidden = false; $('txt').textContent = 'Partida em pausa.'; S.suspende(true); if (document.pointerLockElement) document.exitPointerLock(); }
 function continua() { estado = 'jogo'; $('menu').hidden = true; S.suspende(false); S.volume(op.vol); prende(); }
 const TX = $('txt').textContent; function menu() { if (estado === 'pausa') S.suspende(false); estado = 'menu'; J = null; for (const b of bon.values()) cena.remove(b.g); bon.clear(); for (const m of [voos, chaoV, nuvens]) { for (const o of m.values()) cena.remove(o); m.clear(); } emi.visible = false; $('hud').hidden = $('toque').hidden = $('fim').hidden = $('quadro').hidden = true; $('menu').hidden = $('novo').hidden = false; $('jogar').textContent = 'Jogar'; $('sair').hidden = true; $('txt').textContent = TX; S.volume(op.vol); }
+{ // Novidades: a bola no botão fica até se abrir a mais recente.
+  const d = $('nov'), bola = $('b-nov').querySelector('i'), novo = (t, x) => Object.assign(document.createElement(t), { textContent: x });
+  for (const n of NOVIDADES) { const s = document.createElement('section'), q = novo('time', new Date(n.dia + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })), l = document.createElement('dl'); q.dateTime = n.dia; for (const [a, b] of n.itens) l.append(novo('dt', a), novo('dd', b)); s.append(q, novo('h3', n.titulo), l); $('nov-l').append(s); }
+  bola.hidden = op.visto === NOVIDADES[0].dia; $('b-nov').onclick = () => { d.showModal(); $('nov-l').scrollTop = 0; op.visto = NOVIDADES[0].dia; guarda(); bola.hidden = true; }; $('nov-x').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); };
+}
 $('jogar').onclick = () => { if (estado === 'pausa') continua(); else comeca(); }; $('sair').onclick = $('fmenu').onclick = menu; $('outra').onclick = comeca;
 for (const k of ['equipa', 'modo', 'dif', 'q']) { const c = $('o-' + k), m = () => { for (const b of c.children) b.setAttribute('aria-pressed', String(op[k]) === b.dataset.v); }; c.onclick = e => { const b = e.target.closest('button'); if (!b) return; op[k] = k === 'dif' || k === 'q' ? +b.dataset.v : b.dataset.v; m(); guarda(); }; m(); }
 for (const k of ['sens', 'vol', 'fov']) { $('s-' + k).value = op[k]; $('s-' + k).oninput = e => { op[k] = +e.target.value; guarda(); S.volume(op.vol); }; }

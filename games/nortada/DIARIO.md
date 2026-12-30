@@ -8,7 +8,8 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
    ainda não tem resposta, não se começa outra: volta-se a mostrar o cartão.
 2. Escolher três melhorias pequenas mas que se notem a jogar. Primeiro o que o dono do
    jogo pediu ou criticou, depois as ideias abaixo. Um commit por melhoria, para se
-   poder retirar sozinha com `git revert`.
+   poder retirar sozinha com `git revert`. O mesmo commit acrescenta a sua linha a
+   `public/nortada/novidades.js` (o botão Novidades do menu), com a data da ronda.
 3. Testes de `testes/` em paralelo, no máximo três browsers de cada vez, mais um teste
    por melhoria. Se mexer nos bots, medir o equilíbrio com `partidas.mjs` (a Maré deve
    ganhar 40 a 60% das rondas). Ver as imagens (`IMAGENS=pasta`), também em tamanho de telemóvel.
@@ -38,6 +39,9 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - Portas e galerias que abrem caminhos novos entre a avenida e os pátios
 - Bots a falar: avisos curtos de onde está o adversário
 - Partida curta, primeiro a 4
+
+## Pedidos do dono
+- 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
 ### 2026-12-29 (validada: três sim)
