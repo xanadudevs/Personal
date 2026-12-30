@@ -958,7 +958,20 @@ function startWalkout(){
   G.tifo=true;sfx('roar',.6);setMsg('Entram as equipas',1);
   setCap(M.meta.venue||'Estádio',`${M.meta.names[0]} – ${M.meta.names[1]} · as equipas entram em campo`);
 }
+/* back from the dressing room: both teams jog out of the tunnel to their new halves, with whoever came on at the break */
+const h2Lane=(s,k)=>52.5+(toL(s)?1:-1)*(.65+(k%2)*.95);
+const h2Kick=M=>M.h2w?1-M.first:M.first;
+function startSecond(){const M=match;if(!M||!M.ht||M.h2||M.h2w||M.phase!=='kickoff'||!M.meta.live||!vSee())return;if(M.subQ&&M.subQ.length)startSubs();
+  M.h2w=1;M.phase='walkout';M.t=0;M.wp=null;for(const s of[0,1])M.pl[s].forEach((p,k)=>{const[x,y]=koTarget(p);p.kx=x;p.ky=y;p.hidden=true;p.wave=0;p.x=h2Lane(s,k);p.y=72.6;p.vx=p.vy=0;p.face=Math.PI;p.st2=false});
+  M.refs.forEach((r,k)=>{r.hidden=true;r.x=52.5+(k-1)*.9;r.y=72.6;r.vx=r.vy=0;r.face=Math.PI;r.st2=false});
+  sfx('roar',.4);setMsg('2.ª parte',1);setCap('2.ª parte',`${M.meta.names[0]} ${M.score[0]}–${M.score[1]} ${M.meta.names[1]}`);say('As equipas voltam do balneário e trocam de campo.');$('skipi').innerHTML='Saltar<span class=lg> entrada</span>';$('skipi').hidden=false}
+function secondStep(dt){const M=match,t=M.t;if(!vSee())return startKickoff(h2Kick(M),true);
+  const go=(p,delay,x,y,lane)=>{if(t<delay||p.off)return;p.hidden=false;if(!p.st2&&p.y<58)p.st2=true;steer(p,dt,p.st2?x:lane,p.st2?y:56,p.st2?5.4:4.6);faceAuto(p,dt)};
+  M.refs.forEach((r,k)=>go(r,k*.15,[48,52.5,30][k],[38,-1.2,69.2][k],52.5+(k-1)*1.1));
+  for(const s of[0,1])M.pl[s].forEach((p,k)=>go(p,.35+k*.2+s*.1,p.kx,p.ky,h2Lane(s,k)));separate();
+  if(t>5.2&&!(M.wp&&M.wp.fn))wipe(()=>startKickoff(h2Kick(M),true))}
 function walkStep(dt){
+  if(match.h2w)return secondStep(dt);
   const M=match,t=M.t;
   const go=(p,delay,sx,sy,lane)=>{if(t<delay)return;p.hidden=false;
     let tx=sx,ty=sy;if(!p.st2){if(p.y>53){tx=lane;ty=52}else p.st2=true}
@@ -1624,7 +1637,7 @@ function hudStep(sc){wipeDraw();const M=match,on=M&&VIEW==='tv'&&!modalOpen(),ph
 function closeMatch(){FL=0;for(const i of['bug','kst','drops','rad','who','gst','pst','wipe','vr'])$(i).hidden=true;match=null;rainSnd(false);$('fade').classList.remove('on');$('ctrl').hidden=true;$('skipi').hidden=true;$('ban').classList.remove('on');setCap(null);G.tifo=false;crowdStop()}
 
 /* ---------- live match: half-time talk, tactics and substitutions (solo) ---------- */
-function resumeLive(){const M=match;if(!M)return;const L=M.meta.live;if(L){runSim(L.st,Math.floor(M.min)+3);M.evs=L.st.evs}M.paused=false}
+function resumeLive(){const M=match;if(!M)return;const L=M.meta.live;if(L){runSim(L.st,Math.floor(M.min)+3);M.evs=L.st.evs}M.paused=false;startSecond()}
 function halfTime(){
   const M=match,L=M.meta.live,my=L.mySide,d=M.score[my]-M.score[1-my];setMsg('Intervalo',1);say(`Intervalo: ${M.meta.names[0]} ${M.score[0]}–${M.score[1]} ${M.meta.names[1]}.`);
   const opts=[['Elogiar o esforço da equipa',d>0?6:d===0?2:-3],['Exigir muito mais na 2.ª parte',d<0?6:d===0?3:-4],['Pedir calma e concentração',d>0?3:2]];
@@ -1911,7 +1924,7 @@ function stadStep(dt){if(G.led)G.led.offset.x+=dt*.03;if(G.beams)G.beams.visible
 
 /* ---------- what changed in each round, newest first: every new feature adds its line here ---------- */
 const NOVAS=[
-  ['30 de dezembro',['Esta lista de novidades, no menu e no ecrã de escolha do clube.']],
+  ['30 de dezembro',['Esta lista de novidades, no menu e no ecrã de escolha do clube.','As equipas entram do túnel para a 2.ª parte.']],
   ['29 de dezembro',['Menos penáltis e mais golos de bola corrida.','Resumo dos golos em 3D depois do apito final.','Nota e condição física de cada jogador na palestra do intervalo.']],
   ['28 de dezembro',['Quem compras sai do clube antigo e quem vendes joga no novo.','Assistências nos golos, nas notas e na Classificação.','Os adversários também se lesionam.']],
   ['27 de dezembro',['Relvado molhado que reflete, feixes de luz e cores conforme o tempo.','Lesões durante o jogo: decides tu quem entra.','Melhores marcadores da liga, na Classificação.','Os remates procuram uma linha livre.']],
@@ -3002,7 +3015,7 @@ function render3D(sc,dt){
   G.pyroT+=dt;const firing=G.pyroT<2.8;
   for(const q of G.pyro){if(q.life<=0){if(firing&&Math.random()<dt*28){const j=RI(0,5);q.x=-27+j*10.8;q.z=-35.6;q.y=.2;q.vy=R(7,11);q.life=R(.5,.8);q.max=q.life;q.s.visible=true}else{q.s.visible=false;continue}}
     q.life-=dt;q.y+=q.vy*dt;q.vy-=6*dt;const k=q.life/q.max;q.s.position.set(q.x+R(-.1,.1),q.y,q.z);q.s.scale.setScalar(2.6*k+.4);q.s.material.opacity=k}
-  {const on=M&&(ph==='walkout'||ph==='intro'&&M.t>.8||ph==='kickoff'&&M.min<1&&M.t<2),day=G.wx&&G.wx.day;for(const q of G.smoke){if(q.life<=0){if(on&&Math.random()<dt*2.2){const k=Math.random();q.x=R(-48,48);q.y=R(3,15);q.z=R(-50,-41);q.vx=R(.2,1.1);q.life=q.max=R(6,10);q.s.material.color.set(k<.6?sc.col[0][0]:k<.85?'#e9e6ee':sc.col[0][1]).lerp(G.smC||(G.smC=new T.Color(.75,.74,.8)),.07).multiplyScalar(day?1:.85);q.s.visible=true}else{q.s.visible=false;continue}}
+  {const on=M&&(ph==='walkout'||ph==='intro'&&M.t>.8||ph==='kickoff'&&M.min<1&&M.t<2),day=G.wx&&G.wx.day;for(const q of G.smoke){if(q.life<=0){if(on&&!M.h2w&&Math.random()<dt*2.2){const k=Math.random();q.x=R(-48,48);q.y=R(3,15);q.z=R(-50,-41);q.vx=R(.2,1.1);q.life=q.max=R(6,10);q.s.material.color.set(k<.6?sc.col[0][0]:k<.85?'#e9e6ee':sc.col[0][1]).lerp(G.smC||(G.smC=new T.Color(.75,.74,.8)),.07).multiplyScalar(day?1:.85);q.s.visible=true}else{q.s.visible=false;continue}}
     q.life-=dt;const k=1-q.life/q.max;q.x+=q.vx*dt;q.y+=(1.9-k)*dt;q.s.position.set(q.x,q.y,q.z);q.s.scale.setScalar(5+17*Math.sqrt(k));q.s.material.rotation+=dt*.06;q.s.material.opacity=.85*Math.min(1,k*7)*Math.pow(1-k,.8)}}
   G.confetti.visible=G.pyroT<9;if(G.confetti.visible){const p=G.confetti.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*R(1,2.2);if(y<0)y=R(22,32);p.setY(i,y);p.setX(i,p.getX(i)+Math.sin(G.t*2+i)*dt*.6)}p.needsUpdate=true}
   if(M&&M.shk){G.shk=1;M.shk=0}G.shk=Math.max(0,(G.shk||0)-dt*2.2);
@@ -3860,7 +3873,7 @@ setViewLabel();
 $('vw').onclick=()=>{VIEW={tv:'retro',retro:'iso',iso:'top',top:'tv'}[VIEW]||'tv';try{localStorage.setItem('de-view3',VIEW)}catch(e){}setViewLabel()};
 $('spd').onclick=()=>{if(!match)return;match.spd=match.spd===1?2:match.spd===2?4:1;$('spd').innerHTML='<span class=lg>Velocidade </span>×'+match.spd};
 $('tacb').onclick=openTactics;
-$('skipi').onclick=()=>{if(match&&match.rp&&match.rp.recap)return recapEnd();if(match&&match.phase==='var')return varSkip();if(match&&match.phase==='sub')return subEnd();if(match&&match.phase==='hurt')return hurtAsk();if(match&&(match.phase==='intro'||match.phase==='walkout'))startKickoff(match.first,true)};
+$('skipi').onclick=()=>{if(match&&match.rp&&match.rp.recap)return recapEnd();if(match&&match.phase==='var')return varSkip();if(match&&match.phase==='sub')return subEnd();if(match&&match.phase==='hurt')return hurtAsk();if(match&&(match.phase==='intro'||match.phase==='walkout'))startKickoff(h2Kick(match),true)};
 const sndLabel=()=>{$('snd').innerHTML=SOUND?'Som<span class=lg>: ligado</span>':'Sem som'};sndLabel();
 $('snd').onclick=()=>{SOUND=!SOUND;try{localStorage.setItem('de-sound',SOUND?'1':'0')}catch(e){}sndLabel();if(SOUND&&match)crowdStart();if(!SOUND)crowdStop()};
 const rpLabel=()=>{$('rpb').textContent=RPL?'Com repetições':'Sem repetições'};rpLabel();
