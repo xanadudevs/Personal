@@ -71,11 +71,16 @@ let MK=null;function markers(){const T=THREE;if(!MK){MK=[0,1].map(i=>{const col=
 /* ---------- repetição ---------- */
 const RK=['x','y','vx','vy','face','kick','dive','ddir','gr','gu','dh','gst','gc','cz','jump','slide','down','hoh','trap','tk','tt','ts'];
 function record(dt){const M=match;M.recT+=dt;if(M.recT<.033)return;M.recT=0;const f=[M.ball.x,M.ball.y,M.ball.z,M.ball.spin,M.inNet?1:0];for(const s of[0,1])for(const p of M.pl[s]){for(const k of RK)f.push(p[k]||0);f.push(p.hidden?1:0)}M.rec.push(f);if(M.rec.length>190)M.rec.shift()}
-function startReplay(){const M=match,s=M.ce.side,F=M.rec;if(F.length<50){M.rp=null;return kickAfterGoal()}const last=F[F.length-1];M.rp={F,s,t:0,rate:.62,z0:last[1]-34,cam:RI(0,1),view:{phase:'replay',col:M.col,refs:null,ball:{},pl:[0,1].map(s=>M.pl[s].map(p=>({i:p.i,side:p.side,role:p.role,nm:p.nm,dr:p.dr})))}};M.rec=[];M.phase='replay';M.csnap=1;replayStep(0);$('rep').hidden=false}
+const cast=()=>match.pl.map(L=>L.map(p=>({i:p.i,side:p.side,role:p.role,nm:p.nm,dr:p.dr})));
+function playClip(F,s,cam,pl){const M=match;M.rp={F,s,t:0,rate:.62,z0:F[F.length-1][1]-34,cam,view:{phase:'replay',col:M.col,refs:null,ball:{},pl}};M.phase='replay';M.csnap=1;replayStep(0);$('rep').hidden=false}
+function startReplay(){const M=match,F=M.rec;if(F.length<50){M.rp=null;return kickAfterGoal()}M.rec=[];playClip(F,M.ce.side,RI(0,1),cast())}
+/* cada golo fica guardado, com quem estava em campo, para rever no fim */
+function saveClip(){const M=match,g=M.goals[M.goals.length-1];if(M.rec.length<50||!g||g.clip)return;g.clip=1;(M.clips=M.clips||[]).push({F:M.rec.map(f=>Float32Array.from(f)),s:M.ce.side,pl:cast(),t:`${shortName(g.n)}${g.og?' (p.b.)':''} ${g.m}'`,sc:M.score.join('–')})}
+function nextClip(){const M=match,c=M.clips[++M.ver];if(c){playClip(c.F,c.s,0,c.pl);msg(c.sc,c.t,2.6);return}M.ver=null;M.rp=null;M.phase='end';M.csnap=1;$('rep').hidden=true;$('msg').className='';flow=()=>{};show(endHtml)}
 function replayStep(dt){const M=match,R0=M.rp;R0.t+=dt*R0.rate*30;const n=R0.F.length-1,i=Math.floor(R0.t);if(i>=n){if(R0.cam===0&&!R0.two||R0.two){endReplay();return}R0.two=1;R0.cam=0;R0.t=Math.max(0,n-75);M.csnap=1;return}
   const a=R0.F[i],b=R0.F[i+1],k=R0.t-i,V=R0.view,m=j=>a[j]+(b[j]-a[j])*k;V.ball.x=m(0);V.ball.y=m(1);V.ball.z=m(2);V.ball.spin=m(3);V.ball.vx=(b[0]-a[0])*30;V.ball.vy=(b[1]-a[1])*30;V.inNet=!!a[4];let j=5;for(const s of[0,1])for(const p of V.pl[s]){for(const q of RK){if(q==='face'){p.face=a[j]+wrap(b[j]-a[j])*k}else if(q==='tk'||q==='ts'||q==='ddir')p[q]=a[j];else p[q]=m(j);j++}p.hidden=!!a[j++]}}
-function endReplay(){const M=match;M.rp=null;M.phase='restart';$('rep').hidden=true;kickAfterGoal()}
-const afterGoal=()=>CFG.rep?startReplay():kickAfterGoal();
+function endReplay(){const M=match;if(M.ver!=null)return nextClip();M.rp=null;M.phase='restart';$('rep').hidden=true;kickAfterGoal()}
+const afterGoal=()=>{saveClip();CFG.rep?startReplay():kickAfterGoal()};
 function kickAfterGoal(){const M=match;fade(()=>setPiece({k:'ko',side:1-M.ce.side}))}
 
 /* ---------- faixas e textos ---------- */
@@ -135,6 +140,7 @@ function help(b){show(`<div class="folha larga"><h2>Comandos</h2><div class="tab
 /* o que mudou em cada ronda, a mais recente primeiro; cada novidade validada acrescenta aqui a sua linha */
 const NOVAS=[
   ['30 de dezembro',[
+    'Ver os golos: revê todos os golos no fim do jogo.',
     'Treino livre: só tu, os teus colegas e o guarda-redes.',
     'Esta lista de novidades, no menu de entrada.']],
   ['29 de dezembro',['Escolhe quem marca os livres, os cantos e os penáltis: na pausa, abre a equipa e toca num jogador.','Botão Equipa antes do jogo, para escolher a tática e o onze. Fica guardado para cada equipa.']],
@@ -173,11 +179,12 @@ ACT.form=f=>{const M=match,s=M.hum[twho].side;setForm(s,f);if(M.pre){tsel=null;s
 function stats(mid=''){const M=match,S0=M.stat,tp=S0[0].pos+S0[1].pos||1,r=[['Remates',...S0.map(s=>s.sh)],['À baliza',...S0.map(s=>s.on)],['Posse',...S0.map(s=>Math.round(s.pos/tp*100)+'%')],['Passes certos',...S0.map(s=>s.pas?Math.round(s.ok/s.pas*100)+'%':'0%')],['Defesas',...S0.map(s=>s.sv)],['Cantos',...S0.map(s=>s.co)],['Faltas',...S0.map(s=>s.fl)],['Amarelos e vermelhos',...S0.map(s=>s.yc+' / '+s.rc)]];
   return`<div class="res"><div>${sh(M.o.teams[0],64)}<b>${esc(M.meta.names[0])}</b></div><strong>${M.score[0]} – ${M.score[1]}${M.so?`<small>${M.so.sc[0]}–${M.so.sc[1]} nos penáltis</small>`:M.half>2?'<small>após prolongamento</small>':''}</strong><div>${sh(M.o.teams[1],64)}<b>${esc(M.meta.names[1])}</b></div></div>${M.goals.length?`<div class="marc">${[0,1].map(s=>`<p>${M.goals.filter(g=>g.s===s).map(g=>`${esc(shortName(g.n))}${g.og?' (p.b.)':''} ${g.m}'${g.as?`<small>assistência de ${esc(shortName(g.as))}</small>`:''}`).join('<br>')}</p>`).join('')}</div>`:''}${mid}<table class="st">${r.map(([n,a,b])=>`<tr><td>${a}</td><th>${n}</th><td>${b}</td></tr>`).join('')}</table>`}
 function halfTime(){flow=()=>{flow=null;hide();fade(secondHalf);last=performance.now()};const n=match.half;show(`<div class="folha">${n===3?'<h2>Empate: há prolongamento</h2>':''}${stats()}<div class="acao">${match.hum.map((q,i)=>bt('Equipa','equipa:'+i,'class="sec"')).join('')}${bt(n===3?'Jogar o prolongamento':n===4?'Últimos 15 minutos':'Segunda parte','seguir','class="pri" data-f')}</div></div>`)}
-function fullTime(){const M=match;let nx='';flow=()=>{};if(cupGame){const c=store.get('taca'),s=M.hum[0].side,a=M.so?M.so.sc:M.score,won=a[s]>a[1-s];cupResult(c,won,M);nx=bt('Ver a taça','taca','class="pri" data-f')}else if(M.o.liga){ligaResult(store.get('liga'),M);nx=bt('Ver a classificação','liga','class="pri" data-f')}else nx=bt('Menu','inicio','class="sec" data-back')+bt('Outra vez','outra','class="pri" data-f');const b=ratings().best;endHtml=`<div class="folha">${stats(`<p class="mvp">Melhor em campo <b>${esc(shortName(b.nm))}</b> <em>${nota(b.n)}</em></p>`)}<div class="acao">${bt('Notas','notas','class="sec"')}${nx}</div></div>`;show(endHtml);crowdStop()}
+function fullTime(){const M=match;let nx='';flow=()=>{};if(cupGame){const c=store.get('taca'),s=M.hum[0].side,a=M.so?M.so.sc:M.score,won=a[s]>a[1-s];cupResult(c,won,M);nx=bt('Ver a taça','taca','class="pri" data-f')}else if(M.o.liga){ligaResult(store.get('liga'),M);nx=bt('Ver a classificação','liga','class="pri" data-f')}else nx=bt('Menu','inicio','class="sec" data-back')+bt('Outra vez','outra','class="pri" data-f');const b=ratings().best;endHtml=`<div class="folha">${stats(`<p class="mvp">Melhor em campo <b>${esc(shortName(b.nm))}</b> <em>${nota(b.n)}</em></p>`)}<div class="acao fim">${bt('Notas','notas','class="sec"')}${M.clips?bt(M.clips.length>1?'Ver os golos':'Ver o golo','golos','class="sec"'):''}${nx}</div></div>`;show(endHtml);crowdStop()}
 /* notas dos jogadores, a partir do fim do jogo */
 let endHtml='';const nota=n=>n.toFixed(1).replace('.',',');ACT.fim=()=>show(endHtml);
 ACT.notas=()=>{const M=match,Q=ratings();show(`<div class="folha larga"><h2>Notas dos jogadores</h2><div class="notas">${[0,1].map(s=>`<table><caption>${esc(M.meta.names[s])}</caption>${Q.all.filter(c=>c.side===s).sort((a,b)=>b.n-a.n).map(c=>`<tr class="${c===Q.best||c.nm===Q.best.nm&&c.side===Q.best.side?'top':''}"><td>${esc(shortName(c.nm))}<small>${[c.g&&`${c.g} ${c.g>1?'golos':'golo'}`,c.as&&`${c.as} ${c.as>1?'assistências':'assistência'}`,c.sv&&`${c.sv} ${c.sv>1?'defesas':'defesa'}`].filter(Boolean).join(', ')}</small></td><td>${nota(c.n)}</td></tr>`).join('')}</table>`).join('')}</div><div class="acao">${bt('Voltar','fim','class="pri" data-back data-f')}</div></div>`)};
 ACT.outra=()=>start(lastGame);
+ACT.golos=()=>{match.ver=-1;flow=null;hide();nextClip()};
 
 /* ---------- taça: oito equipas, três jogos ---------- */
 const RN=['Quartos de final','Meia-final','Final'];
