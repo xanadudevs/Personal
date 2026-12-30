@@ -1,5 +1,8 @@
 // Novidades mostradas no menu de entrada, da mais recente para a mais antiga.
 export const NOVIDADES = [
+  { dia: '2026-12-30', titulo: 'Afina a pontaria', itens: [
+    ['Treino de tiro', 'Um minuto contra alvos na avenida, com qualquer arma. No fim vês a pontaria e o teu recorde em cada dificuldade.'],
+  ] },
   { dia: '2026-12-29', titulo: 'Joga em equipa', itens: [
     ['Ordens aos colegas', 'Segue-me, todos para o A, todos para o B ou cada um por si. Teclas Z, X e V, ou o botão Ordens no telemóvel.'],
     ['Repetir a última compra', 'Na loja, um toque ou a tecla R volta a comprar o equipamento da ronda anterior.'],
