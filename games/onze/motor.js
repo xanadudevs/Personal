@@ -59,14 +59,15 @@ function predict(){const M=match,b={...M.ball},P=M.pred;P.length=0;for(let i=0;i
 function meet(p){const v=vmax(p)*.93;for(const q of match.pred){if(q[2]>(p.i===0?2.5:1.95))continue;const d=hyp(q[0]-p.x,q[1]-p.y)-.45;if(d<=0||d/v+.12<=q[3])return q}return match.pred[match.pred.length-1]}
 
 /* ---------- corpo ---------- */
-const tired=p=>.86+.14*clamp(p.sta/70,0,1),vmax=p=>(6.5+p.a.vel*.105)*tired(p)*(humanOf(p.side)?1:.87+.14*match.D),RUN=5.1;
+const tired=p=>.84+.16*clamp(p.sta/75,0,1),vmax=p=>(6.5+p.a.vel*.105)*tired(p)*(humanOf(p.side)?1:.87+.14*match.D),RUN=5.1;
 function mv(p,dt,wx,wy,acc){const ax=wx-p.vx,ay=wy-p.vy,a=hyp(ax,ay),l=(acc||17)*dt;if(a>l){p.vx+=ax/a*l;p.vy+=ay/a*l}else{p.vx=wx;p.vy=wy}}
 function go(p,dt,x,y,v,look){const dx=x-p.x,dy=y-p.y,d=hyp(dx,dy),s=d<.25?0:Math.min(v,d*2.6);mv(p,dt,d?dx/d*s:0,d?dy/d*s:0,s>RUN?14:11);const sp=hyp(p.vx,p.vy),b=match.ball;turn(p,dt,look!=null?look:sp>2.6?angOf(p.vx,p.vy):angOf(b.x-p.x,b.y-p.y))}
 function turn(p,dt,a,w){const d=wrap(a-p.face),m=(w||10)*dt;p.face+=clamp(d,-m,m)}
 /* nome por que o guarda-redes do motor a conhece */
 function faceTo(p,dt,a){turn(p,dt,a,8)}
 function integrate(p,dt){p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=clamp(p.x,-2.5,107.5);p.y=clamp(p.y,-2,70);
-  const sp=hyp(p.vx,p.vy);if(sp>6.2)p.sta=Math.max(8,p.sta-dt*(1.05-p.a.res*.025)*(270/match.o.half)*.75);else if(sp<3)p.sta=Math.min(100,p.sta+dt*.18)}
+  const sp=hyp(p.vx,p.vy);if(sp>3){/* correr a fundo gasta mais; andar recupera */p.sta=Math.max(8,p.sta-dt*(1.05-p.a.res*.025)*(270/match.o.half)*(sp>6.2?FUNDO:TROTE)*clamp(p.sta/50,.3,1))}else p.sta=Math.min(100,p.sta+dt*.12*180/match.o.half)}
+const FUNDO=.95,TROTE=.13;
 function apart(){const L=everyone();for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const p=L[i],q=L[j],dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>.8||Math.abs(dy)>.8)continue;const d=hyp(dx,dy)||.01;if(d<.72){/* o corpo de quem tem a bola protege-a */const w=match.own===p?.25:match.own===q?.75:.5,k=(.72-d)/d;p.x-=dx*k*w;p.y-=dy*k*w;q.x+=dx*k*(1-w);q.y+=dy*k*(1-w)}}}
 const clean=p=>Object.assign(p,{vx:0,vy:0,kick:0,cele:0,celOn:false,celT:0,sad:0,dive:0,ddir:0,slide:0,jump:0,down:0,gd:null,gst:0,gc:0,gr:0,gu:0,dh:0,wu:0,hoh:0,pose:null,tk:0,tt:0,trap:0,lock:0,cd:0,tc:0,osp:false,runT:0,wave:0,burst:0});
 
@@ -305,7 +306,7 @@ function finish(){const M=match;M.st='end';M.phase='end';M.t=0;sfx('whistle');em
 const halfEnd=()=>[45,90,105,120][match.half-1];
 const breakAt=min=>{const M=match;M.half++;M.min=min;M.st='half';M.phase='play';M.t=0;sfx('whistle');emit('half')};
 function clock(dt){const M=match;if(M.tn)return;M.min+=dt*45/M.o.half;const end=halfEnd();if(M.min>=end){const b=M.ball,s=M.own?M.own.side:M.poss,hot=uOf(s,b.x)>74&&(M.own||M.passTo||M.shot);if(M.min>end+4||!hot&&M.min>end+.6){const tie=M.o.cup&&M.score[0]===M.score[1];if(M.half===1||M.half===3||M.half===2&&tie)breakAt(end);else if(tie){sfx('whistle');shootout()}else finish()}}}
-function secondHalf(){const M=match;everyone().forEach(p=>p.sta=Math.min(100,p.sta+(M.half===2?18:10)));setPiece({k:'ko',side:M.half===3?M.first:1-M.first})}
+function secondHalf(){const M=match;everyone().forEach(p=>p.sta=Math.min(100,p.sta+(M.half===2?12:8)));setPiece({k:'ko',side:M.half===3?M.first:1-M.first})}
 function step(dt){const M=match;M.t+=dt;
   for(const p of everyone()){for(const k of['kick','cd','tc','lock','trap','down','burst'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);if(p.jump>0)p.jump=Math.max(0,p.jump-dt*1.5);if(p.slide>0){slideStep(p,dt);p.slide=Math.max(0,p.slide-dt*1.15)}if(p.tk){p.tt+=dt/.62;if(p.tt>=1){p.tk=0;p.tt=0;p.burst=.7}}}
   if(M.st==='set')setStep(dt);
