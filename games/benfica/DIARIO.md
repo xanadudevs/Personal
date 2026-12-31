@@ -36,7 +36,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
-### 2026-12-31 (por validar)
+### 2026-12-31 (validada: três sim)
 - Vista de dentro com espelhos laterais verdadeiros e mãos que acompanham o volante (`interior.js`, teste `espelhos`),
   commit ad011da. O volante rodava ao contrário nas curvas: corrigido no mesmo commit
 - O carro suja-se em terra e relva, a chuva lava aos poucos e as bombas lavam por 5 € (teste `lama`), commit 06c1f6a

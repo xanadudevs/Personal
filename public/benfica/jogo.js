@@ -24,6 +24,7 @@ import { arma } from './arma.js';
 import { dot, carregaFotos } from './pinturas.js';
 const { M, piso, material } = W, $ = i => document.getElementById(i), par = new URLSearchParams(location.search);
 const toque = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('toque', toque);
+const NOVLIDA = NOVIDADES[0][0] + NOVIDADES[0][1].length; // o que já foi lido: data e número de linhas
 let G = { dinheiro: 0, cor: 0x2b6f86, postais: [], volta: 0, q: null, som: 1, servicos: 0 }; try { G = { ...G, ...JSON.parse(localStorage.getItem('voltabenfica1') || '{}') }; } catch { }
 const grava = () => { try { localStorage.setItem('voltabenfica1', JSON.stringify(G)); } catch { } };
 const NIVEL = par.has('q') ? +par.get('q') : G.q ?? (toque ? 0 : 1); Q.level = NIVEL;
@@ -398,11 +399,11 @@ function vai(a) { if (serv) { aviso('Acaba ou desiste do serviço primeiro.'); }
 // Novidades: uma folha por cima do menu; a bolinha laranja aparece enquanto houver uma ronda por ler.
 function novidades(on) {
   $('nov').hidden = !on; $('folha').hidden = on; $('menu').scrollTop = 0; if (!on) return $('bN').focus({ preventScroll: true });
-  $('nl').innerHTML = NOVIDADES.map(([d, l]) => `<h2>${d}</h2><ul>${l.map(t => `<li>${t}</li>`).join('')}</ul>`).join(''); G.nov = NOVIDADES[0][0]; grava(); $('bN').firstElementChild.hidden = true; $('nt').focus({ preventScroll: true });
+  $('nl').innerHTML = NOVIDADES.map(([d, l]) => `<h2>${d}</h2><ul>${l.map(t => `<li>${t}</li>`).join('')}</ul>`).join(''); G.nov = NOVLIDA; grava(); $('bN').firstElementChild.hidden = true; $('nt').focus({ preventScroll: true });
 }
 $('bN').onclick = () => novidades(true); $('bV').onclick = () => novidades(false);
 function pintaMenu() {
-  $('nov').hidden = true; $('folha').hidden = false; $('bN').firstElementChild.hidden = G.nov === NOVIDADES[0][0];
+  $('nov').hidden = true; $('folha').hidden = false; $('bN').firstElementChild.hidden = G.nov === NOVLIDA;
   $('bJ').textContent = document.body.dataset.ja ? 'Continuar' : 'Conduzir'; $('miss').innerHTML = ''; MISSOES.forEach((s, i) => { const b = document.createElement('button'), f = G.miss || 0; b.innerHTML = `<b>${i + 1}. ${s.t}${i < f ? ' (feita)' : ''}</b><small>${i > f ? 'Acaba primeiro a missão anterior.' : s.d}</small>`; b.disabled = i > f; b.classList.toggle('agora', i === f); b.onclick = () => { document.body.dataset.ja = 1; if (modo !== 'jogo') comecar(); missao(i); }; $('miss').append(b); }); $('serv').innerHTML = ''; for (const k in SERV) { const b = document.createElement('button'), s = SERV[k]; b.innerHTML = `<b>${s.t}</b><small>${s.d}</small>`; b.onclick = () => { document.body.dataset.ja = 1; if (modo !== 'jogo') comecar(); s.ini(); }; $('serv').append(b); } $('bD').hidden = !serv; $('cores').innerHTML = ''; for (const [c, n] of COR) { const b = document.createElement('button'); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.title = n; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', G.cor === c); b.onclick = () => { G.cor = c; grava(); if (J.tipo === 'brake') { hero.pinta(c); J.cor = c; } pintaMenu(); }; $('cores').append(b); } $('qual').value = NIVEL; $('ch').value = clima; $('se').value = G.sens || 1; $('di').value = G.dir || 'manche'; $('hr').value = hora; $('sm').checked = !som.mudo; $('rd').checked = !!radio; $('est').textContent = `${G.dinheiro} €, ${G.postais.length} de ${M.marks.length} postais${G.volta ? `, melhor volta ${rel(G.volta)}` : ''}`;
 }
 $('bJ').onclick = () => { document.body.dataset.ja = 1; if (modo === 'pausa') menu(false); else comecar(); }; $('bD').onclick = () => { falha('Desististe do serviço.'); menu(false); }; $('hr').oninput = e => { hora = +e.target.value; }; $('ch').onchange = e => mudaClima(e.target.value); $('sm').onchange = e => { G.som = e.target.checked ? 1 : 0; som.mute(!G.som); grava(); }; $('rd').onchange = e => { radio = e.target.checked ? 1 : 0; som.liga(); }; $('se').oninput = e => { G.sens = +e.target.value; grava(); }; $('di').onchange = e => { G.dir = e.target.value; T_.sE = T_.sD = 0; grava(); }; $('qual').onchange = e => { G.q = +e.target.value; grava(); location.reload(); };
