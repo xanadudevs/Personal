@@ -33,7 +33,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Banco a levantar-se nos golos
 
 ## Rondas
-### 2026-12-31 (por validar)
+### 2026-12-31 (validada: dois sim)
 - Festejos de equipa depois do festejo do marcador (`partyPick`, `partyStep`): roda, dança, vénia ou joelhos na relva, nunca dois iguais seguidos; com menos de três por perto fica o abraço de sempre. A perder depois dos 60 minutos (ou a empatar depois dos 80), o marcador vai buscar a bola à baliza. Não há festejo de equipa à espera do VAR, na vista Tática nem em velocidade alta
 - Onze da jornada na Classificação (`teamOfRound`, `vRound`), 1-4-3-3 com o máximo de três por clube; notas pela mesma fórmula dos meus jogadores; carta e +1 de moral quando há jogadores meus; conta na ficha do jogador
 - Testes novos: `festejos.js`, `onze-jornada.js`
