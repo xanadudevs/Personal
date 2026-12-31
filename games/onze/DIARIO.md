@@ -17,7 +17,8 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
    deploy e anotar aqui a decisão.
 
 ## Ideias
-- Vibração no comando nos remates, ferros e golos (saber primeiro se o dono joga com comando)
+- O dono joga no computador, com teclado (31 de dezembro): dar prioridade ao teclado e ao ecrã grande
+- Escolher as teclas nas Opções
 - Mudar de campo ao intervalo
 - Escolher o equipamento principal ou alternativo
 - Recordes: maior vitória, mais golos, jogos seguidos sem perder
@@ -64,8 +65,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - O adversário faz até três substituições depois dos 58 minutos: primeiro quem tem
   amarelo, depois o mais cansado
 
-### 2026-12-31 (por validar)
+### 2026-12-31 (validada: dois sim)
 - O cansaço conta: a energia média no fim do jogo passou de cerca de 90 para cerca de 55
   em 100; barra amarela abaixo de 50 e vermelha abaixo de 30
 - Mais assistências na taça e no campeonato, ao lado dos marcadores
 - Correção: em ecrãs estreitos o botão Equipa partia-se em duas linhas
+- Posta de lado a vibração no comando: o dono não joga com comando
