@@ -17,10 +17,10 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
    deploy e anotar aqui a decisão.
 
 ## Ideias
-- Vibração no comando nos remates, ferros e golos
-- Melhores assistências na taça e no campeonato
-- Cansaço que conte mais: hoje a energia quase não baixa num jogo (mínimos de 73 a 86 em 100)
+- Vibração no comando nos remates, ferros e golos (saber primeiro se o dono joga com comando)
 - Mudar de campo ao intervalo
+- Escolher o equipamento principal ou alternativo
+- Recordes: maior vitória, mais golos, jogos seguidos sem perder
 
 ## Rondas
 ### 2026-12-27, pedido do dono (validado: sim): gráficos novos do motor
@@ -63,3 +63,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Ver os golos no fim do jogo, mesmo com a repetição desligada
 - O adversário faz até três substituições depois dos 58 minutos: primeiro quem tem
   amarelo, depois o mais cansado
+
+### 2026-12-31 (por validar)
+- O cansaço conta: a energia média no fim do jogo passou de cerca de 90 para cerca de 55
+  em 100; barra amarela abaixo de 50 e vermelha abaixo de 30
+- Mais assistências na taça e no campeonato, ao lado dos marcadores
+- Correção: em ecrãs estreitos o botão Equipa partia-se em duas linhas
