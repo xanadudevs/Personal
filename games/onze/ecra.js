@@ -142,6 +142,7 @@ function help(b){show(`<div class="folha larga"><h2>Comandos</h2><div class="tab
 /* o que mudou em cada ronda, a mais recente primeiro; cada novidade validada acrescenta aqui a sua linha */
 const NOVAS=[
   ['31 de dezembro',[
+    'Lista de quem faz mais assistências, na taça e no campeonato.',
     'O cansaço conta: quem corre muito fica mais lento. A barra passa a amarelo e depois a vermelho; faz trocas na pausa.']],
   ['30 de dezembro',[
     'O adversário também faz substituições na segunda parte.',
@@ -202,11 +203,14 @@ function cupView(c){const n=i=>i==null?'':`${sh(TEAMS[i],22)}<b class="${i===c.m
 ACT.novataca=()=>{store.set('taca',null);prova='taca';cupPick()};ACT.jogotaca=()=>{const c=store.get('taca'),D=c.draw[c.r],i=D.indexOf(c.me),j=i^1,h=i<j;start({teams:[TEAMS[D[h?i:j]],TEAMS[D[h?j:i]]],humans:[{side:h?0:1,in:INP[0]}],cup:true,sub:RN[c.r]})};
 
 /* melhores marcadores da taça e do campeonato */
-function marca(c,t,nm){const L=c.mk=c.mk||{},q=L[t+'|'+nm]=L[t+'|'+nm]||{t,nm,g:0};q.g++}
+function marca(c,t,nm,k='g'){const L=c.mk=c.mk||{},q=L[t+'|'+nm]=L[t+'|'+nm]||{t,nm,g:0};q[k]=(q[k]||0)+1}
 /* nos jogos dos outros marcam os da frente, conforme a finalização */
-function marcaSim(c,t,n){if(!n)return;const L=eleven(TEAMS[t],'4-3-3').slice(1).map((x,i)=>[Math.pow(x.a.fin/12,4)*(i>6?2.2:i>3?1:.25),x]),S0=L.reduce((a,q)=>a+q[0],0);while(n--){let r=Math.random()*S0,q=L[0];for(const z of L){q=z;if((r-=z[0])<=0)break}marca(c,t,q[1].name)}}
-const marcaJogo=(c,M,ids)=>M.goals.forEach(g=>g.og||marca(c,ids[g.s],g.n));
-const marcView=(c,n=5)=>{const L=Object.values(c.mk||{}).sort((a,b)=>b.g-a.g||a.nm.localeCompare(b.nm)).slice(0,n);return L.length?`<div class="gol"><h3>Melhores marcadores</h3><ol>${L.map(q=>`<li class="${q.t===c.me?'eu':''}"><span>${sh(TEAMS[q.t],20)}${esc(shortName(q.nm))}</span><em>${q.g}</em></li>`).join('')}</ol></div>`:''};
+function marcaSim(c,t,n){if(!n)return;const L=eleven(TEAMS[t],'4-3-3').slice(1).map((x,i)=>[Math.pow(x.a.fin/12,4)*(i>6?2.2:i>3?1:.25),x]),S0=L.reduce((a,q)=>a+q[0],0);while(n--){let r=Math.random()*S0,q=L[0];for(const z of L){q=z;if((r-=z[0])<=0)break}marca(c,t,q[1].name);assSim(c,t,q[1])}}
+/* sete em cada dez golos têm assistência, quase sempre de quem passa bem */
+function assSim(c,t,quem){if(Math.random()>.7)return;const L=eleven(TEAMS[t],'4-3-3').slice(1).map((x,i)=>[x===quem?0:Math.pow(x.a.pas/12,4)*(i>3?1:.35),x]),S0=L.reduce((a,q)=>a+q[0],0);let r=Math.random()*S0,q=L[0];for(const z of L){if(!z[0])continue;q=z;if((r-=z[0])<=0)break}marca(c,t,q[1].name,'a')}
+const marcaJogo=(c,M,ids)=>M.goals.forEach(g=>{if(g.og)return;marca(c,ids[g.s],g.n);if(g.as)marca(c,ids[g.s],g.as,'a')});
+const marcView=c=>{const h=marcL(c,'g','Melhores marcadores')+marcL(c,'a','Mais assistências');return h&&`<div class="gols">${h}</div>`};
+const marcL=(c,k,tit,n=5)=>{const L=Object.values(c.mk||{}).filter(q=>q[k]).sort((a,b)=>b[k]-a[k]||a.nm.localeCompare(b.nm)).slice(0,n);return L.length?`<div class="gol"><h3>${tit}</h3><ol>${L.map(q=>`<li class="${q.t===c.me?'eu':''}"><span>${sh(TEAMS[q.t],20)}${esc(shortName(q.nm))}</span><em>${q[k]}</em></li>`).join('')}</ol></div>`:''};
 
 /* ---------- campeonato: oito equipas, todos contra todos, sete jornadas ---------- */
 const golos=r=>Math.max(0,Math.round(gauss()*1.1+1.2+(r-79)*.09));
