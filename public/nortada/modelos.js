@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { caixaB, pinta, junta, em } from './cidade.js';
 const met = new T.MeshStandardMaterial({ vertexColors: true, metalness: .75, roughness: .36 }), pol = new T.MeshStandardMaterial({ vertexColors: true, metalness: .05, roughness: .62 }), tec = new T.MeshStandardMaterial({ vertexColors: true, roughness: .88 });
+for (const m of [met, pol, tec]) m.userData.gente = 1; // de noite, contorno de luar
 const B = (w, h, l, x, y, z, c, b = .006, rx = 0) => pinta(em(caixaB(w, h, l, b), x, y, z, rx), c), Cz = (r, l, x, y, z, c, r2 = r) => pinta(em(new T.CylinderGeometry(r, r2, l, 14), x, y, z, Math.PI / 2), c);
 const An = (r, y, z) => pinta(em(new T.TorusGeometry(r, .0035, 8, 28), 0, y, z), '#1b1e20'); // aro de mira, aberto ao meio
 const A = '#33383c', E = '#1b1e20', M = '#8f969a';
