@@ -30,15 +30,22 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
-- Espelhos laterais e mãos no volante, na vista de dentro
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
-- Estacionar: desafio com pontuação pela precisão
-- Carro a sujar-se fora de estrada, e lavagem
 - Escolher o carro no menu e guardar uma garagem
 - Fotografia: parar o jogo e enquadrar livremente
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
+### 2026-12-31 (por validar)
+- Vista de dentro com espelhos laterais verdadeiros e mãos que acompanham o volante (`interior.js`, teste `espelhos`),
+  commit ad011da. O volante rodava ao contrário nas curvas: corrigido no mesmo commit
+- O carro suja-se em terra e relva, a chuva lava aos poucos e as bombas lavam por 5 € (teste `lama`), commit 06c1f6a
+- Serviço "Estaciona aqui": lugar verdadeiro entre dois carros, com pontos pela precisão (`estacionar.js`,
+  teste `estacionar`, que também faz a manobra a recuar), commit 4007e33
+
+45 testes em 45. Peso em Leve, sem placa gráfica: por fora 302 ms antes e 298 depois; na vista de dentro 357 antes e
+349 depois. Os espelhos laterais só se desenham quando estão à vista, um de cada vez.
+
 ### 2026-12-30, fim da tarde (validada: três sim)
 - Semáforos, paragens e ecopontos vão abaixo quando se bate (`Tombaveis` em `objetos.js`, teste `tombar`), commit d476740.
   Semáforo caído fica apagado e os carros deixam de lhe obedecer; paragem caída fica sem autocarros até voltar ao sítio
