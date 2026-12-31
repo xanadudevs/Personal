@@ -1,6 +1,6 @@
 // Inspeção da fábrica: compila e experimenta só o que mudou desde o main.
 // Uso: node fabrica/verificar.mjs [--tudo | site onze desafio benfica nortada]
-// Não usa a base de dados verdadeira. Precisa do Playwright instalado na máquina.
+// Não usa a base de dados verdadeira: guardar e apagar é testado numa descartável (dados.mjs). Precisa do Playwright instalado na máquina.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { criarBase, experimentar } from "./dados.mjs";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SAIDA = mkdtempSync(path.join(tmpdir(), "fabrica-"));
@@ -39,6 +40,7 @@ const AREAS = [
   [/^games\/desafio-europeu\/|^public\/jogo|^scripts\/build-game/, ["desafio", "onze"]],
   [/^games\/benfica\/|^public\/benfica/, ["benfica"]],
   [/^games\/nortada\/|^public\/nortada/, ["nortada"]],
+  [/^fabrica\/dados/, ["site"]],
   [/^fabrica\/verificar/, ["site", "onze", "desafio", "benfica", "nortada"]],
 ];
 
@@ -48,12 +50,12 @@ function mudou() {
   return [...git("diff", "--name-only", base), ...git("ls-files", "--others", "--exclude-standard")];
 }
 
-function correr(nome, cmd, args, { bom, limite = 170 } = {}) {
+function correr(nome, cmd, args, { bom, limite = 170, env = AMBIENTE } = {}) {
   return new Promise((fim) => {
     const inicio = Date.now();
     let texto = "";
     // detached: ao passar do limite fecha-se também o que o teste abriu.
-    const p = spawn(cmd, args, { env: AMBIENTE, detached: true });
+    const p = spawn(cmd, args, { env, detached: true });
     const relogio = setTimeout(() => {
       texto += `\npassou de ${limite} s`;
       try { process.kill(-p.pid, "SIGKILL"); } catch {}
@@ -98,15 +100,26 @@ async function site() {
     const r = await correr(nome, "npx", args);
     if (!r.ok) { faltas.push(`${nome}:\n${r.detalhe}`); return acabou(); }
   }
-  const porta = await portaLivre(), base = `http://127.0.0.1:${porta}`;
-  const servidor = spawn("npx", ["next", "start", "-H", "127.0.0.1", "-p", String(porta)], { env: AMBIENTE, detached: true, stdio: "ignore" });
-  let browser;
-  try {
+  const servidores = [];
+  const servir = async (env) => {
+    const porta = await portaLivre(), base = `http://127.0.0.1:${porta}`;
+    servidores.push(spawn("npx", ["next", "start", "-H", "127.0.0.1", "-p", String(porta)], { env, detached: true, stdio: "ignore" }));
     for (let i = 0; ; i++) {
-      if (await fetch(base + "/manifest.webmanifest").then((r) => r.ok, () => false)) break;
+      if (await fetch(base + "/manifest.webmanifest").then((r) => r.ok, () => false)) return base;
       if (i > 60) throw new Error("o servidor não arrancou");
       await new Promise((r) => setTimeout(r, 250));
     }
+  };
+  let browser, bd;
+  const arrumar = async () => {
+    for (const s of servidores) try { process.kill(-s.pid, "SIGTERM"); } catch {}
+    await bd?.apagar();
+  };
+  // Interrompida a meio, também não deixa nada a correr.
+  const parar = () => arrumar().finally(() => process.exit(130));
+  for (const s of ["SIGINT", "SIGTERM"]) process.once(s, parar);
+  try {
+    const base = await servir(AMBIENTE);
     const api = rotas();
     if (!api.length) faltas.push("não encontrei nenhuma rota da API");
     await Promise.all(api.map(async ([method, url]) => {
@@ -131,13 +144,24 @@ async function site() {
       if (sobra > 1) faltas.push(`${url} sai ${sobra} px para fora do ecrã do telemóvel`);
       await p.screenshot({ path: path.join(SAIDA, `site${url.replace("/", "-")}.png`) });
     }));
-    return acabou(`${api.length} pedidos sem chave recusados, ${PAGINAS.length} páginas`);
+    bd = criarBase(await portaLivre());
+    const env = { ...AMBIENTE, DATABASE_URL: bd.morada, DIRECT_URL: bd.morada };
+    let tabelas;
+    for (let i = 0; i < 5; i++) { // o Postgres pode ainda estar a arrancar
+      tabelas = await correr("tabelas", "npx", ["prisma", "db", "push", "--skip-generate"], { env });
+      if (tabelas.ok || !/P1001|starting up/.test(tabelas.detalhe)) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    if (tabelas.ok) faltas.push(...await experimentar(browser, await servir(env)));
+    else faltas.push(`criar as tabelas:\n${tabelas.detalhe}`);
+    return acabou(`${api.length} pedidos sem chave recusados, ${PAGINAS.length} páginas, dados guardados e apagados em 3 apps`);
   } catch (e) {
     faltas.push(e.message);
     return acabou();
   } finally {
     await browser?.close();
-    try { process.kill(-servidor.pid, "SIGTERM"); } catch {}
+    await arrumar();
+    for (const s of ["SIGINT", "SIGTERM"]) process.off(s, parar);
   }
 }
 

@@ -32,6 +32,8 @@ pedido -> triagem -> construir -> verificar -> rever -> cartão sim/não -> main
 4. Gastar dinheiro, apagar dados, ou criar e mudar tarefas agendadas.
 
 ## O que a inspeção não vê
-As apps são abertas sem chave e sem base de dados: confirma-se que compilam, abrem no
-telemóvel e recusam estranhos. Guardar, editar e apagar dados ainda não tem teste automático.
+Guardar, ler e apagar é testado em Miúdos (mudar um dia e repor), Pagamentos (marcar e desmarcar)
+e Tagarela (mensagens entre duas pessoas e apagar), numa base de dados vazia que é apagada no fim
+(`dados.mjs`). Viagens e Casa ainda só são abertas, sem guardar nada. Fotos, voz e avisos no
+telemóvel também não são testados.
 Os jogos têm aqui só um teste rápido cada um; as rondas correm os testes completos.
