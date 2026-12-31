@@ -29,9 +29,15 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 
 ## Ideias
 - Bola que ainda atravessa jogadores (4 em 1140 jogadas): quase só passes com o adversário colado
-- Mais variedade nos festejos de equipa
+- Jogador do mês e onze do ano, a partir do onze da jornada
+- Banco a levantar-se nos golos
 
 ## Rondas
+### 2026-12-31 (por validar)
+- Festejos de equipa depois do festejo do marcador (`partyPick`, `partyStep`): roda, dança, vénia ou joelhos na relva, nunca dois iguais seguidos; com menos de três por perto fica o abraço de sempre. A perder depois dos 60 minutos (ou a empatar depois dos 80), o marcador vai buscar a bola à baliza. Não há festejo de equipa à espera do VAR, na vista Tática nem em velocidade alta
+- Onze da jornada na Classificação (`teamOfRound`, `vRound`), 1-4-3-3 com o máximo de três por clube; notas pela mesma fórmula dos meus jogadores; carta e +1 de moral quando há jogadores meus; conta na ficha do jogador
+- Testes novos: `festejos.js`, `onze-jornada.js`
+
 ### 2026-12-30 (validada: três sim)
 - Botão Novidades no menu e no ecrã de escolha do clube, como nos outros jogos, com aviso do que está por ler. Cada novidade acrescenta a sua linha a `NOVAS` no mesmo commit; `novas.js` falha se faltar uma ronda deste diário
 - Entrada das equipas do túnel para a 2.ª parte (`startSecond`, `secondStep`), já com quem entrou ao intervalo; pode saltar-se e não aparece na vista Tática nem em velocidade alta
