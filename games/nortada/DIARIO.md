@@ -40,7 +40,7 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
-### 2026-12-31 (por validar)
+### 2026-12-31 (validada: três sim)
 - Os colegas avisam quando dão com alguém: quantos são e onde, e o sítio pulsa no mapa.
   Testes `avisos.mjs`, `fluxo.js avisos` e `avisostel`
 - Comando de consola: jogo, menus e loja. Ficheiro `comando.js`. Testes `fluxo.js comandoc`
