@@ -101,14 +101,14 @@ export function carroHeroi(tipo, cor, pol = false) {
     const t = new T.Mesh(pneu(k.r, w), tir), j = new T.Mesh(jante(k.r, w), rim), d = new T.Mesh(new T.CylinderGeometry(k.r * .5, k.r * .5, .025, 28).rotateZ(Math.PI / 2), dsk), b = new T.Mesh(new T.CylinderGeometry(k.r * .66, k.r * .66, .02, 28).rotateZ(Math.PI / 2), dark); d.position.x = .045; b.position.x = -.03; t.castShadow = true; sp.add(t, j, d, b); if (s < 0) j.scale.x = -1, d.position.x = -.045, b.position.x = .03, rim.side = T.DoubleSide;
     const c = new T.Mesh(new T.BoxGeometry(.05, .13, .07), cal); c.position.set(s * .06, .03, -k.r * .43); st.add(sp, c); st.position.set(x, k.r, z); G.add(st); rodas.push({ st, sp, front: z > 0, s });
   }
-  const esp = new T.SphereGeometry(1, 14, 10), mp = patch(new T.MeshPhysicalMaterial({ color: cor, metalness: .4, roughness: .32, clearcoat: 1 }), 'peca2'); mp.color.set(pol ? 0xf2f2f2 : cor); for (const s of [1, -1]) { const e = new T.Mesh(esp, mp), z = k.L / 2 - (k.win[0] + .035) * k.L; e.scale.set(.1, .062, .055); e.position.set(s * (k.f.w(.36) + .1), k.f.yb(.36) + .075, z); e.castShadow = true; body.add(e); }
+  const esp = new T.SphereGeometry(1, 14, 10), mp = patch(new T.MeshPhysicalMaterial({ color: cor, metalness: .4, roughness: .32, clearcoat: 1 }), 'peca2'); mp.color.set(pol ? 0xf2f2f2 : cor); const retro = []; for (const s of [1, -1]) { const e = new T.Mesh(esp, mp), z = k.L / 2 - (k.win[0] + .035) * k.L; e.scale.set(.1, .062, .055); e.position.set(s * (k.f.w(.36) + .1), k.f.yb(.36) + .075, z); e.castShadow = true; body.add(e); retro.push(e); }
   let bar; if (pol) { bar = [0x2a5cff, 0x2a5cff].map((c, i) => { const q = new T.Mesh(new T.BoxGeometry(.5, .09, .18), new T.MeshBasicMaterial({ color: c })); q.position.set(i ? .28 : -.28, k.f.yr(.55) + .07, k.L / 2 - .55 * k.L); body.add(q); return q; }); }
   const re = new T.Group(), br = new T.MeshBasicMaterial({ color: new T.Color(3.2, 3.2, 3), fog: false }); for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(.16, .035, .08), br); m.position.set(s * .56, k.f.yb(.98) - .175, -k.L / 2 - .015); re.add(m); } re.visible = false; body.add(re);
   if (tipo === 'brake' && !pol) { // símbolo na grelha, na mala e nos centros das jantes
     const cr = patch(new T.MeshStandardMaterial({ color: 0xe6e9ec, metalness: .95, roughness: .16 }), 'peca', { fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*.7;' }), f = estrela(.075, cr), t = estrela(.058, cr); f.position.set(0, k.f.yb(.02) - .132, k.L / 2 + .012); t.position.set(0, k.f.yb(.98) - .11, -k.L / 2 - .012); t.rotation.y = Math.PI; body.add(f, t);
     for (const w of rodas) { const e = estrela(k.r * .13, cr); e.rotation.y = w.s * Math.PI / 2; e.position.x = w.s * .125; w.sp.add(e); }
   }
-  return { G, body, rodas, re, luz: luz.value, k, tipo, cor, pinta: c => { paint.value.set(c); mp.color.set(c); }, bar };
+  return { G, body, rodas, re, retro, luz: luz.value, k, tipo, cor, pinta: c => { paint.value.set(c); mp.color.set(c); }, bar };
 }
 // Autocarro urbano de desenho próprio, na mesma forma dos carros da frota.
 export const BUS = { L: 11.4, W: 2.5, r: .47, wf: 3.05, wr: -2.75, k: 'autocarro' };
