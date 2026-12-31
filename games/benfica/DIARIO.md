@@ -39,7 +39,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
-### 2026-12-30, fim da tarde (por validar)
+### 2026-12-30, fim da tarde (validada: três sim)
 - Semáforos, paragens e ecopontos vão abaixo quando se bate (`Tombaveis` em `objetos.js`, teste `tombar`), commit d476740.
   Semáforo caído fica apagado e os carros deixam de lhe obedecer; paragem caída fica sem autocarros até voltar ao sítio
 - A buzina faz o carro da frente encostar e abrandar; o carro do jogador e o trânsito têm piscas do lado certo
