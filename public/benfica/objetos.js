@@ -79,18 +79,30 @@ export class Semaforos {
   constructor(scene) {
     this.L = M.signals.map(([x, z, a, off, cl, ph, y]) => { const rx = -Math.cos(a), rz = Math.sin(a), X = x + rx * off, Z = z + rz * off; return { x: X, z: Z, y: y ?? terra(X, Z) + .1, a, cl, ph, px: x, pz: z }; }); const n = this.L.length;
     const g = juntar([[cil(.07, .06, 3.3, 0, 0, 0), 0x3a4a3f], [bx(.3, .95, .22, 0, 2.6, 0), 0x16191a]]), P = new Grupo(scene, g, corMat('sempo'), n, { sombra: 1 }); for (const s of this.L) P.put(s.x, s.y, s.z, s.a); P.fim();
-    this.b = new T.InstancedMesh(new T.CircleGeometry(.1, 14).rotateY(Math.PI), new T.MeshBasicMaterial({ toneMapped: false }), n * 3); this.b.frustumCulled = false; const c = new T.Color(0); this.L.forEach((s, i) => { for (let k = 0; k < 3; k++) { m4.compose(v3.set(s.x - Math.sin(s.a) * .125, s.y + 3.36 - k * .3, s.z - Math.cos(s.a) * .125), q4.setFromAxisAngle(UP, s.a), s3.set(1, 1, 1)); this.b.setMatrixAt(i * 3 + k, m4); this.b.setColorAt(i * 3 + k, c); } }); scene.add(this.b);
+    this.b = new T.InstancedMesh(new T.CircleGeometry(.1, 14).rotateY(Math.PI), new T.MeshBasicMaterial({ toneMapped: false }), n * 3); this.b.frustumCulled = false; const c = new T.Color(0); this.L.forEach((s, i) => { for (let k = 0; k < 3; k++) { m4.compose(v3.set(s.x - Math.sin(s.a) * .125, s.y + 3.36 - k * .3, s.z - Math.cos(s.a) * .125), q4.setFromAxisAngle(UP, s.a), s3.set(1, 1, 1)); this.b.setMatrixAt(i * 3 + k, m4); this.b.setColorAt(i * 3 + k, c); } }); scene.add(this.b); this.P = P;
   }
+  // Põe um semáforo noutra posição (a cair); as três luzes vão com ele. Caído, fica apagado.
+  poe(i, mt) { this.P.m.setMatrixAt(i, mt); this.P.m.instanceMatrix.needsUpdate = true; for (let k = 0; k < 3; k++) this.b.setMatrixAt(i * 3 + k, m4.makeTranslation(0, 3.36 - k * .3, -.125).premultiply(mt)); this.b.instanceMatrix.needsUpdate = true; }
   estado(cl, ph, t) { const u = ((t + cl * 7.3) % 38 + (ph ? 0 : 19)) % 38; return u < 15 ? 0 : u < 17.6 ? 1 : 2; } // 0 verde, 1 amarelo, 2 vermelho
-  pinta(t) { const K = [[.02, .02, .02], [6, .25, .1], [5, 2.6, .1], [.3, 5, 1.6]], c = new T.Color(); this.L.forEach((s, i) => { const e = this.estado(s.cl, s.ph, t); for (let k = 0; k < 3; k++) { const on = (e === 2 && k === 0) || (e === 1 && k === 1) || (e === 0 && k === 2); this.b.setColorAt(i * 3 + k, c.setRGB(...(on ? K[k + 1] : K[0]))); } }); this.b.instanceColor.needsUpdate = true; }
+  pinta(t) { const K = [[.02, .02, .02], [6, .25, .1], [5, 2.6, .1], [.3, 5, 1.6]], c = new T.Color(); this.L.forEach((s, i) => { const e = this.estado(s.cl, s.ph, t); for (let k = 0; k < 3; k++) { const on = !s.caido && ((e === 2 && k === 0) || (e === 1 && k === 1) || (e === 0 && k === 2)); this.b.setColorAt(i * 3 + k, c.setRGB(...(on ? K[k + 1] : K[0]))); } }); this.b.instanceColor.needsUpdate = true; }
+}
+// O que está na rua e vai abaixo com um embate: semáforos, abrigos das paragens e ecopontos.
+// Cada peça: lugar, ângulo, altura (H), meia largura do lado para onde tomba (w2) e pontos de choque (pts).
+export class Tombaveis {
+  constructor(scene, sem) {
+    this.sem = sem; this.l = []; const mt = corMat('tomba', { apagado: 1, metalness: .05 }), k = 0x5c5f63, g = juntar([[bx(.08, 2.4, .08, -1.7, 0, -.6), k], [bx(.08, 2.4, .08, 1.7, 0, -.6), k], [bx(3.8, .1, 1.5, 0, 2.4, -.1), k], [bx(2.2, .06, .4, -.4, .48, -.35), 0xc5aa87], [bx(.12, 1.9, 1.1, 1.75, .35, -.1), 0xf6f3e8], [bx(.07, 2.7, .07, 2.7, 0, .4), k], [bx(.05, .5, .5, 2.7, 2.3, .4), 0xf9e459]]), e = juntar([[bx(1.15, 1.35, 1.1, 0, 0, 0), 0xffffff], [bx(.95, .28, .9, 0, 1.35, 0), 0xe6e6e6], [bx(.5, .16, .03, 0, 1.05, .55), 0x222222]]);
+    const n = M.bus.length, V = new T.MeshStandardMaterial({ color: 0xaac4c8, transparent: true, opacity: .28, roughness: .05 }); this.bus = [new Grupo(scene, g, mt, n, { sombra: 1 }), new Grupo(scene, bx(3.4, 1.7, .03, 0, .45, -.62), patch(V, 'vidro'), n)]; this.eco = [new Grupo(scene, e, mt, M.eco.length * 3, { sombra: 1 })];
+    const at = (x, z, a, u, t) => [x + u * Math.cos(a) + t * Math.sin(a), z - u * Math.sin(a) + t * Math.cos(a)], peca = (o, P) => { o.pts = P.map(([x, z, r]) => [x, z, r, o]); this.l.push(o); };
+    M.bus.forEach(([x, z, a], i) => { const y = piso(x, z).y; for (const q of this.bus) q.put(x, y, z, a); peca({ mob: 'bus', i, x, z, y, ang: a, s: 1, H: 2.5, w2: .7 }, [[...at(x, z, a, -1.7, -.6), .12], [...at(x, z, a, 0, -.4), .45], [...at(x, z, a, 1.7, -.4), .3], [...at(x, z, a, 2.7, .4), .1]]); });
+    const C = [0x5ab87c, 0x6295cf, 0xf3dd59].map(c => new T.Color(c)); M.eco.forEach(([x, z, a], i) => { const y = piso(x, z).y; for (let k = 0; k < 3; k++) { const [X, Z] = at(x, z, a, (k - 1) * 1.35, 0); this.eco[0].put(X, y, Z, a, 1, C[k]); peca({ mob: 'eco', i: i * 3 + k, x: X, z: Z, y, ang: a, s: 1, H: 1.6, w2: .55 }, [[X, Z, .6]]); } });
+    for (const q of [...this.bus, ...this.eco]) q.fim(); sem.L.forEach((s, i) => peca({ mob: 'sem', i, x: s.x, z: s.z, y: s.y, ang: s.a, s: 1, H: 3.55, w2: .07, luz: s }, [[s.x, s.z, .1]]));
+  }
+  poe(o, mt) { if (o.mob === 'sem') this.sem.poe(o.i, mt); else for (const g of this[o.mob]) { g.m.setMatrixAt(o.i, mt); g.m.instanceMatrix.needsUpdate = true; } }
 }
 export function mobiliario(scene) {
-  const G = new Geo({ color: 3 }), V = new Geo(), at = (x, z, a) => { const y = piso(x, z).y, c = Math.cos(a), s = Math.sin(a); return (w, h, d, u, v, t, cor, geo = G) => geo.box(x + u * c + t * s, y + v, z - u * s + t * c, a, w / 2, h, d / 2, geo === G ? { color: cor } : undefined, true); };
-  M.postes = [];
-  for (const [x, z, a] of M.bus) { const b = at(x, z, a), k = [.16, .17, .19]; for (const u of [-1.7, 1.7]) b(.08, 2.4, .08, u, 0, -.6, k); b(3.8, .1, 1.5, 0, 2.4, -.1, k); b(3.4, 1.7, .03, 0, .45, -.62, 0, V); b(2.2, .06, .4, -.4, .48, -.35, [.55, .4, .25]); b(.12, 1.9, 1.1, 1.75, .35, -.1, [.92, .9, .82]); b(.07, 2.7, .07, 2.7, 0, .4, k); b(.05, .5, .5, 2.7, 2.3, .4, [.95, .78, .1]); M.postes.push([x, z, .5]); }
-  for (const [x, z, a] of M.eco) { const b = at(x, z, a); [[.1, .45, .2], [.12, .3, .62], [.9, .72, .1]].forEach((c, i) => { b(1.15, 1.35, 1.1, (i - 1) * 1.35, 0, 0, c); b(.95, .28, .9, (i - 1) * 1.35, 1.35, 0, c.map(q => q * .8)); }); M.postes.push([x, z, 1]); }
+  const G = new Geo({ color: 3 }), at = (x, z, a) => { const y = piso(x, z).y, c = Math.cos(a), s = Math.sin(a); return (w, h, d, u, v, t, cor, geo = G) => geo.box(x + u * c + t * s, y + v, z - u * s + t * c, a, w / 2, h, d / 2, geo === G ? { color: cor } : undefined, true); };
   for (const [x, z, a] of M.bench) { const b = at(x, z, a), m = [.5, .33, .18]; b(1.7, .06, .42, 0, .42, 0, m); b(1.7, .4, .05, 0, .55, -.22, m); for (const u of [-.7, .7]) b(.07, .42, .4, u, 0, 0, [.12, .13, .13]); }
-  const m = new T.Mesh(G.build(), patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 'mob')); m.castShadow = m.receiveShadow = true; scene.add(m); scene.add(new T.Mesh(V.build(), patch(new T.MeshStandardMaterial({ color: 0xaac4c8, transparent: true, opacity: .28, roughness: .05 }), 'vidro')));
+  const m = new T.Mesh(G.build(), patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 'mob')); m.castShadow = m.receiveShadow = true; scene.add(m);
 }
 export class Comboio {
   constructor(scene) {
