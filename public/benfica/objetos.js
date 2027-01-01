@@ -2,11 +2,11 @@
 import { T, U, patch, Geo, rnd, canvas, tex, clamp } from './base.js';
 import { leafTex, cascaTex, dot } from './pinturas.js';
 import { M, terra, piso, material } from './mundo.js';
-const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
+const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3(), UP = new T.Vector3(0, 1, 0), eu = new T.Euler();
 export class Grupo { // instâncias preenchidas conforme a distância
   constructor(scene, g, mat, max, o = {}) { this.m = new T.InstancedMesh(g, mat, max); this.m.frustumCulled = false; this.m.count = 0; this.m.castShadow = !!o.sombra; this.m.receiveShadow = o.recebe !== false; this.max = max; this.n = 0; scene.add(this.m); }
   zero() { this.n = 0; }
-  put(x, y, z, a, s = 1, cor) { if (this.n >= this.max) return -1; m4.compose(v3.set(x, y, z), q4.setFromAxisAngle(UP, a), s3.set(s, s, s)); this.m.setMatrixAt(this.n, m4); if (cor) this.m.setColorAt(this.n, cor); return this.n++; }
+  put(x, y, z, a, s = 1, cor, pi = 0, ro = 0) { if (this.n >= this.max) return -1; m4.compose(v3.set(x, y, z), pi || ro ? q4.setFromEuler(eu.set(pi, a, ro, 'YXZ')) : q4.setFromAxisAngle(UP, a), s3.set(s, s, s)); this.m.setMatrixAt(this.n, m4); if (cor) this.m.setColorAt(this.n, cor); return this.n++; }
   fim() { this.m.count = this.n; this.m.instanceMatrix.needsUpdate = true; if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true; }
 }
 const LOBOS = [ // raio e altura da copa, quantos ramos com folha e tamanho de cada um
