@@ -39,7 +39,7 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
-### 2027-01-01 (por validar)
+### 2027-01-01 (validada: três sim)
 - Equilíbrio: a Maré ganhava 37,6% das rondas (2526 rondas) e ganha 42,2% (3820). Parados, os
   defesas ganham 1,3 duelos por cada um que perdem; em andamento perdem 2. Por isso quem guarda um
   posto deixa de mudar de sítio e sai menos da proteção. Não ganharam pontaria nem rapidez.
