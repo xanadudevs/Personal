@@ -30,8 +30,8 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
-- **Ronda de 2027-01-01, escolhida pelo dono ("Sim" na conversa):** passeio de cinema, som do carro e estrada gasta
-  (descritos abaixo, no Endless Road). A garagem fica para a ronda seguinte
+- **A seguir, já aceites pelo dono na conversa:** passeio de cinema e som do carro; depois a garagem. A 1 de janeiro
+  disse que o que mais quer melhorar são os gráficos, e a ronda desse dia passou a ser luz, carro e estrada
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Do Endless Road (github.com/handcraftedsoft/longway, lido a pedido do dono a 1/1/2027). Não traz licença: aprende-se
   a ideia e escreve-se de raiz. Não copiar código, modelos, sons nem imagens. Precisa de WebGPU; nós ficamos em WebGL
@@ -51,6 +51,19 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
+### 2027-01-01 (por validar)
+Três novidades de gráficos, porque o dono disse "o que quero mesmo melhorar são os gráficos".
+- Luz: sol mais quente, sombras mais frias e a mesma revelação de fotografia em todos os níveis, também em Leve
+  (`base.js`, `ceu.js`, teste `luz`: ao sol 7 vezes mais claro do que à sombra), commit 0beb85d
+- Os carros refletem as fachadas, árvores e céu da rua onde estão, à distância e altura verdadeiras, e pelos vidros vê-se
+  o interior (`rua.js`, `carro.js`, teste `brilho`), commit d0d533a. Quem imitar o reflexo tem de olhar de lado: de frente só há céu
+- Estrada gasta: 28 260 remendos, fendas, tampas, sarjetas e manchas alinhados com cada rua, e alcatrão mais claro
+  (`gasta.js`, teste `gasta`), commit 0f89f20. O asfalto mais claro foi acertado para a luz nova: se a luz sair, rever
+
+48 testes: 47 passaram. O `pistola` falha às vezes: 2 em 4 aqui e 1 em 3 na versão do site, sempre por sorteio das pessoas.
+Peso sem placa gráfica, duas medições de cada (mediana): em Leve 300 e 328 ms antes, 302 e 337 depois; em Alta
+386 e 455 antes, 442 e 471 depois. Desenhos por imagem: 370 antes, 373 depois.
+
 ### 2026-12-31 (validada: três sim)
 - Vista de dentro com espelhos laterais verdadeiros e mãos que acompanham o volante (`interior.js`, teste `espelhos`),
   commit ad011da. O volante rodava ao contrário nas curvas: corrigido no mesmo commit
