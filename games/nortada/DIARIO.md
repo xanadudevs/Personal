@@ -12,7 +12,8 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
    `public/nortada/novidades.js` (o botão Novidades do menu), com a data da ronda.
 3. Testes de `testes/` em paralelo, no máximo três browsers de cada vez, mais um teste
    por melhoria. Se mexer nos bots, medir o equilíbrio com `partidas.mjs` (a Maré deve
-   ganhar 40 a 60% das rondas; são precisas mais de 700 rondas, com menos o número engana). Ver as imagens (`IMAGENS=pasta`), também em tamanho de telemóvel.
+   ganhar 40 a 60% das rondas; são precisas mais de 2000 rondas, quatro vezes `equilibrio.mjs 200` ao mesmo tempo: o dinheiro
+   arrasta as rondas seguintes e, com menos, o acaso vale 5 pontos). Ver as imagens (`IMAGENS=pasta`), também em tamanho de telemóvel.
 4. O Nortada usa o `three.js` do Volta a Benfica: se o `main` o trouxer mudado, repetir os testes.
 5. Enviar só o ramo e atualizar a página de teste privada (artefacto
    fe909278-1b6c-4b62-be4c-1366a1dab279) com os ficheiros mudados de `public/nortada`; no
@@ -29,10 +30,8 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - Botões sem se sobreporem no telemóvel, e imagem Leve por omissão nos telemóveis
 
 ## Ideias
-- Equilíbrio: só com bots, a Maré ganha 37% das rondas (1594 rondas, já era assim a 30 de dezembro)
+- Equilíbrio com nevoeiro: a Maré ganha 38% das rondas (o resto já está acima de 40%)
 - Mudar o tamanho e o sítio dos botões no telemóvel
-- Marcar um sítio no mapa para os colegas
-- Estatísticas guardadas: abates, vitórias, melhor arma
 - Portas e galerias que abrem caminhos novos entre a avenida e os pátios
 - Partida curta, primeiro a 4
 
@@ -40,6 +39,18 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
+### 2027-01-01 (validada: três sim)
+- Equilíbrio: a Maré ganhava 37,6% das rondas (2526 rondas) e ganha 42,2% (3820). Parados, os
+  defesas ganham 1,3 duelos por cada um que perdem; em andamento perdem 2. Por isso quem guarda um
+  posto deixa de mudar de sítio e sai menos da proteção. Não ganharam pontaria nem rapidez.
+  Passeio 41%, Difícil 44%, noite 45%, nevoeiro 38% (cerca de 800 a 1100 rondas cada). Teste `equilibrio.mjs`
+- Marcar um sítio para os colegas: T, botão do meio, Ordens no telemóvel ou manípulo direito do
+  comando. Dura 30 s. Testes `ordens.mjs`, `fluxo.js marca` e `marcatel`
+- Estatísticas guardadas no aparelho, com botão ao lado de Novidades. Teste `fluxo.js estat`
+
+Experimentado e sem efeito no equilíbrio: reação mais rápida dos defesas, agachar, desligar em
+menos tempo, rodar menos entre postos.
+
 ### 2026-12-31 (validada: três sim)
 - Os colegas avisam quando dão com alguém: quantos são e onde, e o sítio pulsa no mapa.
   Testes `avisos.mjs`, `fluxo.js avisos` e `avisostel`
