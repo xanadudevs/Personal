@@ -18,3 +18,4 @@ virar teste, vira teste e sai daqui. Máximo de 30: para entrar mais uma, junta-
 - Uma resposta no painel não faz nada sozinha: dois "sim" do dono ficaram um dia por aplicar e a app foi entregue vazia (29 de dezembro). Antes de entregar, abrir com os dados verdadeiros e confirmar que cada botão provoca trabalho.
 - Um limite de teste que depende de sorteio mede-se em várias épocas ou jogos antes de se fixar: o do onze da jornada foi escolhido com duas e falhava em mais de metade (Desafio, 1 de janeiro).
 - Peças repetidas que estão vazias também custam: a relva pesava 35% numa rua sem relva. Medir também onde a novidade não aparece (Benfica, 1 de janeiro).
+- Antes de dar um nome novo a uma coisa do jogo, procurar se já existe: `J.troca` já era trocar de arma e as equipas deixaram de mudar de lado. O teste passou à primeira porque aceitava um "ou" que tapava a falha (Nortada, 1 de janeiro).

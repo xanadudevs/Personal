@@ -47,6 +47,8 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
   sobreposto. Guarda-se à parte para o telemóvel deitado e ao alto. Teste `fluxo.js botoes`
 - Quem te abateu: nos primeiros 2,6 s a câmara vira-se para o autor, com o nome por cima. Teste
   `fluxo.js quem`
+- Erro apanhado já depois do sim, antes de ir para o site: as equipas não trocavam de lado a meio.
+  Corrigido. Teste `duracao.mjs`, que falha na versão com o erro
 
 Os bots não mudaram. Retirar só uma das três pode pedir acerto à mão em `novidades.js`.
 
