@@ -2,6 +2,7 @@
 export const NOVIDADES = [
   { dia: '2027-01-01', titulo: 'Ano novo, equipa afinada', itens: [
     ['Equipas mais equilibradas', 'Os defesas da Maré guardam melhor os postos: ficam no sítio e não saem da proteção para disparar.'],
+    ['Marca um sítio', 'Aponta e carrega em T, ou em Ordens no telemóvel: os colegas vão para lá e ficam até 30 segundos.'],
   ] },
   { dia: '2026-12-31', titulo: 'Noite na avenida', itens: [
     ['Os colegas avisam', 'Quando dão com alguém, dizem quantos são e onde. O sítio pulsa no mapa.'],
