@@ -30,6 +30,8 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
+- **Ronda de 2027-01-01, escolhida pelo dono ("Sim" na conversa):** passeio de cinema, som do carro e estrada gasta
+  (descritos abaixo, no Endless Road). A garagem fica para a ronda seguinte
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Do Endless Road (github.com/handcraftedsoft/longway, lido a pedido do dono a 1/1/2027). Não traz licença: aprende-se
   a ideia e escreve-se de raiz. Não copiar código, modelos, sons nem imagens. Precisa de WebGPU; nós ficamos em WebGL
