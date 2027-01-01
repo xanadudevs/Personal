@@ -33,7 +33,7 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 - Treinador a protestar ou a dar instruções junto à linha, nas bolas paradas
 
 ## Rondas
-### 2027-01-01 (por validar)
+### 2027-01-01 (validada: dois sim)
 - Banco nos golos (`benchPick`, `benchWho`, `benchDraw`): a seguir ao festejo, a câmara corta 2,8 segundos para cinco suplentes verdadeiros, que se levantam e correm para o treinador. Sempre nos golos depois dos 75 minutos que empatam ou dão vantagem, às vezes nos outros; nunca com pressa, à espera do VAR, acelerado ou na vista Tática. As figuras fazem-se uma por imagem durante o festejo, para não prender
 - Jogador do mês (`awardAdd`, `vMonths`) na Classificação, com carta e +2 de moral se for meu; onze do ano e jogador do ano da liga no fim da época (`yearTeam`, `vYear`). Maio só tem uma jornada e não dá prémio
 - O fim do festejo já não recomeça por instantes durante a mudança de imagem (`M.gc` só volta a zero quando começa outro golo)
