@@ -151,7 +151,7 @@ vec4 a=texture(uG,vec3(p*sc,m)),b=texture(uG,vec3(mat2(.8,.6,-.6,.8)*p*sc*.37+3.
 vec4 na=texture(uN,vec3(p*sc,m));gN=na.xy*2.-1.;gR=na.z;
 if(m>1.5&&m<3.5||m>8.5&&m<9.5||m<.5||m>3.5&&m<4.5){a=mix(a,b,mx*.75);vec4 nb=texture(uN,vec3(mat2(.8,.6,-.6,.8)*p*sc*.37+3.7,m));vec2 q=nb.xy*2.-1.;gN=mix(gN,vec2(.8*q.x+.6*q.y,-.6*q.x+.8*q.y),mx*.75);gR=mix(gR,nb.z,mx*.75);}gH=a.a;vec3 c=a.rgb;float d=length(vViewPosition);
 float big=vn(p*.06)*.6+vn(p*.23)*.4;
-if(m<.5||m>3.5&&m<4.5){c*=.72+.38*big;float crk=abs(vn(p*.8)-.5)+abs(vn(p*2.7+9.)-.5)*.35;c*=mix(.62,1.,smoothstep(.0,.022,crk));float pt=step(.86,h21(floor(p*.16)))*step(.4,vn(p*1.2));c*=1.-.26*pt;c*=1.-.18*smoothstep(.62,.8,vn(p*.9+31.));}
+if(m<.5||m>3.5&&m<4.5){c*=1.02+.42*big;float crk=abs(vn(p*.8)-.5)+abs(vn(p*2.7+9.)-.5)*.35;c*=mix(.62,1.,smoothstep(.0,.022,crk));c*=1.-.14*smoothstep(.62,.8,vn(p*.9+31.));}
 else if(m>1.5&&m<2.5){c*=.82+.3*big;c=mix(c,vec3(.27,.25,.11),smoothstep(.45,.95,vn(p*.11+7.))*.3);}
 else if(m>4.5&&m<5.5)c*=.88+.2*step(.5,fract(p.x*.11));
 else c*=.8+.32*big;
