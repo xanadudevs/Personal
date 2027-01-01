@@ -215,8 +215,8 @@ Jogo de tiro tático original, em 3D e na primeira pessoa, 5 contra 5 com bots, 
 volta da Avenida Dr. Francisco de Sá Carneiro, em Oeiras, com as ruas, os
 prédios e o relevo reais. Equipas, armas e lojas são inventadas. Sem servidor.
 
-- **Jogar**: *Postos* (rondas até 7; a Nortada liga um emissor no Pátio ou no
-  Largo, a Maré impede; loja no início da ronda) ou *Vale-tudo* (40 abates)
+- **Jogar**: *Postos* (rondas até 7, ou até 4 na partida curta; a Nortada liga um emissor no Pátio ou no
+  Largo, a Maré impede; loja no início da ronda) ou *Vale-tudo* (40 abates, ou 20)
   ou *Treino* (alvos, um minuto). No menu escolhe-se também o tempo: tarde, pôr do sol, nevoeiro ou noite.
 - **Comandos**: WASD, rato, R, E, B, G, Tab (lista no menu); também por toque ou com comando de consola.
 - **Código** em `public/nortada` (módulos simples, sem build; usa o `three.js` do

@@ -31,14 +31,25 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 
 ## Ideias
 - Equilíbrio com nevoeiro: a Maré ganha 38% das rondas (o resto já está acima de 40%)
-- Mudar o tamanho e o sítio dos botões no telemóvel
 - Portas e galerias que abrem caminhos novos entre a avenida e os pátios
-- Partida curta, primeiro a 4
+- Duas ruas novas ou um segundo mapa, à volta do Largo
+- Uma arma diferente para cada colega, conforme o feitio
 
 ## Pedidos do dono
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
+### 2027-01-01, fim da tarde (por validar)
+- Partida curta: primeiro a 4 (troca à 4.ª ronda, no máximo 6), ou 20 abates no Vale-tudo. Teste
+  `fluxo.js curta`. De caminho, a câmara do Vale-tudo deixou de ter um ângulo inválido antes de o
+  jogador aparecer
+- Botões no telemóvel: em Definições, arrastar e mudar o tamanho de cada um, com aviso do que fica
+  sobreposto. Guarda-se à parte para o telemóvel deitado e ao alto. Teste `fluxo.js botoes`
+- Quem te abateu: nos primeiros 2,6 s a câmara vira-se para o autor, com o nome por cima. Teste
+  `fluxo.js quem`
+
+Os bots não mudaram. Retirar só uma das três pode pedir acerto à mão em `novidades.js`.
+
 ### 2027-01-01 (validada: três sim)
 - Equilíbrio: a Maré ganhava 37,6% das rondas (2526 rondas) e ganha 42,2% (3820). Parados, os
   defesas ganham 1,3 duelos por cada um que perdem; em andamento perdem 2. Por isso quem guarda um
