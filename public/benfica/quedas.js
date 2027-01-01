@@ -11,9 +11,9 @@ export class Quedas {
     const f = new T.PlaneGeometry(.15, .1); this.folhas = new T.InstancedMesh(f, new T.MeshLambertMaterial({ color: 0x6b8c3c, side: T.DoubleSide }), 170); this.folhas.frustumCulled = false; this.folhas.count = 0; scene.add(this.folhas); this.f = [];
   }
   // Velocidade de embate (m/s) a partir da qual cede; as árvores grandes aguentam mais.
-  limite(q) { return q.mob ? { sem: 5, bus: 7.5, eco: 3.6 }[q.mob] : q.arv ? [7.5, 7.5, 9][q.k] * (.7 + .3 * q.s) : q.k ? 6.5 : 5; }
+  limite(q) { return q.mob ? { sem: 5, bus: 7.5, eco: 3.6 }[q.mob] : q.arv ? [7.5, 7.5, 9, 7.5][q.k] * (.7 + .3 * q.s) : q.k ? 6.5 : 5; }
   derruba(q, dx, dz, v) {
-    if (q.mob) return this.tomba(q, dx, dz, v); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const y = q.arv ? this.arv.y[q.i] : this.cand.y[q.i], H = q.arv ? [8, 9, 12][q.k] * q.s : [6.4, 10.4][q.k], [fim, ux, uz] = this.lado(q, dx, dz, y, H), o = { ...q, y, H, dx: ux, dz: uz, a: 0, w: clamp(v * .05, .25, 1.1), t: 0, fim, quieto: false }; if (this.l.length >= MAX) this.levanta(this.l[0]);
+    if (q.mob) return this.tomba(q, dx, dz, v); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const y = q.arv ? this.arv.y[q.i] : this.cand.y[q.i], H = q.arv ? [8, 9, 12, 8][q.k] * q.s : [6.4, 10.4][q.k], [fim, ux, uz] = this.lado(q, dx, dz, y, H), o = { ...q, y, H, dx: ux, dz: uz, a: 0, w: clamp(v * .05, .25, 1.1), t: 0, fim, quieto: false }; if (this.l.length >= MAX) this.levanta(this.l[0]);
     if (q.arv) { this.arv.fora.add(q.i); this.solta(o, 34, .5); } else { this.cand.fora.add(q.i); this.apaga(q.i); } this.l.push(o); this.muda = true; this.obstaculos(); return o;
   }
   // Os abrigos só tombam para a frente ou para trás; os ecopontos e os semáforos, para onde o carro os leva.
@@ -28,7 +28,7 @@ export class Quedas {
   }
   // Ângulo em que fica: deitado no chão, amparado pela copa ou encostado a uma parede.
   pouso(q, dx, dz, y, H) {
-    const R = q.arv ? [1.5, 1.2, 1.7][q.k] * q.s : q.mob ? 0 : .12, inc = Math.atan2(terra(q.x + dx * H * .8, q.z + dz * H * .8) - y, H * .8); let a = Math.PI / 2 - inc - Math.asin(clamp(R / (H * .75), 0, .5));
+    const R = q.arv ? [1.5, 1.2, 1.7, 1.5][q.k] * q.s : q.mob ? 0 : .12, inc = Math.atan2(terra(q.x + dx * H * .8, q.z + dz * H * .8) - y, H * .8); let a = Math.PI / 2 - inc - Math.asin(clamp(R / (H * .75), 0, .5));
     for (let d = .5; d < H; d += .25) { const l = paredes(q.x + dx * d, q.z + dz * d); if (!l) continue; let h = 0; for (const w of l) { if (w[4] > y + H) continue; const ax = w[2] - w[0], az = w[3] - w[1], t = clamp(((q.x + dx * d - w[0]) * ax + (q.z + dz * d - w[1]) * az) / (ax * ax + az * az || 1), 0, 1); if (Math.hypot(q.x + dx * d - w[0] - ax * t, q.z + dz * d - w[1] - az * t) < .2) h = Math.max(h, w[5] - y); } if (h < .4) continue; const e = Math.max(.3, d - R * .6), n = Math.hypot(e, h) > H ? Math.asin(clamp(e / H, 0, 1)) : Math.atan2(e, h); a = Math.min(a, n); break; }
     return clamp(a, .12, 1.75);
   }

@@ -123,26 +123,26 @@ const CORG = { c: ['#26262c', '#f5f1e8'], d: ['#c2491d', '#fff'], r: ['#5a1f14',
 export function nomesTex(l, S) { return tex(canvas(S, S, g => { g.scale(S / 2048, S / 2048); l.forEach((q, i) => { const w = 256, x = i % 8 * w, y = Math.floor(i / 8) * 42, c = CORG[q.g] || CORG.v; g.fillStyle = c[0]; g.fillRect(x, y, w, 42); g.fillStyle = c[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 36; do g.font = `700 ${s -= 2}px "Barlow Condensed","Arial Narrow",sans-serif`; while (g.measureText(q.nome).width > w * .9); g.fillText(q.nome, x + w / 2, y + 23); }); })); }
 // Tufo de raminhos: cada folha tem nervura, um lado mais claro e brilho próprio.
 export function leafTex(kind) {
-  const r = rnd(9 + kind), H = [88, 92, 104][kind], S = [48, 34, 42][kind], hsl = (l, s = 1) => `hsl(${H + (r() - .5) * 16},${S * s}%,${l}%)`;
+  const r = rnd(9 + kind), H = [84, 90, 102, 96][kind], S = [44, 32, 38, 36][kind], hsl = (l, s = 1) => `hsl(${H + (r() - .5) * 22},${S * s}%,${l}%)`, lilas = l => `hsl(${256 + (r() - .5) * 18},${27 + r() * 11}%,${l + 32}%)`;
   return tex(canvas(512, 512, g => {
     const folha = (x, y, a, t, l) => {
       g.save(); g.translate(x, y); g.rotate(a);
       if (kind == 2) { g.lineWidth = 1.7; for (let i = 0; i < 9; i++) { g.strokeStyle = hsl(l + (r() - .5) * 9); g.beginPath(); g.moveTo(0, 0); const q = (i - 4) * .27; g.lineTo(Math.cos(q) * t * 1.5, Math.sin(q) * t * 1.5); g.stroke(); } }
-      else { const w = t * [.44, .27][kind]; for (const s of [1, -1]) { g.fillStyle = hsl(l + s * 3.5); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(t * .3, w * s * 1.3, t * .75, w * s, t, 0); g.fill(); } g.strokeStyle = hsl(l + 11, .8); g.lineWidth = .8; g.beginPath(); g.moveTo(0, 0); g.lineTo(t * .92, 0); g.stroke(); }
+      else { const fl = kind === 3 && r() < .72, w = t * [.44, .27, 0, fl ? .5 : .2][kind]; for (const s of [1, -1]) { g.fillStyle = fl ? lilas(l + s * 4) : hsl(l + s * 3.5); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(t * .3, w * s * 1.3, t * .75, w * s, t, 0); g.fill(); } g.strokeStyle = hsl(l + 11, .8); g.lineWidth = .8; g.beginPath(); g.moveTo(0, 0); g.lineTo(t * .92, 0); g.stroke(); }
       g.restore();
     };
-    for (let c = 0; c < 3; c++) for (let i = 0; i < [30, 34, 34][kind]; i++) { // três camadas, da sombra para a luz
+    for (let c = 0; c < 3; c++) for (let i = 0; i < [30, 34, 34, 32][kind]; i++) { // três camadas, da sombra para a luz
       const a = r() * 6.283, d = Math.pow(r(), .6) * 165, b = a + (r() - .5) * 1.5, n = 7, q = 9; let x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d; const l = [18, 26, 34][c] + (r() - .5) * 5;
       g.strokeStyle = '#4c4028'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * n * q, y + Math.sin(b) * n * q); g.stroke();
-      for (let k = 0; k <= n; k++) { const X = x + Math.cos(b) * k * q, Y = y + Math.sin(b) * k * q, t = [21, 19, 15][kind] * (1.05 - k * .05) * (.85 + r() * .3); if (k == n) folha(X, Y, b, t, l); else folha(X, Y, b + (k % 2 ? 1 : -1) * (.75 + r() * .35), t, l + k * .5); }
+      for (let k = 0; k <= n; k++) { const X = x + Math.cos(b) * k * q, Y = y + Math.sin(b) * k * q, t = [21, 19, 15, 17][kind] * (1.05 - k * .05) * (.85 + r() * .3); if (k == n) folha(X, Y, b, t, l); else folha(X, Y, b + (k % 2 ? 1 : -1) * (.75 + r() * .35), t, l + k * .5); }
     }
   }));
 }
 export function cascaTex(kind) { // plátano às manchas, oliveira gretada, pinheiro em placas
   const r = rnd(40 + kind); return tex(canvas(256, 256, g => {
-    g.fillStyle = ['#cfcac0', '#b9b5ad', '#a89f98'][kind]; g.fillRect(0, 0, 256, 256); const vezes = f => { for (const x of [-256, 0, 256]) for (const y of [-256, 0, 256]) { g.save(); g.translate(x, y); f(); g.restore(); } };
+    g.fillStyle = ['#cfcac0', '#b9b5ad', '#a89f98', '#b9b5ad'][kind]; g.fillRect(0, 0, 256, 256); const vezes = f => { for (const x of [-256, 0, 256]) for (const y of [-256, 0, 256]) { g.save(); g.translate(x, y); f(); g.restore(); } };
     if (kind == 0) for (let i = 0; i < 70; i++) { const x = r() * 256, y = r() * 256, a = 8 + r() * 22, b = 10 + r() * 30, t = r() * .6, l = [62, 74, 88, 96][r() * 4 | 0]; vezes(() => { g.fillStyle = `hsl(${48 + (i % 5) * 6},14%,${l}%)`; g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); }); }
-    else for (let i = 0; i < [0, 260, 120][kind]; i++) { const x = r() * 256, y = r() * 256, w = kind == 2 ? 9 + r() * 14 : 2 + r() * 5, h = kind == 2 ? 14 + r() * 26 : 20 + r() * 50, l = 55 + r() * 40; vezes(() => { g.fillStyle = `hsl(28,8%,${l}%)`; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(20,14,10,.55)'; g.fillRect(x + w, y, 1.6 + kind, h); g.fillRect(x, y + h, w, 1 + kind); }); }
+    else for (let i = 0; i < [0, 260, 120, 260][kind]; i++) { const x = r() * 256, y = r() * 256, w = kind == 2 ? 9 + r() * 14 : 2 + r() * 5, h = kind == 2 ? 14 + r() * 26 : 20 + r() * 50, l = 55 + r() * 40; vezes(() => { g.fillStyle = `hsl(28,8%,${l}%)`; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(20,14,10,.55)'; g.fillRect(x + w, y, 1.6 + kind, h); g.fillRect(x, y + h, w, 1 + kind); }); }
     for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${r() < .5 ? '20,15,10' : '255,250,240'},.12)`; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 2 + r() * 7); }
   }), { rep: 1 });
 }

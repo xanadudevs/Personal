@@ -10,7 +10,7 @@ export class Grupo { // instâncias preenchidas conforme a distância
   fim() { this.m.count = this.n; this.m.instanceMatrix.needsUpdate = true; if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true; }
 }
 const LOBOS = [ // raio e altura da copa, quantos ramos com folha e tamanho de cada um
-  { H: 8.5, tr: 2.7, C: [2.9, 2.8], cy: 5.7, n: 9, rl: 1.45 }, { H: 9.5, tr: 3, C: [2.2, 3.5], cy: 6.2, n: 9, rl: 1.3 }, { H: 13, tr: 7.6, C: [3.4, 1.9], cy: 10.8, n: 9, rl: 1.4 }];
+  { H: 8.5, tr: 2.7, C: [2.9, 2.8], cy: 5.7, n: 9, rl: 1.45 }, { H: 9.5, tr: 3, C: [2.2, 3.5], cy: 6.2, n: 9, rl: 1.3 }, { H: 13, tr: 7.6, C: [3.4, 1.9], cy: 10.8, n: 9, rl: 1.4 }, { H: 8.6, tr: 2.5, C: [3.5, 2.3], cy: 5.7, n: 11, rl: 1.3 }];
 function arvore(k, leve) {
   const r = rnd(77 + k), W = new Geo(), F = new Geo({ color: 3 }), { H, tr, C, cy, n, rl } = LOBOS[k];
   // tronco e ramos: tubo curvo com normais lisas
@@ -22,8 +22,8 @@ function arvore(k, leve) {
   // a copa é feita de tufos, cada um na ponta de um ramo
   const L = [[0, C[1] - rl * .72, 0, rl]]; for (let i = 0; i < n; i++) { const a = i * 2.4 + r() * .7, h = k == 2 ? (r() - .5) * .9 : 1 - 1.75 * (i + .5) / n, w = Math.sqrt(Math.max(0, 1 - h * h)), q = rl * (.82 + r() * .36), e = Math.max(0, C[0] - q * .8) * (.8 + r() * .3); L.push([Math.cos(a) * w * e, h * (C[1] - q * .7), Math.sin(a) * w * e, q]); }
   L.forEach((l, i) => { if (!i) return; const b = tr * (.8 + r() * .22) + (l[1] > 0 ? (cy - tr) * .4 : 0); tubo([[tx * .8, b, tz * .8], [l[0] * .45 + tx * .4, (b + cy + l[1]) / 2 - .15, l[2] * .45 + tz * .4], [l[0] * .9, cy + l[1] * .95, l[2] * .9]], [.085, .055, .02], leve ? 3 : 4); });
-  const N0 = [118, 112, 116][k] * (leve ? .68 : 1), area = L.reduce((s, l) => s + l[3] * l[3], 0); for (const l of L) for (let i = Math.round(N0 * l[3] * l[3] / area); i > 0; i--) {
-    const a = r() * 6.283, y = 1 - 2 * r(), w = Math.sqrt(1 - y * y), R = l[3] * (.5 + .42 * Math.cbrt(r())), m = [w * Math.cos(a), y, w * Math.sin(a)], c = [l[0] + m[0] * R, l[1] + m[1] * R * .82, l[2] + m[2] * R], s = [.92, .84, .95][k] * (leve ? 1.14 : 1) * (.72 + r() * .5);
+  const N0 = [118, 112, 116, 124][k] * (leve ? .68 : 1), area = L.reduce((s, l) => s + l[3] * l[3], 0); for (const l of L) for (let i = Math.round(N0 * l[3] * l[3] / area); i > 0; i--) {
+    const a = r() * 6.283, y = 1 - 2 * r(), w = Math.sqrt(1 - y * y), R = l[3] * (.5 + .42 * Math.cbrt(r())), m = [w * Math.cos(a), y, w * Math.sin(a)], c = [l[0] + m[0] * R, l[1] + m[1] * R * .82, l[2] + m[2] * R], s = [.92, .84, .95, .84][k] * (leve ? 1.14 : 1) * (.72 + r() * .5);
     const fr = Math.min(1.1, Math.hypot(c[0] / C[0], c[1] / C[1], c[2] / C[0])), ao = (.36 + .64 * Math.min(1, Math.max(0, (fr - .3) / .6))) * (.8 + .2 * y) * (.9 + r() * .2), u = new T.Vector3(r() - .5, (r() - .5) * .8, r() - .5).normalize(), v = u.clone().cross(new T.Vector3(m[0] + r() - .5, m[1] + r() * .8, m[2] + r() - .5)).normalize();
     const N = [m[0] * .6 + c[0] / C[0] * .6, m[1] * .6 + c[1] / C[1] * .5 + .35, m[2] * .6 + c[2] / C[0] * .6], P = (x, z) => [c[0] + (u.x * x + v.x * z) * s, cy + c[1] + (u.y * x + v.y * z) * s, c[2] + (u.z * x + v.z * z) * s]; F.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), N, undefined, { color: [ao, ao, ao * .94] });
   }
@@ -37,20 +37,27 @@ export { tom };
 export class Arvores {
   constructor(scene, ren, nivel) {
     this.fora = new Set(); this.R = [90, 130, 170][nivel]; this.F = [650, 1100, 1700][nivel]; const max = [160, 340, 600][nivel]; this.t = []; this.n = M.treeA.length / 4; this.y = new Float32Array(this.n); for (let i = 0; i < this.n; i++) this.y[i] = terra(M.treeA[4 * i], M.treeA[4 * i + 1]) + .08;
-    for (let k = 0; k < 3; k++) {
-      const [w, f, H, C] = arvore(k, !nivel), lt = leafTex(k), cb = cascaTex(k), cw = [0x75644f, 0x8d8478, 0x6b4a35][k], bark = patch(new T.MeshStandardMaterial({ color: cw, map: cb, bumpMap: nivel ? cb : null, bumpScale: 3, roughness: 1 }), 'casca'), fol = patch(new T.MeshStandardMaterial({ map: lt, alphaTest: .42, side: T.DoubleSide, roughness: 1, vertexColors: true }), 'folha', { fo: 'gl_FragColor.rgb-=(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*.85;', vb: VENTO, fc: FOLHA + PERFIL, fn: 'normal=normalize(vNormal);', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*1.6;float tl=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uGlow*tl*.9;' }); fol.shadowSide = T.DoubleSide;
+    this.q = new Map(); this.caldeiras(scene, nivel);
+    for (let k = 0; k < 4; k++) {
+      const [w, f, H, C] = arvore(k, !nivel), lt = leafTex(k), cb = cascaTex(k), cw = [0x75644f, 0x8d8478, 0x6b4a35, 0x857a6c][k], bark = patch(new T.MeshStandardMaterial({ color: cw, map: cb, bumpMap: nivel ? cb : null, bumpScale: 3, roughness: 1 }), 'casca'), fol = patch(new T.MeshStandardMaterial({ map: lt, alphaTest: .42, side: T.DoubleSide, roughness: 1, vertexColors: true }), 'folha', { fo: 'gl_FragColor.rgb-=(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*.85;', vb: VENTO, fc: FOLHA + PERFIL + 'float mv=vn(vW.xz*.9+vW.y*.7),mw=vn(vW.xz*.21+4.);diffuseColor.rgb*=mix(vec3(.84,.9,.86),vec3(1.2,1.1,.84),mv)*mix(.88,1.1,mw);', fn: 'normal=normalize(vNormal);', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*1.6;vec3 ol=normalize(vW-cameraPosition);float tl=pow(max(dot(ol,uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*(uGlow*tl*1.1+vec3(.1,.115,.085)*(1.-uNight)*(1.-.45*uWet))*vec3(1.08,1.06,.8);' }); fol.shadowSide = T.DoubleSide;
       const a = new Grupo(scene, w, bark, max, { sombra: 1 }), b = new Grupo(scene, f, fol, max, { sombra: 1 });
       // retrato da árvore para as distantes
       const lam = new T.MeshLambertMaterial({ map: lt, alphaTest: .4, side: T.DoubleSide, vertexColors: true }); lam.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + FOLHA); }; const sc = new T.Scene(); sc.add(new T.AmbientLight(0xffffff, 2.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(.4, 1, .6); sc.add(dl); sc.add(new T.Mesh(w, new T.MeshLambertMaterial({ color: cw, map: cb })), new T.Mesh(f, lam));
-      const hw = C[0] + 1.2, top = H + 1.4, cam = new T.OrthographicCamera(-hw, hw, top, 0, .1, 60); cam.position.set(0, 0, 25); const rt = new T.WebGLRenderTarget(256, 256, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, colorSpace: T.SRGBColorSpace }); const ocl = ren.getClearAlpha(), oc = ren.getClearColor(new T.Color()); ren.setClearColor([0x4b5a2e, 0x50623a, 0x35491f][k], 0); ren.setRenderTarget(rt); ren.clear(); ren.render(sc, cam); ren.setRenderTarget(null); ren.setClearColor(oc, ocl);
+      const hw = C[0] + 1.2, top = H + 1.4, cam = new T.OrthographicCamera(-hw, hw, top, 0, .1, 60); cam.position.set(0, 0, 25); const rt = new T.WebGLRenderTarget(256, 256, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, colorSpace: T.SRGBColorSpace }); const ocl = ren.getClearAlpha(), oc = ren.getClearColor(new T.Color()); ren.setClearColor([0x4b5a2e, 0x50623a, 0x35491f, 0x8a84a4][k], 0); ren.setRenderTarget(rt); ren.clear(); ren.render(sc, cam); ren.setRenderTarget(null); ren.setClearColor(oc, ocl);
       const g = new T.PlaneGeometry(2 * hw, top).translate(0, top / 2, 0), im = patch(new T.MeshStandardMaterial({ map: rt.texture, alphaTest: .32, roughness: 1, side: T.DoubleSide }), 'retrato', { vb: 'vec2 cd=normalize(cameraPosition.xz-vec2(instanceMatrix[3][0],instanceMatrix[3][2]));transformed=vec3(position.x*cd.y,position.y,-position.x*cd.x);', vn: 'objectNormal=vec3(0.,1.,0.);', fc: 'diffuseColor.rgb*=.9;', fn: 'normal=normalize(vNormal+vec3(0.,0.,.35));' });
       this.t.push([a, b, new Grupo(scene, g, im, 9000, { recebe: false })]);
     }
   }
   refaz(x, z) {
     for (const g of this.t) g.forEach(q => q.zero()); const A = M.treeA, R2 = this.R ** 2, F2 = this.F ** 2, R1 = (this.R * .5) ** 2; for (let i = 0; i < this.n; i++) { const dx = A[4 * i] - x, dz = A[4 * i + 1] - z, d = dx * dx + dz * dz; if (d > F2 || this.fora.has(i)) continue; const [a, b, c] = this.t[A[4 * i + 2]], s = A[4 * i + 3]; if (d < R2 && a.n < a.max * (d < R1 ? 1 : .75)) { a.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s); b.put(A[4 * i], this.y[i], A[4 * i + 1], i * 2.4, s, tom(i)); } else c.put(A[4 * i], this.y[i], A[4 * i + 1], 0, s, tom(i)); }
-    for (const g of this.t) g.forEach(q => q.fim());
+    for (const g of this.t) g.forEach(q => q.fim()); this.cova(x, z);
   }
+  // Caldeira: quadrado de terra com bordadura de pedra, alinhado com a rua, debaixo das árvores que saem do passeio.
+  caldeiras(scene, nivel) {
+    const P = [[.68, 0, .1, 1.46], [-.68, 0, .1, 1.46], [0, .68, 1.26, .1], [0, -.68, 1.26, .1]].map(([x, z, w, d]) => [new T.BoxGeometry(w, .3, d).translate(x, -.1, z), 0xb9b4a8]); P.push([new T.PlaneGeometry(1.27, 1.27, 4, 4).rotateX(-Math.PI / 2).translate(0, .022, 0), 0x6e5a44]);
+    const m = patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'caldeira', { fc: 'diffuseColor.rgb*=(.72+.5*vn(vW.xz*9.))*(.85+.3*vn(vW.xz*37.))*(1.-.35*uWet);', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uLamp*luz().g*uNight*2.4;' }); this.cal = new Grupo(scene, juntar(P), m, [90, 180, 320][nivel]); this.ca = new Map();
+  }
+  cova(x, z) { const g = this.cal, A = M.treeA, R2 = (this.R * .7) ** 2; g.zero(); for (let i = 0; i < this.n; i++) { const X = A[4 * i], Z = A[4 * i + 1], d = (X - x) ** 2 + (Z - z) ** 2; if (d > R2) continue; let q = this.ca.get(i); if (q === undefined) { q = null; const r = this.rumo?.(X, Z) ?? 0, S = Math.sin(r), K = Math.cos(r), t = [1, .78, .6].find(s => [[0, 0], [.74, 0], [-.74, 0], [0, .74], [0, -.74], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]].every(([u, v]) => [1, 5, 6, 11].includes(material(X + (S * v + K * u) * s, Z + (K * v - S * u) * s)))); if (t) { const s = S * .6, c = K * .6, h = (u, v) => terra(X + s * v + c * u, Z + c * v - s * u); q = [r, -Math.atan((h(0, 1) - h(0, -1)) / 1.2), Math.atan((h(1, 0) - h(-1, 0)) / 1.2), t]; } this.ca.set(i, q); } if (q) g.put(X, this.y[i] + .045, Z, q[0], q[3], null, q[1], q[2]); } g.fim(); }
 }
 // Escurecido no chão onde as coisas assentam: troncos, postes, pessoas.
 export class Contacto {
