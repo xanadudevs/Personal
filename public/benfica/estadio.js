@@ -50,6 +50,7 @@ function piso(x, z, y, out) {
   if (e && s > .52 && s < .55) h = (s - .52) / .03 * 1.5; else if (s >= .55 && s < .725) { const q = alt(s); if (!est.ks.includes(k) || s > .625 && y > est.Y + q - 1.5) h = q; }
   out.y = est.Y + h; out.deck = false; out.mat = h ? 6 : s < .55 ? 5 : 6; return true;
 }
+export const recinto = (x, z) => est.pronto && pos(x, z)[0] < 1.05; // dentro do estádio não cresce relva à solta
 export const noRelvado = (x, z) => est.pronto && pos(x, z)[0] < .53;
 // Os portões sobem quando alguém se aproxima, a pé ou de carro, e descem depois.
 export function portoes(dt, f, som) {
