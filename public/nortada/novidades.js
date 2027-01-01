@@ -1,5 +1,8 @@
 // Novidades mostradas no menu de entrada, da mais recente para a mais antiga.
 export const NOVIDADES = [
+  { id: '2027-01-01-b', dia: '2027-01-01', titulo: 'À tua medida', itens: [
+    ['Partida curta', 'Em Duração, escolhe Curta: primeiro a 4 rondas, ou a 20 abates no Vale-tudo.'],
+  ] },
   { dia: '2027-01-01', titulo: 'Ano novo, equipa afinada', itens: [
     ['Equipas mais equilibradas', 'Os defesas da Maré guardam melhor os postos: ficam no sítio e não saem da proteção para disparar.'],
     ['Marca um sítio', 'Aponta e carrega em T, ou em Ordens no telemóvel: os colegas vão para lá e ficam até 30 segundos.'],
