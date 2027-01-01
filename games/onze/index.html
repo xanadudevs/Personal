@@ -54,6 +54,7 @@ body.cena #botoes,body.cena #zona,.cena .jog,.cena #radar{display:none!important
 .gols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px}
 @media(max-width:480px){#menu .acao button{padding-inline:8px;white-space:nowrap}}
 .tg{display:grid;grid-template-columns:2fr 3fr;gap:8px 28px;align-items:start}.teclas h3{margin:0 0 2px;font:600 20px/1.1 var(--fd)}.teclas .lista button{min-height:44px;padding:8px 10px;align-items:center}.teclas kbd{padding:3px 9px;box-shadow:inset 0 0 0 1px #0004;white-space:nowrap}.teclas .esp{background:var(--t)!important;color:#fff}@media(max-width:600px){.tg{grid-template-columns:1fr}}
+.recs table{width:100%}.recs td{padding:8px 0;border-bottom:1px solid #0002;font-size:17px}.recs small{display:block;font-size:14px;opacity:.75}.recs td:last-child{text-align:right;font:800 28px/1 var(--fd);white-space:nowrap;padding-left:12px}
 /* menus */
 .novas h3{margin:0 0 4px;font:600 21px/1.2 var(--fd)}.novas ul{margin:0;padding-left:20px;line-height:1.5}
 #menu{position:fixed;inset:0;z-index:5;display:none;overflow:auto;padding:var(--st) var(--sr) var(--sb) var(--sl)}#menu.on{display:block}
@@ -87,6 +88,7 @@ dl{margin:0;width:min(330px,100%);display:grid;grid-template-columns:auto 1fr;ga
 @media(max-width:480px){.esc{gap:0}.plantel{gap:4px 8px}.plantel button{grid-template-columns:22px 1fr;font-size:14px;padding-inline:3px}.plantel small{display:none}}
 @media(max-height:480px){.meia{gap:3px;padding-block:8px;border-bottom-width:6px}dl{gap:1px 10px;font-size:13px;line-height:1.3}dd{height:7px}.esc svg{width:62px}.esc button{height:58px;font-size:46px}#menu footer{padding-block:6px;flex-wrap:nowrap}#menu footer .acao{width:auto}.pri,.sec{padding:8px 16px;font-size:20px}h1{font-size:88px}.capa{padding-block:12px;gap:8px}.capa nav button{font-size:23px;line-height:1.1;min-height:38px}}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
+@media(max-height:480px){.capa nav{grid-template-columns:auto auto;justify-content:start;column-gap:30px}}
 </style>
 </head>
 <body>
