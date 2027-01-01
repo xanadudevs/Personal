@@ -51,7 +51,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
-### 2027-01-01, fim da tarde (por validar)
+### 2027-01-01, fim da tarde (validada: três sim)
 Escolha do dono: "Árvores e jardins, Carros".
 - Carros: assentam na rua e inclinam-se com ela, faróis com lentes, jantes em dois tons, espelhos com forma, 64 matrículas
   (teste `assenta`), commit 100de90. Erros antigos corrigidos: a sombra começava a 21 cm do pneu (agora 2,8), o pneu estava
