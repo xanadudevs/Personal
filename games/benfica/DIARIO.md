@@ -30,8 +30,9 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
-- **A seguir, já aceites pelo dono na conversa:** passeio de cinema e som do carro; depois a garagem. A 1 de janeiro
-  disse que o que mais quer melhorar são os gráficos, e a ronda desse dia passou a ser luz, carro e estrada
+- **Próxima ronda, escolhida pelo dono a 1 de janeiro: gráficos, com árvores e jardins, e carros** (formas, faróis, jantes
+  e interior com mais pormenor). O que mais quer melhorar são os gráficos. Passeio de cinema e som do carro, já aceites,
+  ficam para depois; a seguir, a garagem
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Do Endless Road (github.com/handcraftedsoft/longway, lido a pedido do dono a 1/1/2027). Não traz licença: aprende-se
   a ideia e escreve-se de raiz. Não copiar código, modelos, sons nem imagens. Precisa de WebGPU; nós ficamos em WebGL
@@ -51,7 +52,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
-### 2027-01-01 (por validar)
+### 2027-01-01 (validada: três sim)
 Três novidades de gráficos, porque o dono disse "o que quero mesmo melhorar são os gráficos".
 - Luz: sol mais quente, sombras mais frias e a mesma revelação de fotografia em todos os níveis, também em Leve
   (`base.js`, `ceu.js`, teste `luz`: ao sol 7 vezes mais claro do que à sombra), commit 0beb85d
