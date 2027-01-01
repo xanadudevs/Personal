@@ -3,6 +3,7 @@ export const NOVIDADES = [
   { id: '2027-01-01-b', dia: '2027-01-01', titulo: 'À tua medida', itens: [
     ['Partida curta', 'Em Duração, escolhe Curta: primeiro a 4 rondas, ou a 20 abates no Vale-tudo.'],
     ['Botões no telemóvel', 'Em Definições, arrasta cada botão para onde te dá jeito e muda-lhe o tamanho.'],
+    ['Quem te abateu', 'Quando cais, a câmara vira-se para quem te apanhou, mesmo ao longe.'],
   ] },
   { dia: '2027-01-01', titulo: 'Ano novo, equipa afinada', itens: [
     ['Equipas mais equilibradas', 'Os defesas da Maré guardam melhor os postos: ficam no sítio e não saem da proteção para disparar.'],
