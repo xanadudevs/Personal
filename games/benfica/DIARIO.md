@@ -31,6 +31,19 @@ do Desafio Europeu: não mexer nesses jogos.
 
 ## Ideias
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
+- Do Endless Road (github.com/handcraftedsoft/longway, lido a pedido do dono a 1/1/2027). Não traz licença: aprende-se
+  a ideia e escreve-se de raiz. Não copiar código, modelos, sons nem imagens. Precisa de WebGPU; nós ficamos em WebGL
+  - Passeio: o carro conduz-se sozinho pelas ruas e a câmara muda de plano como num filme. Cada plano começa num sítio
+    escolhido da rua e acaba noutro enquadramento; tocar no volante devolve o carro
+  - Som do carro: embraiagem, mudança a entrar e estalidos do escape ao largar o acelerador depois de carga, nunca a
+    compasso certo; por dentro abafado. Feito por síntese, em `som.js`
+  - Estrada gasta: fendas tapadas com alcatrão, remendos retangulares e zonas mais gastas, sem repetição à vista.
+    As marcas finas têm de desaparecer ao longe, para não cintilarem
+  - Arrasto do movimento só no que passa (Alta e Máxima): hoje é um borrão igual a partir do centro; lá o carro fica
+    nítido e a berma arrasta conforme a distância
+  - Câmara arrastada com o dedo volta ao sítio com uma mola, igual a qualquer número de imagens por segundo
+  - Telemóvel aflito: primeiro baixam os espelhos e os reflexos, só depois a nitidez, e por fim o que está longe;
+    sobe-se devagar. Se a página for abaixo, reabrir em Leve no mesmo sítio
 - Escolher o carro no menu e guardar uma garagem
 - Fotografia: parar o jogo e enquadrar livremente
 - Mais serviços: táxi com várias paragens, reboque
