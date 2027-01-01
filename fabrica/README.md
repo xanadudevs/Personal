@@ -18,7 +18,7 @@ pedido -> triagem -> construir -> verificar -> rever -> agente decide  -> main
 | Desafio Europeu | todos os dias | `games/desafio-europeu/DIARIO.md` |
 | Volta a Benfica | todos os dias | `games/benfica/DIARIO.md` |
 | Nortada | todos os dias | `games/nortada/DIARIO.md` |
-| Ver se está tudo a funcionar | três vezes por dia | `AGENTE.md` |
+| Ver se está tudo a funcionar | 8h07 e 20h41, mais o site no fim de cada ronda | `AGENTE.md` |
 | Resumo do dia | 20h41 | `AGENTE.md` |
 | Pedidos para as apps | quando pedires: `/fabrica o que queres` | `.claude/skills/fabrica/SKILL.md` |
 | Melhorar a própria fábrica | quando pedires: `/melhorar-fabrica` | `.claude/skills/melhorar-fabrica/SKILL.md` |

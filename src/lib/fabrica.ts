@@ -42,6 +42,9 @@ type Ficha = Record<string, unknown>;
 // O que uma alteração não pode fazer. `antes` é null se a ficha ainda não existe;
 // `depois` é null se a alteração a apaga.
 export function recusa(quem: Papel, path: string, antes: Ficha | null, depois: Ficha | null): "proibido" | "mudou" | null {
+  // O interruptor do agente é do dono; o registo não se reescreve.
+  if (quem === "claude" && path === "estado/agente" && (antes?.ligado ?? false) !== (depois?.ligado ?? false)) return "proibido";
+  if (quem === "claude" && path.startsWith("registo/") && antes) return "proibido";
   if (!path.startsWith("decisoes/")) return null;
   const era = antes?.estado, fica = depois?.estado;
   if (quem === "dono") {
