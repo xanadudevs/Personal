@@ -217,14 +217,14 @@ prédios e o relevo reais. Equipas, armas e lojas são inventadas. Sem servidor.
 
 - **Jogar**: *Postos* (rondas até 7; a Nortada liga um emissor no Pátio ou no
   Largo, a Maré impede; loja no início da ronda) ou *Vale-tudo* (40 abates)
-  ou *Treino* (alvos, um minuto). No menu escolhe-se também o tempo: tarde, pôr do sol ou nevoeiro.
-- **Comandos**: WASD, rato, R, E, B, G, Tab (lista no menu); também por toque.
+  ou *Treino* (alvos, um minuto). No menu escolhe-se também o tempo: tarde, pôr do sol, nevoeiro ou noite.
+- **Comandos**: WASD, rato, R, E, B, G, Tab (lista no menu); também por toque ou com comando de consola.
 - **Código** em `public/nortada` (módulos simples, sem build; usa o `three.js` do
   Volta a Benfica): `mundo.js` (mapa, colisões, caminhos), `regras.js` (rondas,
-  combate, bots), `armas.js` (valores), `cidade.js`, `modelos.js`, `som.js`, `jogo.js`.
+  combate, bots), `armas.js` (valores), `cidade.js`, `modelos.js`, `som.js`, `comando.js`, `jogo.js`.
 - **Mapa**: `games/nortada/mapa/refazer.sh` volta a gerar `mapa.js` (ODbL).
 - **Testes** em `games/nortada/testes`: `node mundo.mjs`, `node partidas.mjs [n] [dificuldade]`
-  (partidas só com bots, para medir o equilíbrio), `node ordens.mjs`, `node treino.mjs` e `node fluxo.js` (precisa do Playwright).
+  (partidas só com bots, para medir o equilíbrio), `node ordens.mjs`, `node treino.mjs`, `node avisos.mjs` e `node fluxo.js` (precisa do Playwright).
 - `games/nortada/DIARIO.md` tem as melhorias diárias, que só chegam ao `main` depois de aprovadas uma a uma.
 
 ## Estado

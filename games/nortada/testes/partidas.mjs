@@ -1,4 +1,4 @@
-// Joga partidas só com bots e mede o equilíbrio: node games/nortada/testes/partidas.mjs [partidas] [dificuldade] [visao: 60 com nevoeiro]
+// Joga partidas só com bots e mede o equilíbrio: node games/nortada/testes/partidas.mjs [partidas] [dificuldade] [visao: 60 com nevoeiro, 75 de noite]
 import { novoJogo } from '../../../public/nortada/regras.js'; import * as W from '../../../public/nortada/mundo.js';
 const N = +process.argv[2] || 6, dif = +(process.argv[3] ?? 1), visao = +(process.argv[4] ?? 100), c = {}, soma = k => c[k] = (c[k] || 0) + 1; let rondas = 0, dur = 0, passos = 0, t0 = performance.now(), fora = 0, nan = 0, lento = 0, inter = 0;
 for (let n = 0; n < N; n++) { let ini = 0, J; J = novoJogo({ humano: false, dif, visao, ouvir: (e, d) => { if (e === 'vivo') ini = J.relogio; if (e === 'fim-ronda') { rondas++; dur += J.relogio - ini; soma(d.eq + ': ' + d.porque); } if (e === 'emissor') soma('emissor ' + d); if (e === 'morte') soma('morte ' + d.k + (d.cab ? ' (cabeça)' : '')); } });

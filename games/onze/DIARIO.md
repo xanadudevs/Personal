@@ -18,10 +18,10 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 
 ## Ideias
 - O dono joga no computador, com teclado (31 de dezembro): dar prioridade ao teclado e ao ecrã grande
-- Escolher as teclas nas Opções
 - Mudar de campo ao intervalo
 - Escolher o equipamento principal ou alternativo
-- Recordes: maior vitória, mais golos, jogos seguidos sem perder
+- Ecrã inteiro no computador
+- Repetir o último golo com câmara à escolha
 
 ## Rondas
 ### 2026-12-27, pedido do dono (validado: sim): gráficos novos do motor
@@ -71,3 +71,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 - Mais assistências na taça e no campeonato, ao lado dos marcadores
 - Correção: em ecrãs estreitos o botão Equipa partia-se em duas linhas
 - Posta de lado a vibração no comando: o dono não joga com comando
+
+### 2027-01-01 (validada: um sim, um não)
+- Escolher as teclas, nas Opções e nos Comandos: uma a uma ou o modelo WASD. Uma tecla já usada
+  troca com a outra. Esc, P, Enter, Ctrl e Alt ficam de fora. Ctrl deixou de fazer finta, porque
+  Ctrl+W fecha o separador do navegador
+- Recordes no menu de entrada: **não**, retirado, com o aviso no fim do jogo. Não voltar a propor

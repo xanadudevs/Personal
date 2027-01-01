@@ -1,5 +1,10 @@
 // Novidades mostradas no menu de entrada, da mais recente para a mais antiga.
 export const NOVIDADES = [
+  { dia: '2026-12-31', titulo: 'Noite na avenida', itens: [
+    ['Os colegas avisam', 'Quando dão com alguém, dizem quantos são e onde. O sítio pulsa no mapa.'],
+    ['Comando de consola', 'Liga um comando e joga, menus e loja incluídos. A lista dos botões está no menu.'],
+    ['Noite', 'Em Tempo, escolhe Noite: candeeiros acesos, janelas iluminadas e cantos escuros onde é mais difícil ver.'],
+  ] },
   { dia: '2026-12-30', titulo: 'Afina a pontaria', itens: [
     ['Treino de tiro', 'Um minuto contra alvos na avenida, com qualquer arma. No fim vês a pontaria e o teu recorde em cada dificuldade.'],
     ['A tua mira', 'Nas Definições escolhes a cor, o tamanho e a forma da mira, e vês logo como fica.'],

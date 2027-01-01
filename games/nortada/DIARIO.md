@@ -12,7 +12,7 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
    `public/nortada/novidades.js` (o botão Novidades do menu), com a data da ronda.
 3. Testes de `testes/` em paralelo, no máximo três browsers de cada vez, mais um teste
    por melhoria. Se mexer nos bots, medir o equilíbrio com `partidas.mjs` (a Maré deve
-   ganhar 40 a 60% das rondas). Ver as imagens (`IMAGENS=pasta`), também em tamanho de telemóvel.
+   ganhar 40 a 60% das rondas; são precisas mais de 700 rondas, com menos o número engana). Ver as imagens (`IMAGENS=pasta`), também em tamanho de telemóvel.
 4. O Nortada usa o `three.js` do Volta a Benfica: se o `main` o trouxer mudado, repetir os testes.
 5. Enviar só o ramo e atualizar a página de teste privada (artefacto
    fe909278-1b6c-4b62-be4c-1366a1dab279) com os ficheiros mudados de `public/nortada`; no
@@ -29,19 +29,29 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - Botões sem se sobreporem no telemóvel, e imagem Leve por omissão nos telemóveis
 
 ## Ideias
-- Comando de consola
+- Equilíbrio: só com bots, a Maré ganha 37% das rondas (1594 rondas, já era assim a 30 de dezembro)
 - Mudar o tamanho e o sítio dos botões no telemóvel
-- Noite na avenida, com os candeeiros acesos
 - Marcar um sítio no mapa para os colegas
 - Estatísticas guardadas: abates, vitórias, melhor arma
 - Portas e galerias que abrem caminhos novos entre a avenida e os pátios
-- Bots a falar: avisos curtos de onde está o adversário
 - Partida curta, primeiro a 4
 
 ## Pedidos do dono
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
+### 2026-12-31 (validada: três sim)
+- Os colegas avisam quando dão com alguém: quantos são e onde, e o sítio pulsa no mapa.
+  Testes `avisos.mjs`, `fluxo.js avisos` e `avisostel`
+- Comando de consola: jogo, menus e loja. Ficheiro `comando.js`. Testes `fluxo.js comandoc`
+  (menus e loja) e `comandoj` (jogo), com um comando a fingir; falta experimentar num verdadeiro
+- Noite, à escolha em Tempo: candeeiros, janelas e montras acesos. Testes `fluxo.js tempo` e `noite`
+
+De noite os bots veem a 75 m e o equilíbrio não muda: Maré 35% de noite, 36% de dia (cerca de 800
+rondas cada). Na versão do site dá 37%: os 43% de 30 de dezembro vinham de poucas partidas.
+Peso no modo Leve, sem placa gráfica: 277 ms por imagem antes e 276 agora de dia; 312 de noite (mais 13%).
+As três mexem nas mesmas linhas de `novidades.js`: num "não", o `git revert` pode precisar de acerto à mão.
+
 ### 2026-12-30 (validada: três sim)
 - Treino de tiro: um minuto contra alvos, com qualquer arma, pontaria e recorde por
   dificuldade. Testes `treino.mjs`, `fluxo.js treino` e `treinotel`

@@ -1,0 +1,5 @@
+// Avisos dos colegas, sem ecrã: node games/nortada/testes/avisos.mjs
+import { novoJogo } from '../../../public/nortada/regras.js'; let maus = 0; const ok = (c, t) => { if (!c) maus++; console.log(c ? 'ok   ' : 'FALHA', t); };
+for (const equipa of ['mare', 'nortada']) { let n = 0, alheios = 0, ult = -9, junto = 0, vivo = 0; const J = novoJogo({ equipa, ouvir: (e, d) => { if (e !== 'colega-viu') return; n++; if (d.p.eq !== J.eu.eq || d.p === J.eu || d.m.eq === J.eu.eq || d.n < 1) alheios++; if (J.relogio - ult < 2.4) junto++; ult = J.relogio; } }); for (let i = 0; i < 60 * 60 * 8 && !J.acabou; i++) { J.passo(1 / 60); if (J.fase === 'vivo' || J.fase === 'posto') vivo += 1 / 60; } ok(n >= J.ronda && !alheios && !junto && n / vivo < .25, `${equipa}: ${n} avisos em ${J.ronda} rondas, um cada ${(vivo / n).toFixed(0)} s; ${alheios} errados, ${junto} demasiado juntos`); }
+for (const modo of ['mata', 'treino']) { let n = 0; const J = novoJogo({ modo, ouvir: e => { if (e === 'colega-viu') n++; } }); for (let i = 0; i < 60 * 60; i++) J.passo(1 / 60); ok(!n, `${modo}: sem avisos`); }
+process.exitCode = maus ? 1 : 0;
