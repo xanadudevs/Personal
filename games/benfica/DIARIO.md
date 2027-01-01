@@ -30,9 +30,8 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
-- **Próxima ronda, escolhida pelo dono a 1 de janeiro: gráficos, com árvores e jardins, e carros** (formas, faróis, jantes
-  e interior com mais pormenor). O que mais quer melhorar são os gráficos. Passeio de cinema e som do carro, já aceites,
-  ficam para depois; a seguir, a garagem
+- **A seguir:** o que o dono mais quer melhorar são os gráficos. Faltam prédios e montras (interior visível) e pessoas.
+  Passeio de cinema e som do carro, já aceites, ficam para depois; a seguir, a garagem
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Do Endless Road (github.com/handcraftedsoft/longway, lido a pedido do dono a 1/1/2027). Não traz licença: aprende-se
   a ideia e escreve-se de raiz. Não copiar código, modelos, sons nem imagens. Precisa de WebGPU; nós ficamos em WebGL
@@ -52,6 +51,24 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
+### 2027-01-01, fim da tarde (por validar)
+Escolha do dono: "Árvores e jardins, Carros".
+- Carros: assentam na rua e inclinam-se com ela, faróis com lentes, jantes em dois tons, espelhos com forma, 64 matrículas
+  (teste `assenta`), commit 100de90. Erros antigos corrigidos: a sombra começava a 21 cm do pneu (agora 2,8), o pneu estava
+  do avesso e a cor da pintura tingia matrículas, vidros e farolins dos outros carros
+- Jardins: relva em tufos, flores e arbustos à volta do jogador, que se deitam debaixo do carro (`manto.js`, teste
+  `jardins`), commit 4220044 e o da arrumação dos quadrados
+- Árvores: caldeiras na calçada, folhas caídas, luz a atravessar a copa e ruas de jacarandás, escolhidas pelo nome da rua
+  (teste `caldeiras`), commit 67ab9d6. As folhas caídas usam o `manto.js`: tirar só os jardins exige acerto à mão
+
+Peso sem placa gráfica, mediana de duas medições. Em Leve: rua 350 e 355 ms antes, 325 e 340 depois; jardim 146 e 151 antes,
+161 e 154 depois. Em Alta: rua 433 e 473 antes, 419 e 413 depois; jardim 186 e 185 antes, 265 e 316 depois.
+O jardim em Alta fica cerca de metade mais pesado; o resto fica igual.
+
+Testes: 51 corridos, 49 passaram à primeira. `conversas` passou nas 3 repetições (no site falhou 1 em 3). `pistola` falhou
+1 em 10 aqui e 3 em 10 no site: falha quando não há ninguém por perto para fugir. `policia` falhou uma vez numa corrida
+anterior e passou nas 3 repetições e na corrida final.
+
 ### 2027-01-01 (validada: três sim)
 Três novidades de gráficos, porque o dono disse "o que quero mesmo melhorar são os gráficos".
 - Luz: sol mais quente, sombras mais frias e a mesma revelação de fotografia em todos os níveis, também em Leve

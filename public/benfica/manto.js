@@ -10,14 +10,20 @@ export const ondas = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u =
 export class Manto {
   constructor(scene, cel, R, tipos, gera) {
     this.cel = cel; this.R = R; this.N = 2 * R + 1; this.gera = gera; this.c = new Array(this.N * this.N).fill(null); this.cx = this.cz = 1e9; this.fila = []; this.uF = { value: new T.Vector4(0, 0, (R - .1) * cel, 0) };
-    this.t = tipos.map(({ g, mat, K }) => { const m = new T.InstancedMesh(g, mat(this.uF), K * this.N * this.N); for (let i = 0; i < m.count; i++) { m.setMatrixAt(i, NADA); m.setColorAt(i, cor.set(0xffffff)); } m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; scene.add(m); return { m, K, n: 0 }; });
+    this.t = tipos.map(({ g, mat, K }) => { const B = this.N * this.N, m = new T.InstancedMesh(g, mat(this.uF), K * (B + 1)); m.setColorAt(0, cor.set(0xffffff)); m.count = 0; for (const a of [m.instanceMatrix, m.instanceColor]) { a.cheio = true; a.onUpload(() => { a.cheio = false; }); } m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; scene.add(m); return { m, K, n: 0, B, b: new Map(), dono: [] }; });
+  }
+  // Só os quadrados com alguma coisa ocupam lugar: o último bloco tapa o buraco do que sai. O bloco B é o rascunho.
+  arruma(t, s) {
+    const { K, m, B } = t, copia = (de, para) => { for (const [at, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { at.array.copyWithin(para * K * w, de * K * w, (de + 1) * K * w); if (!at.cheio) at.addUpdateRange(para * K * w, K * w); at.needsUpdate = true; } };
+    let b = t.b.get(s); if (t.n) { for (let i = t.n; i < K; i++) m.setMatrixAt(B * K + i, NADA); if (b === undefined) { b = t.dono.length; t.dono.push(s); t.b.set(s, b); } copia(B, b); }
+    else if (b !== undefined) { const u = t.dono.pop(); t.b.delete(s); if (u !== s) { t.dono[b] = u; t.b.set(u, b); copia(t.dono.length, b); } } m.count = t.dono.length * K; m.visible = m.count > 0;
   }
   // Põe um elemento do tipo k no quadrado que se está a encher.
-  put(k, x, y, z, a, sx, sy, c, rx = 0, rz = 0) { const t = this.t[k]; if (t.n >= t.K) return false; const i = this.at * t.K + t.n++; t.m.setMatrixAt(i, m4.compose(p3.set(x, y, z), rx || rz ? q4.setFromEuler(e3.set(rx, a, rz, 'YXZ')) : q4.setFromAxisAngle(UP, a), s3.set(sx, sy, sx))); t.m.setColorAt(i, c); return true; }
+  put(k, x, y, z, a, sx, sy, c, rx = 0, rz = 0) { const t = this.t[k]; if (t.n >= t.K) return false; const i = t.B * t.K + t.n++; t.m.setMatrixAt(i, m4.compose(p3.set(x, y, z), rx || rz ? q4.setFromEuler(e3.set(rx, a, rz, 'YXZ')) : q4.setFromAxisAngle(UP, a), s3.set(sx, sy, sx))); t.m.setColorAt(i, c); return true; }
   passo(x, z, max) {
     const { N, R, cel } = this, cx = Math.floor(x / cel), cz = Math.floor(z / cel); this.uF.value.x = x; this.uF.value.y = z;
-    if (cx !== this.cx || cz !== this.cz) { const salto = Math.abs(cx - this.cx) + Math.abs(cz - this.cz) > 3; this.cx = cx; this.cz = cz; this.fila = []; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const a = cx + i, b = cz + j, s = ((a % N) + N) % N + N * (((b % N) + N) % N), q = this.c[s]; if (!q || q[0] !== a || q[1] !== b) this.fila.push([a, b, s, i * i + j * j]); } this.fila.sort((a, b) => b[3] - a[3]); if (salto) max = 1e9; }
-    let n = 0; while (this.fila.length && n++ < max) { const [a, b, s] = this.fila.pop(); this.c[s] = [a, b]; this.at = s; for (const t of this.t) t.n = 0; this.gera(this, a * cel, b * cel, cel, rnd((a * 7919 + b * 104729) >>> 0)); for (const t of this.t) { for (let i = t.n; i < t.K; i++) t.m.setMatrixAt(s * t.K + i, NADA); for (const [at, w] of [[t.m.instanceMatrix, 16], [t.m.instanceColor, 3]]) { if (max < 1e9) at.addUpdateRange(s * t.K * w, t.K * w); at.needsUpdate = true; } } }
+    if (cx !== this.cx || cz !== this.cz) { const salto = Math.abs(cx - this.cx) + Math.abs(cz - this.cz) > 3; this.cx = cx; this.cz = cz; this.fila = []; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const a = cx + i, b = cz + j, s = ((a % N) + N) % N + N * (((b % N) + N) % N), q = this.c[s]; if (!q || q[0] !== a || q[1] !== b) this.fila.push([a, b, s, i * i + j * j]); } this.fila.sort((a, b) => b[3] - a[3]); if (salto) { max = 1e9; for (const { m } of this.t) for (const a of [m.instanceMatrix, m.instanceColor]) { a.cheio = true; a.clearUpdateRanges(); } } }
+    let n = 0; while (this.fila.length && n++ < max) { const [a, b, s] = this.fila.pop(); this.c[s] = [a, b]; for (const t of this.t) t.n = 0; this.gera(this, a * cel, b * cel, cel, rnd((a * 7919 + b * 104729) >>> 0)); for (const t of this.t) this.arruma(t, s); }
   }
 }
 // Vento, encolher ao longe e deitar-se debaixo do carro.
