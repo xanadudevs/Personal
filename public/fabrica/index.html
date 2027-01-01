@@ -36,6 +36,7 @@ ol{padding-left:20px;margin:8px 0;font-size:15px}li{margin-bottom:8px}
 <main id="main" hidden>
 <input id="q" type="search" placeholder="Procurar em tudo" aria-label="Procurar em tudo">
 <section id="S-agora"><h2>Agora <span id="n-agora"></span></h2><p class="s" id="envio" hidden></p><div id="agora"></div></section>
+<section id="S-agente" hidden><h2>Agente</h2><div id="agente"></div></section>
 <section id="S-ti"><h2>Precisa de ti <span id="n-ti"></span></h2><div id="wait" hidden><span id="waitt"></span><button class="p" id="aplica">Aplicar agora</button></div><div id="ti"></div></section>
 <section id="S-ped"><h2>Pedidos <span id="n-ped"></span></h2><div id="ped"></div>
 <details class="r" id="novod"><summary><b>Novo pedido</b></summary><form id="novo" class="in"><label for="ptexto">O que queres?<textarea id="ptexto" maxlength="2000" required></textarea></label><label for="parea">Para que projeto<select id="parea"></select></label><div class="b"><button class="p" value="ja">Começar já</button><button value="fila">Pôr na fila</button></div></form></details></section>
@@ -48,7 +49,7 @@ ol{padding-left:20px;margin:8px 0;font-size:15px}li{margin-bottom:8px}
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const D={decisoes:[],pedidos:[],projetos:[],estado:[]},NOMES={sim:'sim',nao:'não'};
+const D={decisoes:[],pedidos:[],projetos:[],estado:[],registo:[]},NOMES={sim:'sim',nao:'não'};
 const EST={novo:'À espera',pronto:'Pronto a começar','falta decidir':'Falta decidires','em curso':'Em curso','por validar':'Por validar'};
 const GRUPOS=['Família','Jogos','Trabalho','Escola','Ferramentas'],POUCOS=8;
 let loja=null,S={r:{},e:{},o:{}},ver=false,tempo;   // r: rascunhos; e: pedido em edição; o: linhas abertas
@@ -93,6 +94,7 @@ const linha=(k,cls,nome,lado,dentro)=>`<details class="r" data-k="${esc(k)}"${S.
 const campo=(id,v)=>esc(S.r[id]??v??'');
 function decisao(d){
   const r=d.estado==='respondida',n='nota-'+d.id,x=esc(d.id),k='n/'+d.id;
+  if(d.estado==='em curso'&&d.decididoPor==='agente')return `<article class="d"><i class="go"></i><b>${esc(d.titulo)}</b><p class="s">O agente está a tratar disto.</p></article>`;
   if(d.estado==='em curso')return `<article class="d"><i class="go"></i><b>${esc(d.titulo)}</b><p class="s">Disseste ${NOMES[d.resposta]||''}. A fábrica está a aplicar.</p></article>`;
   return `<article class="d"><i class="${r?'go':'wait'}"></i><b>${esc(d.titulo)}</b><p>${esc(d.detalhe)}</p>${d.atencao?`<p class="s">Atenção: ${esc(d.atencao)}</p>`:''}${r?`<p class="s">Disseste ${NOMES[d.resposta]||''}, por aplicar.</p>`:''}
   <div class="b">${r?`<button data-a="mudar" data-i="${x}">Mudar resposta</button>`:`<button class="p" data-a="sim" data-i="${x}">Sim</button><button data-a="nao" data-i="${x}">Não</button>`}${url(d.experimentar,'Experimentar')}<button class="t" data-a="abrenota" data-i="${x}">Nota</button></div>
@@ -105,6 +107,19 @@ function pedido(p,i){
 const projeto=p=>linha('j/'+p.id,p.espera?'wait':p.estado==='ativo'?'go':p.estado==='pronto'?'ok':'',p.nome,dia(p.quando),
   `<p>${esc(p.resumo)}</p>${p.espera?`<p><b>Espera por ti:</b> ${esc(p.espera)}</p>`:''}${p.aSeguir?`<p class="s">A seguir: ${esc(p.aSeguir)}</p>`:''}${p.ciclo?`<p class="s">Trabalha sozinho: ${esc(p.ciclo)}</p>`:''}<div class="b">${url(p.url,'Abrir','a p')}${url(p.conversa,'Conversa')}<button data-a="pedir" data-i="${esc(p.id)}">Pedir algo</button></div>`);
 
+// O que o agente decidiu por ti, dia a dia. Uma decisão com commit pode ser desfeita.
+const SINAL={sim:'ok','não':'',pergunta:'wait'};
+const registo=x=>linha('r/'+x.id,x.tipo==='avaria'?'wait':x.tipo==='reparação'?'ok':SINAL[x.decisao]??'',x.titulo,hora(x.quando),
+  `<p>${esc([x.app,x.tipo,x.decisao].filter(Boolean).join(', '))}</p>${x.porque?`<p>${esc(x.porque)}</p>`:''}${x.commit?`<p class="s">Versão ${esc(String(x.commit).slice(0,7))}</p>`:''}${x.commit&&x.decisao!=='não'&&x.decisao!=='pergunta'?`<div class="b"><button data-a="desfaz" data-i="${esc(x.id)}">Desfazer</button></div>`:''}`);
+function agente(ag,lg,q){
+  const rs=lg.filter(x=>x.tipo==='resumo'),fi=lg.filter(x=>x.tipo!=='resumo'),on=ag?.ligado===true,ds=new Map();
+  for(const x of fi){const d=dia(x.quando);ds.has(d)||ds.set(d,[]);ds.get(d).push(x)}
+  const um=r=>`<p style="white-space:pre-line">${esc(r.texto)}</p>`;
+  return (q?'':`<div class="d"><i class="${on?'ok':''}"></i><b>${on?'Ligado':'Parado'}</b><p class="s">${on?'Decide por ti o que passa nos testes. Em dúvida, pergunta-te.':'Tudo volta a esperar pelo teu sim.'}</p><div class="b"><button data-a="${on?'parar':'ligar'}" data-i="">${on?'Parar o agente':'Ligar o agente'}</button></div></div>`)
+  +(rs[0]?linha('s/r0',null,rs[0].titulo,dia(rs[0].quando),um(rs[0])):q?'':'<p class="s">O primeiro resumo chega na próxima passagem do dia.</p>')
+  +(rs.length>1?linha('s/rs',null,'Resumos anteriores',rs.length-1,rs.slice(1).map(r=>`<h3>${esc(r.titulo)}</h3>${um(r)}`).join('')):'')
+  +(fi.length?linha('s/rg',null,'Registo de tudo',fi.length,[...ds].map(([d,l])=>`<h3>${esc(d)}</h3>${l.map(registo).join('')}`).join('')):'');
+}
 function desenha(){
   const q=limpa($('q').value.trim()),tem=(...c)=>!q||q.split(/\s+/).every(w=>limpa(c.join(' ')).includes(w));
   const de=D.decisoes.filter(d=>tem(d.titulo,d.detalhe,d.area)).sort(ordem),vivas=de.filter(d=>['aberta','respondida','em curso'].includes(d.estado)),fe=de.filter(d=>d.estado==='fechada').sort((a,b)=>(b.fechadaEm||0)-(a.fechadaEm||0));
@@ -116,6 +131,8 @@ function desenha(){
   const au=(Array.isArray(es.automaticos?.lista)?es.automaticos.lista:[]).filter(a=>tem(a.nome,a.faz)).sort((a,b)=>!!b.agora-!!a.agora||proxima(a)-proxima(b)),at=(Array.isArray(es.atividade?.lista)?es.atividade.lista:[]).filter(a=>tem(a.texto)).sort(recente);
   por('agora',au.map(automatico).join('')+(at.length?linha('s/at',null,'O que aconteceu',dia(at[0].quando),at.map(a=>`<p>${esc(a.texto)}<br><span class="s">${dia(a.quando)} às ${hora(a.quando)}</span></p>`).join('')):'')+(es.automaticos?.vistoEm&&!q?`<p class="s">Estado visto pela fábrica ${dia(es.automaticos.vistoEm)} às ${hora(es.automaticos.vistoEm)}.</p>`:''));
   const en=es.envio;$('envio').hidden=!!q||!(en?.quando>(es.fabrica?.atualizadoEm||0));$('envio').textContent=en?`Enviado às ${hora(en.quando)}: ${en.texto}`:'';
+  const lg=D.registo.filter(x=>tem(x.titulo,x.porque,x.texto,x.app,x.tipo)).sort(recente);
+  por('agente',agente(es.agente,lg,q));$('S-agente').hidden=q?!lg.length:!es.agente;
   $('wait').hidden=!re||!!q;$('waitt').textContent=re===1?'1 resposta por aplicar':`${re} respostas por aplicar`;
   por('ti',vivas.map(decisao).join('')+esp.map(p=>`<article class="d"><i class="wait"></i><b>${esc(p.nome)}</b><p>${esc(p.espera)}</p><div class="b">${url(p.conversa,'Responder na conversa')}<button class="t" data-a="resolvido" data-i="${esc(p.id)}">Já não é preciso</button></div></article>`).join('')||'<p class="s">Está tudo respondido.</p>');
   por('ped',pe.map(pedido).join(''));
@@ -130,7 +147,7 @@ function desenha(){
     +linha('s/d',null,'Decisões fechadas',fe.length,fe.map(d=>`<p>${esc(d.titulo)}<br><span class="s">${NOMES[d.resposta]?`Disseste ${NOMES[d.resposta]}. `:''}${esc(d.resultado)} ${dia(d.fechadaEm)}</span></p>`).join('')||'<p class="s">Ainda nenhuma.</p>')
     +(loja?.chave?linha('s/c',null,'Ligar o Claude','','<p>O Claude usa uma chave própria: lê tudo e põe cartões, mas não consegue responder por ti.</p><div class="b"><button data-a="chave" data-i="">Copiar a chave do Claude</button></div>'):''));
   for(const [i,k] of [['agora',au.length],['ti',vivas.length+esp.length],['ped',pe.length],['proj',pr.length],['doc',dc.length]]){$('n-'+i).textContent=k||'';$('S-'+i).hidden=!!q&&!k}
-  $('S-mais').hidden=$('novod').hidden=!!q;$('S-agora').hidden=!(au.length+at.length);$('nada').hidden=!q||!!(au.length+at.length+vivas.length+pe.length+pr.length+dc.length);
+  $('S-mais').hidden=$('novod').hidden=!!q;$('S-agora').hidden=!(au.length+at.length);$('nada').hidden=!q||!!(au.length+at.length+lg.length+vivas.length+pe.length+pr.length+dc.length);
   const ar=[...D.projetos].sort((a,b)=>GRUPOS.indexOf(a.grupo)-GRUPOS.indexOf(b.grupo)||recente(a,b)).map(p=>p.nome),op=[...ar,'Projeto novo'].map(a=>`<option>${esc(a)}</option>`).join('');
   if($('parea')._h!==op){const v=S.r.parea||$('parea').value;$('parea').innerHTML=$('parea')._h=op;if(v)$('parea').value=v;if(!$('parea').value)$('parea').selectedIndex=0}
 }
@@ -143,6 +160,9 @@ const A={
   abrenota(i){S.o['n/'+i]=!S.o['n/'+i];desenha();$('nota-'+i)?.focus()},
   async nota(i){if(await grava('decisoes/'+i,{nota:$('nota-'+i).value.trim()})){delete S.r['nota-'+i];toast('Nota guardada.')}},
   correr(i){const a=D.estado.find(x=>x.id==='automaticos')?.lista.find(x=>x.id===i);if(a)return manda('Corre agora: '+a.nome+'.')},
+  desfaz(i){const x=acha('registo',i);return manda(`Desfaz: ${String(x.titulo).slice(0,300)} (registo ${i}).`)},
+  async parar(){if(await grava('estado/agente',{ligado:false,mudadoEm:Date.now()}))toast('Agente parado.',A.ligar)},
+  async ligar(){if(await grava('estado/agente',{ligado:true,mudadoEm:Date.now()}))toast('Agente ligado.')},
   comecar:i=>manda('Começa já este pedido: '+acha('pedidos',i).texto.slice(0,600)),
   primeiro:i=>grava('pedidos/'+i,{ordem:Math.min(0,...D.pedidos.map(p=>p.ordem??0))-1}),
   editar(i){S.e[i]=1;desenha();$('ed-'+i)?.focus()},
@@ -170,7 +190,7 @@ async function noClaude(){
   window.claude.use('comments').then(c=>com=c,()=>{});
   loja={grava:(c,d,novo)=>db.doc(c)[novo?'set':'update'](d)};
   const ok=new Set();
-  for(const c of Object.keys(D))db.collection(c).limit(1000).onSnapshot(s=>{D[c]=s.docs.map(x=>({...x.data(),id:x.id}));ok.add(c);if(ok.size<Object.keys(D).length)return;clearTimeout(t);$('main').hidden?pronto():desenha()},erro);
+  for(const c of Object.keys(D))(c==='registo'?db.collection(c).orderBy('quando','desc'):db.collection(c)).limit(1000).onSnapshot(s=>{D[c]=s.docs.map(x=>({...x.data(),id:x.id}));ok.add(c);if(ok.size<Object.keys(D).length)return;clearTimeout(t);$('main').hidden?pronto():desenha()},erro);
 }
 // No site: a API guarda os dados e só aceita respostas da chave do dono.
 async function noSite(){

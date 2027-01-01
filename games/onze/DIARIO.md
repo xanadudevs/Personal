@@ -13,6 +13,8 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 4. Enviar o ramo (o Vercel faz o deploy de teste) e atualizar a página de teste
    com `node scripts/build-onze.mjs --solto ficheiro.html`.
 5. Cartão com uma pergunta de sim/não por novidade.
+   Com o agente ligado (`fabrica/AGENTE.md`), é ele que responde, a seguir aos testes,
+   e não se espera pelo dono; cartão só no que ele deixar como "pergunta".
 6. Sim: fica. Não: `git revert`. Testar outra vez, juntar ao `main`, confirmar o
    deploy e anotar aqui a decisão.
 

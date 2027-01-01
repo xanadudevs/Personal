@@ -22,7 +22,8 @@ dono fica registado na fila entretanto.
    resolver, para e explica o que sabes. Nunca enfraqueças um teste para ele passar.
 4. **Rever.** Usa a skill `code-review` sobre a diferença para o `main` e corrige o que for
    verdade. Se mudaste código, volta ao passo 3.
-5. **Cartão.** Envia só o ramo e marca `por validar`. Põe no painel uma decisão
+5. **Decisão.** Com o agente ligado (`fabrica/AGENTE.md`), é ele que responde a cada novidade e não há cartão,
+   a não ser que responda "pergunta". Com ele parado: envia só o ramo e marca `por validar`. Põe no painel uma decisão
    por novidade. Diz em poucas linhas o que mudou, como experimentar e o que não foi testado. Uma pergunta de sim/não por novidade.
 6. **Fechar.** Sim: junta ao `main`, confirma que o site tem a versão nova. Não: `git revert`
    e pergunta-se o motivo, se não foi dito. Fecha a decisão no painel e passa o pedido a `feito`.

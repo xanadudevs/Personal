@@ -22,7 +22,7 @@ export function papel(req: Request): Papel | null {
   return igual(dada, chaveDoClaude(dono)) ? "claude" : null;
 }
 
-const caminho = z.string().regex(/^(decisoes|pedidos|projetos|estado)\/[a-z0-9-]{1,60}$/);
+const caminho = z.string().regex(/^(decisoes|pedidos|projetos|estado|registo)\/[a-z0-9-]{1,60}$/);
 const dados = z.record(z.unknown()).refine((d) => JSON.stringify(d).length <= 60000, "Demasiado grande");
 export const opsSchema = z.object({
   ops: z

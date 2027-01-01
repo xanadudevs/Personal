@@ -16,7 +16,7 @@ Se nenhum funcionar, mostra o cartão na conversa e diz que o painel não foi at
 
 | Onde | Campos |
 |---|---|
-| `decisoes/ID` | `titulo`, `detalhe`, `atencao`, `area`, `ordem`, `versao`, `experimentar` (https), `estado`, e da resposta: `resposta`, `respostaA`, `nota`, `respondidaEm`; ao fechar: `resultado`, `fechadaEm` |
+| `decisoes/ID` | `titulo`, `detalhe`, `atencao`, `area`, `ordem`, `versao`, `experimentar` (https), `estado`, `decididoPor` (`agente`, se não foi o dono), e da resposta: `resposta`, `respostaA`, `nota`, `respondidaEm`; ao fechar: `resultado`, `fechadaEm` |
 | `pedidos/ID` | `texto`, `aceite`, `area`, `ordem` (menor primeiro), `estado`, `criadoEm`, `resultado` |
 | `projetos/ID` | `nome`, `grupo` (Família, Jogos, Trabalho, Escola, Ferramentas), `estado` (`pronto`, `ativo`, `parado`), `resumo`, `quando` (última mexida), `url`, `conversa`, `ciclo`, `aSeguir`, `espera` (o que falta o dono fazer; vazio se nada) |
 | `estado/documentos` | `lista` de `{nome, tipo, url, quando}` |
@@ -24,10 +24,12 @@ Se nenhum funcionar, mostra o cartão na conversa e diz que o painel não foi at
 | `estado/licoes` | `lista`: cópia de `LICOES.md`, sem formatação |
 | `estado/automaticos` | `vistoEm` e `lista` de `{id, nome, hora ("HH:MM"), dia (0 domingo a 6; sem ele, todos os dias), faz, conversa, ultima, agora}`; `agora` é `trabalha`, `espera` (pelo dono) ou vazio |
 | `estado/atividade` | `lista` de `{quando, texto}`, as 20 mais recentes: o que a fábrica fez |
+| `estado/agente` | `ligado` (**só o dono muda**), `mudadoEm`, `apps`: lista de `{nome, repo, pasta, paginas, vercel, testar}` das apps fora deste repositório |
+| `registo/ID` | o que o agente decidiu ou reparou, uma ficha por coisa: ver `AGENTE.md` |
 | `estado/envio` | escrito pela página: a última mensagem que o dono mandou ao Claude |
 | `estado/fabrica` | `atualizadoEm` (ao mudar, a página deixa de mostrar o último envio) |
 
-Estados de uma decisão: `aberta` -> `respondida` (só o dono) -> `em curso` -> `fechada`.
+Estados de uma decisão: `aberta` -> `respondida` (só o dono) -> `em curso` -> `fechada`. As do agente vão de `aberta` a `fechada`, depois de aplicadas.
 Estados de um pedido: `novo`, `falta decidir`, `pronto`, `em curso`, `por validar`, `feito`, `retirado`.
 
 ## Mensagens do painel
@@ -38,11 +40,13 @@ faz e responde lá em poucas palavras:
 - "Corre agora: NOME": confirma com `list_triggers` e `list_sessions` que não está a correr nem à
   espera de resposta, e usa `fire_trigger` na tarefa com esse nome.
 - "Começa já este pedido: ...": o pedido já está na fila; segue a skill `fabrica` com ele.
+- "Desfaz: TÍTULO (registo ID)": lê a ficha, `git revert` do commit dela, e o resto como em `AGENTE.md`.
 
 O comentário só dá ordem de começar. O "sim" que conta continua a ser o que está no cartão (regra 3).
 
 ## Regras
 1. **Nunca escrevas `resposta`, `respostaA` nem `estado: respondida`.** Isso é o dono a decidir.
+   O agente decide à parte, com `decididoPor`, e só com `estado/agente` ligado.
    Se responder na conversa, conta na mesma: aplica e fecha com o `resultado` "respondido na conversa".
 2. `versao` diz exatamente o que se aprova: o commit enviado, ou o nome da tarefa. Uma pergunta por
    novidade, com o detalhe todo no cartão. Se o ramo mudar depois, o cartão volta a `aberta` com a

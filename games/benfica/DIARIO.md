@@ -16,6 +16,8 @@ do Desafio Europeu: não mexer nesses jogos.
 4. Enviar só o ramo e atualizar a página de teste privada (artefacto
    87689d62-67ef-411b-b819-d9799bc4a2e2) com os ficheiros mudados de `public/benfica`.
 5. Cartão com uma pergunta de sim/não por funcionalidade.
+   Com o agente ligado (`fabrica/AGENTE.md`), é ele que responde, a seguir aos testes,
+   e não se espera pelo dono; cartão só no que ele deixar como "pergunta".
 6. Sim: fica. Não: `git revert`. Testar outra vez, juntar ao `main`, confirmar que
    `/benfica` no site é igual ao repositório e anotar aqui a decisão. O que teve "sim" entra
    também em `public/benfica/novidades.js`, que o botão "Novidades" do menu mostra.

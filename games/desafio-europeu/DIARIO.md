@@ -16,6 +16,8 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
    confirmar que continua a abrir. Não mexer em `games/onze`.
 5. Enviar só o ramo. O Vercel faz o deploy de teste.
 6. Cartão com uma pergunta de sim/não por novidade.
+   Com o agente ligado (`fabrica/AGENTE.md`), é ele que responde, a seguir aos testes,
+   e não se espera pelo dono; cartão só no que ele deixar como "pergunta".
 7. Sim: fica. Não: `git revert`. Testar outra vez, juntar ao `main`, confirmar que
    `/jogo` no site é igual ao que se compilou e anotar aqui a decisão.
 

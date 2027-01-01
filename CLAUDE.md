@@ -2,7 +2,7 @@
 
 Fala em português de Portugal, sem jargão. O que cada app faz está no `README.md`.
 
-- Nada entra no `main` sem um "sim" do dono: o `main` vai logo para o site.
+- Nada entra no `main` (vai logo para o site) sem um "sim" do dono ou, com o agente ligado no painel, sem o "sim" do agente `dono` depois dos testes. Regras e limites: `fabrica/AGENTE.md`. Tudo o que ele decide vai para o registo.
 - Pergunta antes de enviar um ramo que mude `prisma/schema.prisma`, chaves, PINs ou permissões.
 - Trabalho nos jogos: segue o `DIARIO.md` de cada jogo. Trabalho nas apps: usa a skill `fabrica`.
 - Antes de apresentar algo como feito: `node fabrica/verificar.mjs` (precisa de `npm ci`).

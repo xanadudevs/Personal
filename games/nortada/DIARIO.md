@@ -19,6 +19,8 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
    fe909278-1b6c-4b62-be4c-1366a1dab279) com os ficheiros mudados de `public/nortada`; no
    `index.html` da página, o importmap aponta para `./three.js`.
 6. Cartão com uma pergunta de sim/não por melhoria.
+   Com o agente ligado (`fabrica/AGENTE.md`), é ele que responde, a seguir aos testes,
+   e não se espera pelo dono; cartão só no que ele deixar como "pergunta".
 7. Sim: fica. Não: `git revert`. Testar outra vez, juntar ao `main`, confirmar que
    `/nortada` no site é igual ao repositório e anotar aqui a decisão.
 
