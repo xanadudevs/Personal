@@ -39,7 +39,7 @@ em `/nortada`) sem um "sim". Separado dos outros jogos: não mexer neles.
 - 2026-12-30: botão de novidades no menu de entrada. Teste `fluxo.js novidades`
 
 ## Rondas
-### 2027-01-01, fim da tarde (por validar)
+### 2027-01-01, fim da tarde (validada: três sim)
 - Partida curta: primeiro a 4 (troca à 4.ª ronda, no máximo 6), ou 20 abates no Vale-tudo. Teste
   `fluxo.js curta`. De caminho, a câmara do Vale-tudo deixou de ter um ângulo inválido antes de o
   jogador aparecer
