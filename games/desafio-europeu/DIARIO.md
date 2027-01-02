@@ -31,10 +31,16 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 
 ## Ideias
 - Bola que ainda atravessa jogadores (4 em 1140 jogadas): quase só passes com o adversário colado
-- Gala no fim da época com os prémios do ano
-- Treinador a protestar ou a dar instruções junto à linha, nas bolas paradas
+- Treinador a dar instruções também nas bolas paradas, e a protestar quando há VAR
+- Cerimónia da taça no fim da época, quando sou campeão
 
 ## Rondas
+### 2027-01-02 (por decidir)
+- Treinadores junto à linha (`coachPick`, `coachStep`, `coachDress`, modo de câmara `coach`): em cerca de um terço das oportunidades perdidas, nunca duas seguidas, a imagem vai 2,7 segundos para um dos treinadores, com os suplentes verdadeiros sentados atrás. Mãos na cabeça (sempre, no ataque, se for ao poste), braço para baixo com raiva, palmas ou ordens. Só na Transmissão 3D e nas jogadas importantes; nunca à espera do VAR nem acelerado
+- Gala da liga no fim da época (`galaWin`, `vGala`, `galaRoom`, `galaShot`): jogador do ano, melhor marcador, melhor guarda-redes e melhor jovem (até 21 anos), com fotografia no palco tirada uma vez pelo motor 3D. Sem 3D ficam só as cartas
+- As duas mexem na mesma linha da lista de novidades: retirar só uma pede acerto à mão nessa linha
+- Testes novos: `treinador.js`, `gala.js`
+
 ### 2027-01-01 (validada: dois sim)
 - Banco nos golos (`benchPick`, `benchWho`, `benchDraw`): a seguir ao festejo, a câmara corta 2,8 segundos para cinco suplentes verdadeiros, que se levantam e correm para o treinador. Sempre nos golos depois dos 75 minutos que empatam ou dão vantagem, às vezes nos outros; nunca com pressa, à espera do VAR, acelerado ou na vista Tática. As figuras fazem-se uma por imagem durante o festejo, para não prender
 - Jogador do mês (`awardAdd`, `vMonths`) na Classificação, com carta e +2 de moral se for meu; onze do ano e jogador do ano da liga no fim da época (`yearTeam`, `vYear`). Maio só tem uma jornada e não dá prémio
