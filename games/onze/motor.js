@@ -25,9 +25,17 @@ function dress(p,x,k){p.src=x;p.nm=x.name;p.a=x.a;p.sk=x.sk;p.tr=trOf(x.name,p.i
 const NUM=[1,4,5,3,2,6,8,10,7,9,11];
 
 /* ---------- jogo novo ---------- */
+/* quem joga veste o que escolheu (alt: 1 é o alternativo) e é o adversário que muda se as cores se confundirem.
+   Com dois jogadores manda o primeiro: o segundo só fica com o seu se não se confundir. Sem ninguém a jogar, a regra é a do motor */
+function vestir(K,hum,alt){if(!hum.length)return kits(K[0],K[1]);const f=hum[0].side,a=K[f],b=K[1-f],H=kitsOf(a)[alt[0]?1:0],L=kitsOf(b);if(hum[1]&&alt[1])L.reverse();L.push(plainKit('#f4f4f4','#16171a'),plainKit('#16171a','#f4f4f4'));
+  const list=d=>d.p&&'vhf'.includes(d.p[0]),maj=d=>list(d)?[d.b,d.p[2]]:[d.b],far=d=>{let q=cdist(kitTone(H),kitTone(d));for(const x of maj(H))for(const y of maj(d))q=Math.min(q,cdist(x,y));return q},A=L.find(d=>far(d)>125)||L.slice().sort((x,y)=>far(y)-far(x))[0];
+  const cor=(k,d)=>Object.assign(d.id===k.n+'0'?[k[0],k[1]]:[d.b,list(d)?d.p[2]:cdist(d.b,d.t)>90?d.t:d.n],{d,n:k.n}),o=[];o[f]=cor(a,H);o[1-f]=cor(b,A);
+  /* guarda-redes e árbitro: as cores mais longe das duas equipas */
+  const U=[kitTone(H),kitTone(A),H.b,A.b],gr=(...u)=>['#21c26a','#ffd21f','#ff7a1a','#8a4bd6','#2ac3e6','#e84f9c','#2b2f36'].map(c=>[Math.min(...u.map(v=>cdist(c,v))),c]).sort((p,q)=>q[0]-p[0])[0][1];o[0].g=gr(...U);o[1].g=gr(...U,o[0].g);
+  o[0].ref=['#2bc255','#e3283f','#18b8ae','#f2dc3a','#8f63d8','#1b1c20'].find(c=>Math.min(...U.map(v=>cdist(c,v)))>95)||'#1b1c20';return o}
 /* o: {teams:[t0,t1], humans:[{side,in}], diff, half (segundos por parte), wx, cup} */
 function newMatch(o){
-  const T0=o.teams,k=kits(namedKit(T0[0].c1,T0[0].c2,T0[0].n),namedKit(T0[1].c1,T0[1].c2,T0[1].n)),form=o.form||['4-4-2','4-3-3'];
+  const T0=o.teams,k=vestir(T0.map(t=>namedKit(t.c1,t.c2,t.n)),o.humans||[],o.alt||[0,0]),form=o.form||['4-4-2','4-3-3'];
   match={o,st:'intro',phase:'intro',t:0,min:0,half:1,score:[0,0],goals:[],pl:[0,1].map(s=>mkTeam(slotsOf(form[s]),s)),refs:[mkEnt(2,0,52.5,28,'REF'),mkEnt(2,1,30,-1.2,'LIN'),mkEnt(2,2,75,69.2,'LIN')],
     ball:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,spin:0,cv:0},col:k,form:form.slice(),ment:[0,0],meta:{names:[T0[0].n,T0[1].n],kits:k,inf:{banc:1,luz:3},venue:T0[0].st},wx:o.wx,mud:[Array(11).fill(0),Array(11).fill(0)],hype:[.3,.3],
     own:null,last:null,passTo:null,poss:0,pred:[],chase:[null,null],hum:(o.humans||[]).map(h=>({side:h.side,in:h.in,cur:9,ch:null,buf:null,lock:0,pt:0})),stat:[0,1].map(()=>({sh:0,on:0,pos:0,pas:0,ok:0,fl:0,co:0,yc:0,rc:0,sv:0})),rec:[],recT:0,subs:[0,0],tk:[{},{}],rt:{},fed:null,tn:o.treino?{k:o.treino,n:0,g:0,t:0,out:null}:null,ev:[],first:Math.random()<.5?0:1,D:o.humans&&o.humans.length?DIFF[o.diff][1]:.7};
