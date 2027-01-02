@@ -1,6 +1,7 @@
 // O mundo: lê dados/mundo.bin (feito a partir do OpenStreetMap) e constrói Benfica.
 import { T, U, Q, patch, Geo, rnd, clamp, tex, canvas, solta, soltaTela } from './base.js';
 import * as P from './pinturas.js';
+import { salasTex, SALA, SALA_P } from './salas.js';
 import { REFL } from './reflexo.js';
 import { preparaEstadio, estadio, est } from './estadio.js';
 import { centros } from './centro.js';
@@ -277,9 +278,9 @@ function telhado(G, rr, y, seed) {
 const nm = (d, s, H, b) => { const l = Math.hypot(H, b); return [d[0] * s * H / l, b / l, d[1] * s * H / l]; };
 function facadeShader() {
   return {
-    uniforms: { uF: { value: P.facadeTex() }, uG: { value: P.groundTex() }, uN: { value: P.relevoTex() } }, vp: 'attribute vec4 aD;attribute vec3 aC;varying vec4 vD;varying vec3 vC;varying vec2 vU;varying vec3 vNw;', vb: 'vD=aD;vC=aC;vU=uv;vNw=normal;',
-    fp: `uniform mediump sampler2DArray uF,uG,uN;vec3 gN;varying vec4 vD;varying vec3 vC;varying vec2 vU;varying vec3 vNw;float gG;vec3 gE;float gD;`,
-    fc: `float L=floor(vD.x+.5),sd=floor(vD.y+.5);vec4 a=texture(uF,vec3(vU.x*.5,vU.y*.5,L));gG=0.;gE=vec3(0.);gD=length(vViewPosition);
+    uniforms: { uF: { value: P.facadeTex() }, uG: { value: P.groundTex() }, uN: { value: P.relevoTex() }, uS: { value: salasTex() } }, vp: 'attribute vec4 aD;attribute vec3 aC;varying vec4 vD;varying vec3 vC;varying vec2 vU;varying vec3 vNw;', vb: 'vD=aD;vC=aC;vU=uv;vNw=normal;',
+    fp: `uniform mediump sampler2DArray uF,uG,uN;vec3 gN;varying vec4 vD;varying vec3 vC;varying vec2 vU;varying vec3 vNw;float gG;vec3 gE;float gD;${SALA_P}`,
+    fc: `vec2 gx=dFdx(vU),gy=dFdy(vU);float L=floor(vD.x+.5),sd=floor(vD.y+.5);vec4 a=texture(uF,vec3(vU.x*.5,vU.y*.5,L));gG=0.;gE=vec3(0.);gD=length(vViewPosition);
 float pl=smoothstep(.62,.95,a.a);vec3 c=a.rgb*mix(vec3(1.),vC,pl);
 vec2 du=vU*vec2(.83,.71)+vec2(sd*.37,sd*.61);gN=vec3(0.,0.,.9);float dl=smoothstep(90.,45.,gD);
 if(L>11.5&&L<12.5){vec2 q=vU*1.25;c=mix(c,texture(uG,vec3(q,15.)).rgb*(.8+.4*h21(vec2(sd,3.))),.9);vec4 n=texture(uN,vec3(q,15.));gN=vec3((n.xy*2.-1.)*1.5,n.z);}
@@ -287,19 +288,19 @@ else if(a.a>.3){vec4 n=texture(uN,vec3(du,14.));float rb=texture(uG,vec3(du,14.)
 float hb=vD.z;float gr=vn(vec2(vU.x*2.3+sd,vU.y*.35))*.55+vn(vec2(vU.x*.7,vU.y*.6)+sd)*.45;if(L<11.5)c*=.86+.2*gr;
 c*=mix(.74,1.,smoothstep(0.,2.6,hb));
 if(L<11.5&&a.a<.3){gG=1.-smoothstep(.12,.3,a.a);vec2 cell=floor(vU),f=fract(vU);float s1=h21(cell+sd),s2=h21(cell*1.7+sd+11.);
-vec3 N=normalize(vNw),Tn=normalize(vec3(-N.z,0.,N.x)),V=normalize(vW-cameraPosition);vec3 rd=vec3(dot(V,Tn)/3.2,V.y/3.,-dot(V,N)/4.);rd.x=-rd.x;
+vec3 N=normalize(vNw),Tn=normalize(vec3(-N.z,0.,N.x)),V=normalize(vW-cameraPosition);vec3 rd=vec3(dot(V,Tn)/3.2,V.y/3.,-dot(V,N)/4.);
 vec3 ro=vec3(f,0.);vec3 iv=1./(abs(rd)+1e-4);vec3 t3=(step(vec3(0.),rd)-ro)/(rd+sign(rd)*1e-4);float t=min(t3.x,min(t3.y,(1.)/(max(rd.z,1e-3))));vec3 hp=ro+rd*t;
-vec3 wc=mix(vec3(.55,.47,.36),vec3(.42,.47,.5),s2);float zf=clamp(hp.z,0.,1.);vec3 rm=wc*(t3.y<=t+1e-4?(rd.y>0.?1.1:.45):t3.x<=t+1e-4?.72:.9);
+if(L>7.5&&L<8.5){vec3 wc=mix(vec3(.55,.47,.36),vec3(.42,.47,.5),s2);float zf=clamp(hp.z,0.,1.);vec3 rm=wc*(t3.y<=t+1e-4?(rd.y>0.?1.1:.45):t3.x<=t+1e-4?.72:.9);
 if(zf>.96)rm=mix(rm,vec3(.2,.13,.09),step(.5,s1)*step(abs(hp.x-.5),.28)*step(hp.y,.62));
 float cur=step(.45,s2)*(step(f.x,.3)+step(.72,f.x));rm=mix(rm,vec3(.62,.58,.5),min(cur,1.)*.8);
 float on=step(1.-.46*smoothstep(.05,.5,uNight),s1)*step(.02,uNight);if(L>7.5&&L<8.5)on=step(.12,s1)*step(.02,uNight);if(L>4.5&&L<5.5)on=step(.7,s1)*step(.02,uNight);
-vec3 lc=mix(vec3(1.,.66,.34),vec3(.92,.95,1.),step(.74,s2));gE=rm*lc*on*(1.25-.55*zf)*gG*1.25;c=mix(c,rm*.055,gG);}
+vec3 lc=mix(vec3(1.,.66,.34),vec3(.92,.95,1.),step(.74,s2));gE=rm*lc*on*(1.25-.55*zf)*gG*1.25;c=mix(c,rm*.055,gG);}else{${SALA}}}
 diffuseColor.rgb=c*(1.-.16*uWet*step(L,9.5));`,
     fr: 'roughnessFactor=mix(gN.z*(1.-.3*uWet),.06,gG);', fm: 'metalnessFactor=0.;',
     fn: `{vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);float dt=ux.x*uy.y-uy.x*ux.y;vec3 tu=(px*uy.y-py*ux.y)*sign(dt),tv=(py*ux.x-px*uy.x)*sign(dt);normal=normalize(normal+(gN.x*tu/max(length(tu),1e-6)+gN.y*tv/max(length(tv),1e-6))*(1.-gG));}
 if(gD<60.&&(vD.x<11.5||vD.x>12.5)){float hh=dot(texture(uF,vec3(vU*.5,floor(vD.x+.5))).rgb,vec3(.33))*(1.-gG);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-(vD.x>11.5?.12:.05)*(1.-smoothstep(20.,60.,gD))*sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2));}`,
     fe: 'totalEmissiveRadiance+=gE+diffuseColor.rgb*uLamp*luz().g*uNight*3.2*exp(-max(vD.z-2.,0.)*.2);',
-    fo: '\n#ifdef USE_FOG\nif(gG>.01){vec3 I=normalize(vW-cameraPosition),Nn=normalize(vNw),Rr=reflect(I,Nn);float fr=.07+.8*pow(1.-max(dot(-I,Nn),0.),3.5);float hz=smoothstep(-.05,.25,Rr.y);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*mix(.32,1.05,hz),fr*gG);}\n#endif\ngl_FragColor.rgb+=gG*.10*uGlow*pow(max(dot(reflect(normalize(vW-cameraPosition),normalize(vNw)),uSun),0.),24.)*6.;',
+    fo: '\n#ifdef USE_FOG\nif(gG>.01){vec3 I=normalize(vW-cameraPosition),Nn=normalize(vNw),Rr=reflect(I,Nn);float fr=.07+.8*pow(1.-max(dot(-I,Nn),0.),3.5);float az=atan(Rr.x,Rr.z),hr=.1+.2*vn(vec2(floor(az*7.),3.))+.05*vn(vec2(az*40.,1.));float hz=smoothstep(-.01,.015,Rr.y-hr);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor*vec3(.5,.45,.39),fogColor*1.08,hz),fr*gG);}\n#endif\ngl_FragColor.rgb+=gG*.10*uGlow*pow(max(dot(reflect(normalize(vW-cameraPosition),normalize(vNw)),uSun),0.),24.)*6.;',
   };
 }
 // Varandas em volume, criadas só perto da câmara.
