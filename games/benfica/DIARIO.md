@@ -53,7 +53,7 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
-### 2027-01-02 (por validar)
+### 2027-01-02 (decidido pelo agente: três "sim")
 Segue a escolha do dono: gráficos, agora prédios, montras e pessoas.
 - Casas: salas mobiladas, cortinas, televisões e gente atrás das janelas, com profundidade verdadeira; à noite cada uma
   tem a sua luz (`salas.js`, teste `salas`). Erro antigo corrigido: o interior mexia ao contrário quando se mudava de sítio
@@ -67,7 +67,8 @@ Peso sem placa gráfica, mediana de duas medições. Em Leve: rua 317 e 362 ms a
 
 Decisão do agente: montras e pessoas sim; casas não à primeira, porque o teste `salas` passava com as casas estragadas.
 O teste foi reforçado (móveis, cortinas, televisões, profundidade e sentido, cada um estragado de propósito) e as casas
-voltaram a decisão.
+voltaram a decisão: sim. Por fazer: contar em separado as janelas acesas sem cortina, e medir num telemóvel verdadeiro
+os cerca de 40 MB de imagens das salas.
 
 Teste `autocarros`: falha às vezes por sorteio (só uma paragem servida em 160 s), 2 em 13 agora e 3 em 32 na versão
 do site. Não vem desta ronda.
