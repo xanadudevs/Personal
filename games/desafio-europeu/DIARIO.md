@@ -31,15 +31,16 @@ Uma ronda por dia, separada das do Onze 04. Nada entra no `main` (e portanto em
 
 ## Ideias
 - Bola que ainda atravessa jogadores (4 em 1140 jogadas): quase só passes com o adversário colado
+- Gala da liga no fim da época: está feita no commit 6238ad0. Para voltar, descer o título do palco (`galaShot`), medi-lo com a letra do site (`public/jogo/saira-800.woff2`) e juntar ao `gala.js` um teste que apanhe o corte
+- No telemóvel, no gesto de raiva, o cabelo do treinador toca no botão Resultado: descer um pouco a imagem
 - Treinador a dar instruções também nas bolas paradas, e a protestar quando há VAR
 - Cerimónia da taça no fim da época, quando sou campeão
 
 ## Rondas
-### 2027-01-02 (por decidir)
-- Treinadores junto à linha (`coachPick`, `coachStep`, `coachDress`, modo de câmara `coach`): em cerca de um terço das oportunidades perdidas, nunca duas seguidas, a imagem vai 2,7 segundos para um dos treinadores, com os suplentes verdadeiros sentados atrás. Mãos na cabeça (sempre, no ataque, se for ao poste), braço para baixo com raiva, palmas ou ordens. Só na Transmissão 3D e nas jogadas importantes; nunca à espera do VAR nem acelerado
-- Gala da liga no fim da época (`galaWin`, `vGala`, `galaRoom`, `galaShot`): jogador do ano, melhor marcador, melhor guarda-redes e melhor jovem (até 21 anos), com fotografia no palco tirada uma vez pelo motor 3D. Sem 3D ficam só as cartas
-- As duas mexem na mesma linha da lista de novidades: retirar só uma pede acerto à mão nessa linha
-- Testes novos: `treinador.js`, `gala.js`
+### 2027-01-02 (decidida pelo agente: um sim, um não)
+- Sim: treinadores junto à linha (`coachPick`, `coachStep`, `coachDress`, modo de câmara `coach`). Em cerca de um terço das oportunidades perdidas, nunca duas seguidas, a imagem vai 2,7 segundos para um dos treinadores, com os suplentes verdadeiros sentados atrás. Mãos na cabeça (sempre, no ataque, se for ao poste), braço para baixo com raiva, palmas ou ordens. Só na Transmissão 3D e nas jogadas importantes; nunca à espera do VAR nem acelerado
+- Não: gala da liga no fim da época. Com a letra do site, o título do palco ficava cortado em cima. Retirada; pode voltar corrigida
+- Teste novo: `treinador.js`. O `transferencias.js` às vezes escreve "FALHA fica no jogo guardado" e já era assim antes: se o vendido é o Bryan Mbeumo, o Saka, vendido a seguir ao mesmo clube, tira-lhe o lugar no onze. É do teste, não do jogo guardado; falta acertá-lo
 
 ### 2027-01-01 (validada: dois sim)
 - Banco nos golos (`benchPick`, `benchWho`, `benchDraw`): a seguir ao festejo, a câmara corta 2,8 segundos para cinco suplentes verdadeiros, que se levantam e correm para o treinador. Sempre nos golos depois dos 75 minutos que empatam ou dão vantagem, às vezes nos outros; nunca com pressa, à espera do VAR, acelerado ou na vista Tática. As figuras fazem-se uma por imagem durante o festejo, para não prender
