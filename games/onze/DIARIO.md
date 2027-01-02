@@ -21,8 +21,6 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 ## Ideias
 - O dono joga no computador, com teclado (31 de dezembro): dar prioridade ao teclado e ao ecrã grande
 - Mudar de campo ao intervalo
-- Escolher o equipamento principal ou alternativo
-- Ecrã inteiro no computador
 - Repetir o último golo com câmara à escolha
 
 ## Rondas
@@ -79,3 +77,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
   troca com a outra. Esc, P, Enter, Ctrl e Alt ficam de fora. Ctrl deixou de fazer finta, porque
   Ctrl+W fecha o separador do navegador
 - Recordes no menu de entrada: **não**, retirado, com o aviso no fim do jogo. Não voltar a propor
+
+### 2027-01-02 (por validar)
+- Equipamento principal ou alternativo, no ecrã de escolha e nas Opções. Veste-se sempre o que se
+  escolhe e é o adversário que muda. Distância mínima entre as cores das equipas: 84 antes, 84 agora,
+  130 com o alternativo
+- Ecrã inteiro, nas Opções e na pausa; sair a meio do jogo põe em pausa. Não aparece onde o navegador não deixa
