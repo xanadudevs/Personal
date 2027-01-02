@@ -1,6 +1,7 @@
 // Pessoas: corpo, roupa e cara do MakeHuman (CC0), esqueleto de 21 ossos e movimento calculado a partir da marcha humana.
 import * as T from './three.js';
 import { patch, clamp, lerp, Q, U } from './base.js';
+import { Coisas } from './coisas.js';
 const B = 21, PAI = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18, 19], G_ = Math.PI / 180, TAU = Math.PI * 2;
 let MOD = null; export const uRel = { value: 0 };
 export async function carregaGente(leve, url = n => new URL(n, import.meta.url).href) {
@@ -34,7 +35,7 @@ export const GES = {
   acena: t => ({ R: [35, 105, 0, 62 + Math.sin(t * 9) * 24], y: 0 }),
   fala: t => ({ L: [16 + 7 * Math.sin(t * 2.1), 9, -18, 48 + 26 * Math.sin(t * 2.7 + 1)], R: [20 + 9 * Math.sin(t * 2.4 + 2), 10, -18, 62 + 26 * Math.sin(t * 3.1)], c: Math.sin(t * 3.3) * 4 }),
   susto: t => ({ L: [58, 28, -30, 82], R: [62, 28, -30, 78], i: -9 }), telefone: () => ({ R: [90, 31, -24, 135], c: 3 }), aponta: () => ({ R: [84, 14, 0, 6] }),
-  zanga: t => ({ R: [96, 32, 0, 72 + Math.sin(t * 13) * 26], L: [10, 24, -40, 78], i: 5 }), rendido: () => ({ L: [22, 118, 0, 62], R: [22, 118, 0, 62] }), arma: () => ({ L: [74, -24, 24, 23], R: [81, -14, -12, 15], i: 2 }), cruza: () => ({ L: [30, 4, -68, 96], R: [33, 4, -68, 92] }), encolhe: t => ({ L: [118, 34, -50, 128], R: [118, 34, -50, 128], i: 24, c: 26 }), mexe: t => ({ R: [48 + 6 * Math.sin(t * 5), 4, -22, 42 + 8 * Math.sin(t * 5)] }), telemovel: () => ({ R: [34, 6, -28, 84], c: 24 }),
+  zanga: t => ({ R: [96, 32, 0, 72 + Math.sin(t * 13) * 26], L: [10, 24, -40, 78], i: 5 }), rendido: () => ({ L: [22, 118, 0, 62], R: [22, 118, 0, 62] }), arma: () => ({ L: [74, -24, 24, 23], R: [81, -14, -12, 15], i: 2 }), cruza: () => ({ L: [30, 4, -68, 96], R: [33, 4, -68, 92] }), encolhe: t => ({ L: [118, 34, -50, 128], R: [118, 34, -50, 128], i: 24, c: 26 }), mexe: t => ({ R: [48 + 6 * Math.sin(t * 5), 4, -22, 42 + 8 * Math.sin(t * 5)] }), telemovel: () => ({ R: [34, 6, -28, 84], c: 24 }), chuva: t => ({ R: [30 + Math.sin(t * 1.3) * 2, 4, -14, 92], y: 0 }),
 };
 const O = new Array(B), qv = [];
 export function pose(p, m, t, dt) {
@@ -62,18 +63,19 @@ export class Pessoas {
   constructor(scene, max, nivel = 1) {
     this.max = max; this.longe = LONGE[nivel]; this.d = new Float32Array(B * 3 * 4 * max); this.tex = new T.DataTexture(this.d, B * 3, max, T.RGBAFormat, T.FloatType); this.tex.minFilter = this.tex.magFilter = T.NearestFilter; this.tex.needsUpdate = true; const uni = { tOs: { value: this.tex }, uRel }; this.tri = MOD.reduce((s, m) => Math.max(s, m.n1 / 3), 0);
     const dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); dm.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SK + 'transformed=vec4(transformed,1.)*mO;'); }; dm.customProgramCacheKey = () => 'genteS';
+    this.coisas = new Coisas(scene, max, nivel);
     this.g = MOD.map((m, i) => { const mt = patch(new T.MeshStandardMaterial({ map: m.map, normalMap: m.nor, normalScale: new T.Vector2(.9, .9), roughness: .85, side: T.DoubleSide }), 'gente', {
       uniforms: uni, vp: VP, vn: SK + 'objectNormal=vec4(objectNormal,0.)*mO;', vb: 'transformed=vec4(transformed,1.)*mO;vT=iT.rgb;vM=aM;', fp: 'varying vec3 vT;varying float vM;uniform float uRel;',
       fc: 'if((vM>2.5&&vM<3.5||vM>.5&&vM<1.5)&&diffuseColor.a<.42)discard;if(vM>.5&&vM<1.5){float mk=clamp((1.-diffuseColor.a)*3.2,0.,1.);diffuseColor.rgb*=mix(vec3(1.),vT*2.4,mk);}diffuseColor.a=1.;',
       fr: 'roughnessFactor=vM<.5?.56:vM<1.5?.92:vM<2.5?.5:vM<3.5?.55:.12;', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*(uLamp*luz().g*uNight*4.2+uDen*vec3(1.,.88,.72)*(.45+1.3*uNight)+uRel*uNight*1.1);if(vM<.5)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.07,.022,.012)*(1.-uNight);' });
       return m.g.map((g, l) => { const n = l ? max : i ? 12 : 4, M = new T.InstancedMesh(g, mt, n); g.setAttribute('iT', M.iT = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4)); M.iT.setUsage(T.DynamicDrawUsage); M.frustumCulled = false; M.castShadow = nivel > 0 || !l; M.receiveShadow = true; M.customDepthMaterial = dm; M.count = 0; M.nx = n; scene.add(M); return M; }); });
   }
-  zero(t = 0, cam) { this.dt = clamp(t - (this.t ?? t), 0, .1); this.t = t; this.n = 0; if (cam) this.cam = cam; for (const l of this.g) for (const m of l) m.count = 0; }
-  put(p) {
+  zero(t = 0, cam) { this.dt = clamp(t - (this.t ?? t), 0, .1); this.t = t; this.n = 0; this.coisas.zero(this.dt); if (cam) this.cam = cam; for (const l of this.g) for (const m of l) m.count = 0; }
+  put(p, rua) {
     if (this.n >= this.max) return; const i = veste(p), m = MOD[i], c = this.cam?.position, d = c ? Math.hypot(p.x - c.x, p.z - c.z, p.y + 1 - c.y) : 0; let l = p.tu || d < this.longe ? 0 : 1; if (!l && this.g[i][0].count >= this.g[i][0].nx) l = 1;
-    const M = this.g[i][l], k = M.count++, r = this.n++, o = pose(p, m, this.t, this.dt), D = this.d, z = r * B * 12; for (let b = 0; b < B; b++) for (let q = 0; q < 12; q++) D[z + b * 12 + q] = o[b][q]; const e = p.t || 1; M.setMatrixAt(k, m4.compose(v3.set(p.x, p.y, p.z), q4.setFromAxisAngle(UP, p.a), s3.set(e, e, e))); M.iT.setXYZW(k, ...p.c1, r); if (p.tu) p.osso = o[12].slice();
+    const M = this.g[i][l], k = M.count++, r = this.n++, o = pose(p, m, this.t, this.dt), D = this.d, z = r * B * 12; for (let b = 0; b < B; b++) for (let q = 0; q < 12; q++) D[z + b * 12 + q] = o[b][q]; const e = p.t || 1; M.setMatrixAt(k, m4.compose(v3.set(p.x, p.y, p.z), q4.setFromAxisAngle(UP, p.a), s3.set(e, e, e))); M.iT.setXYZW(k, ...p.c1, r); if (p.tu) p.osso = o[12].slice(); else if (rua && d < 90) this.coisas.put(p, o, m.juntas, e);
   }
-  fim() { this.tex.needsUpdate = true; for (const l of this.g) for (const m of l) if (m.visible = m.count > 0) { m.instanceMatrix.needsUpdate = true; m.iT.needsUpdate = true; } }
+  fim() { this.coisas.fim(); this.tex.needsUpdate = true; for (const l of this.g) for (const m of l) if (m.visible = m.count > 0) { m.instanceMatrix.needsUpdate = true; m.iT.needsUpdate = true; } }
 }
 export const veste = p => { p.est ??= Math.random(); return p.mod ??= p.tu ? 0 : 1 + (p.est * 9973 | 0) % (MOD.length - 1); };
 export const modelos = () => MOD;
