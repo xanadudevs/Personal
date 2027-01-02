@@ -20,6 +20,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
 
 ## Ideias
 - O dono joga no computador, com teclado (31 de dezembro): dar prioridade ao teclado e ao ecrã grande
+- Erro antigo a procurar primeiro: às vezes aparece "Cannot read properties of undefined (reading '0')" em
+  `markers`, e o jogo continua (visto pelo agente no `main` a 2 de janeiro)
+- Ecrã inteiro no computador, com as Opções a caber (commit 6cd06cb)
 - Mudar de campo ao intervalo
 - Repetir o último golo com câmara à escolha
 
@@ -78,8 +81,9 @@ Uma ronda por dia. Nada entra no `main` (e portanto em `/onze`) sem um "sim".
   Ctrl+W fecha o separador do navegador
 - Recordes no menu de entrada: **não**, retirado, com o aviso no fim do jogo. Não voltar a propor
 
-### 2027-01-02 (por validar)
+### 2027-01-02 (decidido pelo agente: um sim, um não)
 - Equipamento principal ou alternativo, no ecrã de escolha e nas Opções. Veste-se sempre o que se
   escolhe e é o adversário que muda. Distância mínima entre as cores das equipas: 84 antes, 84 agora,
   130 com o alternativo
-- Ecrã inteiro, nas Opções e na pausa; sair a meio do jogo põe em pausa. Não aparece onde o navegador não deixa
+- Retirado (não do agente, não do dono): ecrã inteiro. Funcionava, mas a linha nova nas Opções cortava o
+  botão Voltar numa janela de 1100x620. Pode voltar quando as Opções couberem
