@@ -65,6 +65,10 @@ Peso sem placa gráfica, mediana de duas medições. Em Leve: rua 317 e 362 ms a
 212 e 229 antes, 238 e 283 depois. Em Alta: rua 364 e 427 antes, 355 e 411 depois; em frente às lojas 318 e 387 antes,
 367 e 426 depois. Só pesa mais com uma montra a encher o ecrã, cerca de 15%.
 
+Decisão do agente: montras e pessoas sim; casas não à primeira, porque o teste `salas` passava com as casas estragadas.
+O teste foi reforçado (móveis, cortinas, televisões, profundidade e sentido, cada um estragado de propósito) e as casas
+voltaram a decisão.
+
 Teste `autocarros`: falha às vezes por sorteio (só uma paragem servida em 160 s), 2 em 13 agora e 3 em 32 na versão
 do site. Não vem desta ronda.
 
