@@ -32,8 +32,8 @@ do Desafio Europeu: não mexer nesses jogos.
 - Botões sem se sobreporem no telemóvel, e jogo leve nos telemóveis
 
 ## Ideias
-- **A seguir:** o que o dono mais quer melhorar são os gráficos. Faltam prédios e montras (interior visível) e pessoas.
-  Passeio de cinema e som do carro, já aceites, ficam para depois; a seguir, a garagem
+- **A seguir:** o que o dono mais quer melhorar são os gráficos. Por fazer: relevo nas fachadas
+  (varandas, algerozes, aparelhos de ar condicionado), água e céu. Depois, passeio de cinema e som do carro, já aceites; a seguir, a garagem
 - Se chegarem os 6 prompts do reel "TRAIN" (realismo em three.js), ver o que acrescentam
 - Do Endless Road (github.com/handcraftedsoft/longway, lido a pedido do dono a 1/1/2027). Não traz licença: aprende-se
   a ideia e escreve-se de raiz. Não copiar código, modelos, sons nem imagens. Precisa de WebGPU; nós ficamos em WebGL
@@ -53,6 +53,18 @@ do Desafio Europeu: não mexer nesses jogos.
 - Mais serviços: táxi com várias paragens, reboque
 
 ## Rondas
+### 2027-01-02 (por validar)
+Segue a escolha do dono: gráficos, agora prédios, montras e pessoas.
+- Casas: salas mobiladas, cortinas, televisões e gente atrás das janelas, com profundidade verdadeira; à noite cada uma
+  tem a sua luz (`salas.js`, teste `salas`). Erro antigo corrigido: o interior mexia ao contrário quando se mudava de sítio
+- Montras: dez ramos, escolhidos pelo tipo de cada loja verdadeira (teste `montras`). Precisa do `salas.js` das casas:
+  tirar só as casas exige acerto à mão
+- Pessoas: sacos, mochilas, malas, cães pela trela e guarda-chuvas quando chove (`coisas.js`, teste `levam`)
+
+Peso sem placa gráfica, mediana de duas medições. Em Leve: rua 317 e 362 ms antes, 268 e 278 depois; em frente às lojas
+212 e 229 antes, 238 e 283 depois. Em Alta: rua 364 e 427 antes, 355 e 411 depois; em frente às lojas 318 e 387 antes,
+367 e 426 depois. Só pesa mais com uma montra a encher o ecrã, cerca de 15%.
+
 ### 2027-01-01, fim da tarde (validada: três sim)
 Escolha do dono: "Árvores e jardins, Carros".
 - Carros: assentam na rua e inclinam-se com ela, faróis com lentes, jantes em dois tons, espelhos com forma, 64 matrículas
