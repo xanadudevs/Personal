@@ -1,7 +1,7 @@
 // O mundo: lê dados/mundo.bin (feito a partir do OpenStreetMap) e constrói Benfica.
 import { T, U, Q, patch, Geo, rnd, clamp, tex, canvas, solta, soltaTela } from './base.js';
 import * as P from './pinturas.js';
-import { salasTex, SALA, SALA_P } from './salas.js';
+import { salasTex, ramoDe, SALA, SALA_P, MONTRA } from './salas.js';
 import { REFL } from './reflexo.js';
 import { preparaEstadio, estadio, est } from './estadio.js';
 import { centros } from './centro.js';
@@ -213,7 +213,7 @@ else{gH=.5;c=vec3(.5,.49,.46)*(.78+.3*vn(vU*vec2(.6,2.)))*(1.-.25*smoothstep(.45
 const CORES = [[.90, .83, .66], [.92, .89, .82], [.88, .72, .46], [.82, .62, .52], [.90, .77, .60], [.76, .78, .75], [.94, .92, .88], [.84, .58, .40], [.70, .76, .81], [.92, .84, .55], [.86, .66, .61], [.78, .80, .68]];
 const rua = (x, z, nx, nz) => { for (const d of [2.5, 4.5, 7, 9.5]) { const m = material(x + nx * d, z + nz * d); if (m === 0) return true; } return false; };
 async function predios(scene, tick) {
-  const fs = facadeShader(), mat = patch(new T.MeshStandardMaterial({ roughness: .92, side: T.FrontSide }), 'fachada', fs), pe = []; M.fvao = patch(new T.MeshStandardMaterial({ roughness: .92, side: T.FrontSide }), 'fachadaVao', comVao(fs, VAO)); M.portas = []; M.sinais = []; M.nsoco = 0; const CC = 440, groups = new Map(), sinais = new Geo(); M.bal = new Map(); M.bboxes = [];
+  const fs = facadeShader(), mat = patch(new T.MeshStandardMaterial({ roughness: .92, side: T.FrontSide }), 'fachada', fs), pe = []; M.fvao = patch(new T.MeshStandardMaterial({ roughness: .92, side: T.FrontSide }), 'fachadaVao', comVao(fs, VAO)); M.portas = []; M.sinais = []; const montras = []; M.nsoco = 0; const CC = 440, groups = new Map(), sinais = new Geo(); M.bal = new Map(); M.bboxes = [];
   const get = (x, z) => { const k = Math.floor((x + 2000) / CC) * 100 + Math.floor((z + 2000) / CC); let g = groups.get(k); if (!g) groups.set(k, g = new Geo({ aD: 4, aC: 3 })); return g; };
   let bi = 0; for (const b of M.bld) {
     if (++bi % 900 === 0) await tick('A construir os prédios', .45 + .35 * bi / M.bld.length);
@@ -240,11 +240,11 @@ async function predios(scene, tick) {
         if (st === 0 || st === 1 || st === 5 || st === 2 || st === 3) {
           // Rés do chão em módulos, cada um à cota da rua no seu sítio; os pisos de cima ficam alinhados.
           const fh = fl > 1 ? Math.max(2.4, (top - f0 - gf) / (fl - 1)) : 3, nm = cego ? 1 : comercio ? Math.max(1, Math.round(l / 6.6)) : Math.min(nb, Math.ceil(l / 7)), md = [...Array(nm).keys()].map(q => { const a = comercio || cego ? q / nm : Math.round(q * nb / nm) / nb, b = comercio || cego ? (q + 1) / nm : Math.round((q + 1) * nb / nm) / nb, t = (a + b) / 2; return { a, b, g: chaoRua(ax + dx * t + nx * .5, az + dz * t + nz * .5), u: comercio ? 2 : Math.round((b - a) * nb) }; }), gM = Math.max(...md.map(m => m.g)), kn = Math.max(0, Math.ceil((gM + 2.5 - f0 - gf) / fh)), g1 = Math.min(top, f0 + gf + kn * fh), f1 = Math.max(0, fl - 1 - kn), loja = comercio && fr && !cego && l > 5 && ((bi * 13 + k) % 10 < (st === 0 ? 6 : 7));
-          for (const m of md) { m.g = Math.min(m.g, Math.max(f0, g1 - 1.2)); const h1 = m.h = g1 - m.g > gf + .9 ? m.g + gf : g1; solo = m.g; W(Math.min(base, m.g - 1.2), m.g, 0, .02, 10, m.u, m.a, m.b); W(m.g, h1, loja ? 1 : 0, loja ? 2 : 1, cego ? 10 : comercio ? (loja ? 8 : 9) : lay, m.u, m.a, m.b); if (g1 - h1 > .05) { const v = Math.round((g1 - h1) / fh); W(h1, g1, 0, Math.max(1, v), v && !cego ? La : 10, comercio ? Math.max(1, Math.round((m.b - m.a) * nb)) : m.u, m.a, m.b); } }
+          for (const m of md) { m.g = Math.min(m.g, Math.max(f0, g1 - 1.2)); const h1 = m.h = g1 - m.g > gf + .9 ? m.g + gf : g1; solo = m.g; W(Math.min(base, m.g - 1.2), m.g, 0, .02, 10, m.u, m.a, m.b); if (loja) m.o = G.x.aD.a.length; W(m.g, h1, loja ? 1 : 0, loja ? 2 : 1, cego ? 10 : comercio ? (loja ? 8 : 9) : lay, m.u, m.a, m.b); if (g1 - h1 > .05) { const v = Math.round((g1 - h1) / fh); W(h1, g1, 0, Math.max(1, v), v && !cego ? La : 10, comercio ? Math.max(1, Math.round((m.b - m.a) * nb)) : m.u, m.a, m.b); } }
           if (top > g1 + .2) W(g1, top, 0, Math.max(1, f1), La);
           const vaos = []; if (!cego && !ri && !centros.some(q => dentro(rings[0], q.cx, q.cz))) { const novo = (u, tipo, y, extra) => { const x = ax + dx * u / l, z = az + dz * u / l, p = { x, z, nx, nz, tipo, y, bi, R: rings, ...extra }; M.portas.push(p); vaos.push([u - p.hw - .2, u + p.hw + .2]); tem++; return p; }; if (loja) { const m = Math.max(1, Math.round(l / 6.6)); for (let q = 0; q < m; q++) novo((q + .8086) * l / m, 'loja', degrau(ax, az, dx, dz, nx, nz, (q + .8086) / m, md[q].g), { hw: Math.min(.95, l / m * .14), h: 2.3, nome: (bi * 5 + k * 3 + q * 7) % 16, sin: q }); } else if (l > 3.4 && (fr || material(mx + nx * 1.5, mz + nz * 1.5) === 1)) porta(ax, az, dx, dz, nx, nz, l, nb, comercio, novo); else if (l > 3.4 && (!reserva || l > reserva[6])) reserva = [ax, az, dx, dz, nx, nz, l, nb, comercio, novo]; }
           if (fr || material(mx + nx * 1.2, mz + nz * 1.2) === 1) soco(ax, az, dx, dz, nx, nz, l, vaos, loja ? .14 : .42);
-          if (loja) { const m = Math.max(1, Math.round(l / 6.6)), wd = Math.min(3.6, l / m * .6); for (let q = 0; q < m; q++) { const t = (q + .36) / m, x = ax + dx * t + nx * .12, z = az + dz * t + nz * .12, i = (bi * 5 + k * 3 + q * 7) % 16, u = (i % 2) * .5, w = 1 - ((i >> 1) + 1) * .125, lr = dx * nz - dz * nx < 0 ? -1 : 1, X = lr * dx / l * wd / 2, Z = lr * dz / l * wd / 2, y = md[q].g + (md[q].h - md[q].g) * .775; M.sinais.push([M.portas[M.portas.length - m + q], [[x - X, y, z - Z], [x + X, y, z + Z], [x + X, y + .62, z + Z], [x - X, y + .62, z - Z]], [nx, 0, nz], [[u, w], [u + .5, w], [u + .5, w + .125], [u, w + .125]]]); } }
+          if (loja) { const m = Math.max(1, Math.round(l / 6.6)), wd = Math.min(3.6, l / m * .6); for (let q = 0; q < m; q++) { const t = (q + .36) / m, x = ax + dx * t + nx * .12, z = az + dz * t + nz * .12, i = (bi * 5 + k * 3 + q * 7) % 16, u = (i % 2) * .5, w = 1 - ((i >> 1) + 1) * .125, lr = dx * nz - dz * nx < 0 ? -1 : 1, X = lr * dx / l * wd / 2, Z = lr * dz / l * wd / 2, y = md[q].g + (md[q].h - md[q].g) * .775; montras.push([M.portas[M.portas.length - m + q], G, md[q].o]); M.sinais.push([M.portas[M.portas.length - m + q], [[x - X, y, z - Z], [x + X, y, z + Z], [x + X, y + .62, z + Z], [x - X, y + .62, z - Z]], [nx, 0, nz], [[u, w], [u + .5, w], [u + .5, w + .125], [u, w + .125]]]); } }
           if (comercio && !cego && l > 5.5 && (fr || (k + bi) % 2)) { const kk = Math.floor((mx + 2000) / 110) * 100 + Math.floor((mz + 2000) / 110); let B = M.bal.get(kk); if (!B) M.bal.set(kk, B = []); if (f1) B.push([ax, az, dx, dz, nx, nz, nb, g1, (top - g1) / f1, f1, bi, c, lay]); }
         } else W(base, top, 0, st === 8 ? .1 : Math.max(1, Math.round(ht / 6)), st === 8 ? 10 : La);
       }
@@ -259,8 +259,10 @@ async function predios(scene, tick) {
     if (sp === 2) for (const [x, z] of [[b.box[0], b.box[1]], [b.box[2], b.box[1]], [b.box[0], b.box[3]], [b.box[2], b.box[3]]]) { G.box(x, base, z, 0, .9, ht + 2.4, .9, { aD: [11, seed, 2, 2], aC: [.95, .93, .86] }); for (const q of [-1, 1]) for (const w of [-1, 1]) G.box(x + q * .65, base + ht + 2.4, z + w * .65, 0, .24, .5, .24, e); }
     if (sp === 3) { const [x, z] = [ex[0] / 16, ex[1] / 16]; G.box(x, base, z, .3, 2, ht + 8, 2, { aD: [10, seed, 9, 9], aC: c }); const y = base + ht + 8, q = [[-2.2, -2.2], [2.2, -2.2], [2.2, 2.2], [-2.2, 2.2]]; for (let k = 0; k < 4; k++) { const a = q[k], d = q[(k + 1) % 4]; G.quad([x + a[0], y, z + a[1]], [x + d[0], y, z + d[1]], [x, y + 4, z], [x, y + 4, z], [(a[0] + d[0]) / 5, .5, (a[1] + d[1]) / 5], [[0, 0], [1, 0], [.5, 1], [.5, 1]], { aD: [12, seed, 60, 60], aC: c }); } }
   }
+  // O ramo de cada loja, verdadeiro quando se sabe qual é, escolhe o que a montra mostra.
+  lojasDaRua(scene, sinais); M.montras = montras.map(([p, G, o]) => { const k = ramoDe(p), v = 7.5 + (k + 1) / 20; for (let i = 0; i < 4; i++) G.x.aD.a[o + 4 * i] = v; return [p, k]; });
   for (const G of groups.values()) { if (!G.c) continue; const m = new T.Mesh(solta(G.build()), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); M.recorte.push(m); }
-  lojasDaRua(scene, sinais); sombraPe(scene, pe); M.fmat = mat; const s = new T.Mesh(sinais.build(), patch(new T.MeshStandardMaterial({ map: P.signTex(), roughness: .5, side: T.DoubleSide }), 'letreiro', { fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*.95;' })); s.frustumCulled = false; scene.add(s);
+  sombraPe(scene, pe); M.fmat = mat; const s = new T.Mesh(sinais.build(), patch(new T.MeshStandardMaterial({ map: P.signTex(), roughness: .5, side: T.DoubleSide }), 'letreiro', { fe: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*.95;' })); s.frustumCulled = false; scene.add(s);
 }
 // Sombra suave onde a parede encontra o chão.
 function sombraPe(scene, l) {
@@ -290,11 +292,7 @@ c*=mix(.74,1.,smoothstep(0.,2.6,hb));
 if(L<11.5&&a.a<.3){gG=1.-smoothstep(.12,.3,a.a);vec2 cell=floor(vU),f=fract(vU);float s1=h21(cell+sd),s2=h21(cell*1.7+sd+11.);
 vec3 N=normalize(vNw),Tn=normalize(vec3(-N.z,0.,N.x)),V=normalize(vW-cameraPosition);vec3 rd=vec3(dot(V,Tn)/3.2,V.y/3.,-dot(V,N)/4.);
 vec3 ro=vec3(f,0.);vec3 iv=1./(abs(rd)+1e-4);vec3 t3=(step(vec3(0.),rd)-ro)/(rd+sign(rd)*1e-4);float t=min(t3.x,min(t3.y,(1.)/(max(rd.z,1e-3))));vec3 hp=ro+rd*t;
-if(L>7.5&&L<8.5){vec3 wc=mix(vec3(.55,.47,.36),vec3(.42,.47,.5),s2);float zf=clamp(hp.z,0.,1.);vec3 rm=wc*(t3.y<=t+1e-4?(rd.y>0.?1.1:.45):t3.x<=t+1e-4?.72:.9);
-if(zf>.96)rm=mix(rm,vec3(.2,.13,.09),step(.5,s1)*step(abs(hp.x-.5),.28)*step(hp.y,.62));
-float cur=step(.45,s2)*(step(f.x,.3)+step(.72,f.x));rm=mix(rm,vec3(.62,.58,.5),min(cur,1.)*.8);
-float on=step(1.-.46*smoothstep(.05,.5,uNight),s1)*step(.02,uNight);if(L>7.5&&L<8.5)on=step(.12,s1)*step(.02,uNight);if(L>4.5&&L<5.5)on=step(.7,s1)*step(.02,uNight);
-vec3 lc=mix(vec3(1.,.66,.34),vec3(.92,.95,1.),step(.74,s2));gE=rm*lc*on*(1.25-.55*zf)*gG*1.25;c=mix(c,rm*.055,gG);}else{${SALA}}}
+if(L>7.5&&L<8.5){${MONTRA}}else{${SALA}}}
 diffuseColor.rgb=c*(1.-.16*uWet*step(L,9.5));`,
     fr: 'roughnessFactor=mix(gN.z*(1.-.3*uWet),.06,gG);', fm: 'metalnessFactor=0.;',
     fn: `{vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);float dt=ux.x*uy.y-uy.x*ux.y;vec3 tu=(px*uy.y-py*ux.y)*sign(dt),tv=(py*ux.x-px*uy.x)*sign(dt);normal=normalize(normal+(gN.x*tu/max(length(tu),1e-6)+gN.y*tv/max(length(tv),1e-6))*(1.-gG));}
