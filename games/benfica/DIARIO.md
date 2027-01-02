@@ -65,6 +65,9 @@ Peso sem placa gráfica, mediana de duas medições. Em Leve: rua 317 e 362 ms a
 212 e 229 antes, 238 e 283 depois. Em Alta: rua 364 e 427 antes, 355 e 411 depois; em frente às lojas 318 e 387 antes,
 367 e 426 depois. Só pesa mais com uma montra a encher o ecrã, cerca de 15%.
 
+Teste `autocarros`: falha às vezes por sorteio (só uma paragem servida em 160 s), 2 em 13 agora e 3 em 32 na versão
+do site. Não vem desta ronda.
+
 ### 2027-01-01, fim da tarde (validada: três sim)
 Escolha do dono: "Árvores e jardins, Carros".
 - Carros: assentam na rua e inclinam-se com ela, faróis com lentes, jantes em dois tons, espelhos com forma, 64 matrículas
